@@ -69,6 +69,16 @@
           parsed.landmarks = base.landmarks;
           parsed.stories = base.stories;
           parsed.parentArticles = base.parentArticles;
+          if (!parsed.settings) parsed.settings = {};
+          if (
+            !parsed.settings.fungSirMessage ||
+            /各位同學同家長你好|我係馮Sir/.test(String(parsed.settings.fungSirMessage))
+          ) {
+            parsed.settings.fungSirMessage = base.settings.fungSirMessage;
+          }
+          delete parsed.settings.monthlyGoalTitle;
+          delete parsed.settings.monthlyGoalTarget;
+          delete parsed.settings.monthlySchoolBonusStars;
           // 自動升級至 v3.2（每組每級 5 題與舌位圖鍵值），保留自訂詞卡
           const has5PerLevel =
             Array.isArray(parsed.articulationGroups) &&

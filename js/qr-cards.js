@@ -1,6 +1,6 @@
 /**
- * 馮Sir魔法言語小天地 v3 — 可列印 A4「學生專屬 QR Code 魔法通行證」產生器
- * 貼入手冊用（只列印 5 位數學生編號、年級、預設寵物及空白手寫姓名橫線，零私隱外洩）。
+ * 魔法言語小天地 v3.2 — 可列印 A4「學生專屬 QR Code 魔法通行證」產生器
+ * 貼入手冊用（只列印 5 位學生編號、年級、預設寵物及空白手寫姓名橫線，零私隱外洩）。
  */
 window.FungQR = (function () {
   function buildQrSvg(text) {
@@ -46,7 +46,7 @@ window.FungQR = (function () {
         return `
           <article class="qr-pass-card">
             <div class="qr-pass-head">
-              <span class="qr-pass-brand">✨ 馮Sir魔法言語小天地</span>
+              <span class="qr-pass-brand">✨ 魔法言語小天地</span>
               <span class="portal-tag tag-sky">${escapeHtml(s.grade)}</span>
             </div>
             <div class="qr-pass-body">

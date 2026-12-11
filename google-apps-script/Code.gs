@@ -1,5 +1,5 @@
 /**
- * 馮Sir魔法言語小天地 v3 — Google Sheets 雲端資料庫 Apps Script 後端
+ * 魔法言語小天地 v3.2 — Google Sheets 雲端資料庫 Apps Script 後端
  *
  * 使用方法請參閱 Repo 內《GOOGLE_SHEETS_SETUP.md》：
  * 1. 新建 Google Sheet -> 擴充功能 -> Apps Script -> 貼上本檔案全部內容
@@ -120,11 +120,8 @@ function setupSheets() {
 
   var settingsSheet = ensureSheet_(ss, 'Settings', ['key', 'value']);
   if (settingsSheet.getLastRow() <= 1) {
-    settingsSheet.getRange(2, 1, 4, 2).setValues([
-      ['fungSirMessage', '各位同學同家長你好！我係馮Sir。每星期只需抽出 3 次、每次 5 分鐘，掃描手冊 QR 通行證或輸入 5 位數學生編號登入，先完成今週指定任務，即可解鎖全部練習同儲「語言能量星」照顧你專屬嘅魔法寵物！遇到問題隨時用「私密聯絡馮Sir」通知我！'],
-      ['monthlyGoalTitle', '今個月全校魔法任務：儲滿 800 粒語言能量星，一齊解鎖「維港魔法煙花夜」！'],
-      ['monthlyGoalTarget', '800'],
-      ['monthlySchoolBonusStars', '160']
+    settingsSheet.getRange(2, 1, 1, 2).setValues([
+      ['fungSirMessage', '各位同學和家長你好！我是馮Sir。\n每星期只需抽出 3 次、每次 5 分鐘，掃描手冊 QR 通行證或輸入 5 位學生編號登入。\n先完成本週指定任務，即可解鎖全部練習，並累積「語言能量星」照顧專屬魔法寵物！\n如遇到任何問題，歡迎隨時使用「私密聯絡馮Sir」通知我，我會經手冊或電話跟進。']
     ]);
   }
 
@@ -147,7 +144,7 @@ function setupSheets() {
     PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', DEFAULT_ADMIN_PASSWORD);
   }
 
-  return '已成功建立馮Sir魔法言語小天地全部 7 個分頁與 118 個學生編號！';
+  return '已成功建立魔法言語小天地全部 7 個分頁與 118 個學生編號！';
 }
 
 function ensureSheet_(ss, name, headers) {
