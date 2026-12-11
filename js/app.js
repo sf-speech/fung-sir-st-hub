@@ -1,8 +1,8 @@
 /**
- * 馮Sir魔法言語小天地 v3 — 主應用引擎
- * 功能：5位數匿名學生編號與 ?code= QR自動登入、本週專注任務與「全部練習」解鎖、
- * 8組×6級粵語發音＋音韻意識互動、6個分級香港故事＋SpLD全介面讀題、10款寵物與20形容詞改名、
- * 香港社區地圖、單向私密聯絡馮Sir、Google Sheets 實時同步、可列印 A4 QR 通行證後台。
+ * 馮Sir魔法言語小天地 v3.2 — 主應用引擎（全書面語）
+ * 支援：5 位學生編號與 QR 自動登入、分類導覽列與登出鍵、本週專注任務與「全部練習」解鎖、
+ * 8 組×6 級×每級 5 題粵語發音（連口腔側面舌位圖、音韻意識挑戰與每題 5 下計數器）、
+ * 6 個分級香港故事（附 SpLD 全介面朗讀）、10 款寵物與每日限改一次名稱、單向私密聯絡馮Sir、Google Sheets 實時同步與 A4 QR 通行證。
  */
 (function () {
   const STORAGE_KEY =
@@ -13,6 +13,11 @@
 
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
+  }
+
+  function getTodayDateHK() {
+    const hk = new Date(Date.now() + 8 * 3600 * 1000);
+    return `${hk.getUTCFullYear()}-${String(hk.getUTCMonth() + 1).padStart(2, '0')}-${String(hk.getUTCDate()).padStart(2, '0')}`;
   }
 
   function getHKWeekKey() {
@@ -45,6 +50,9 @@
     if (!Array.isArray(stu.completedStories)) stu.completedStories = [];
     if (!Array.isArray(stu.ownedHats)) stu.ownedHats = ['none'];
     if (!Array.isArray(stu.unlockedLandmarks)) stu.unlockedLandmarks = ['school'];
+    if (!stu.lastNicknameChangeDate && stu.artLevelProgress._lastNickDate) {
+      stu.lastNicknameChangeDate = stu.artLevelProgress._lastNickDate;
+    }
     return false;
   }
 
@@ -55,15 +63,20 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && Array.isArray(parsed.students) && parsed.students.length >= 100) {
-          // 保持最新預設 8 組發音結構與 6 個故事，並併入自訂新增項目
           parsed.pets = base.pets;
           parsed.adjectives = base.adjectives;
           parsed.hats = base.hats;
           parsed.landmarks = base.landmarks;
-          if (!Array.isArray(parsed.stories) || parsed.stories.length < base.stories.length) {
-            parsed.stories = base.stories;
-          }
-          if (!Array.isArray(parsed.articulationGroups) || parsed.articulationGroups.length < base.articulationGroups.length) {
+          parsed.stories = base.stories;
+          parsed.parentArticles = base.parentArticles;
+          // 自動升級至 v3.2（每組每級 5 題與舌位圖鍵值），保留自訂詞卡
+          const has5PerLevel =
+            Array.isArray(parsed.articulationGroups) &&
+            parsed.articulationGroups.length === base.articulationGroups.length &&
+            parsed.articulationGroups.every(
+              (g) => g.tongueKey && Array.isArray(g.levels) && g.levels.every((l) => l.items && l.items.length >= 5)
+            );
+          if (!has5PerLevel) {
             parsed.articulationGroups = base.articulationGroups;
           }
           parsed.students.forEach(ensureStudentWeekFresh);
@@ -100,6 +113,7 @@
   let artMode = 'practice';
   let artCardIdx = 0;
   let artSprintDone = 0;
+  let artRepCount = 0;
   let awarenessFoundIndices = new Set();
   let awarenessWrongIdx = null;
   let awarenessWrongTimer = null;
@@ -115,7 +129,7 @@
   let orderChecked = false;
   let narrativeChecklist = {};
 
-  // Audio playback & Local Recorder state (Privacy-first: stays 100% on device)
+  // Audio playback & Local Recorder state (100% on-device privacy)
   let activeAudioPlayer = null;
   let mediaRecorder = null;
   let audioChunks = [];
@@ -226,7 +240,7 @@
   // ---------- Cantonese Audio Player (MP3 first, seamless Web Speech fallback) ----------
   function speakCantonese(text, rate = 0.92) {
     if (!('speechSynthesis' in window)) {
-      showToast('此瀏覽器暫不支援語音朗讀，請使用 Safari / Chrome。');
+      showToast('此瀏覽器暫不支援語音朗讀，請使用 Safari 或 Chrome。');
       return;
     }
     window.speechSynthesis.cancel();
@@ -297,7 +311,7 @@
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
-      showToast('此裝置未開放咪高峰權限，家長可直接聆聽小朋友讀音並評星！');
+      showToast('此裝置尚未開放咪高峰權限，家長可直接聆聽孩子發音並評分！');
       return;
     }
     try {
@@ -321,20 +335,20 @@
         const blob = new Blob(audioChunks, { type: mime });
         if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl);
         lastRecordingUrl = URL.createObjectURL(blob);
-        showToast('🎙️ 錄音完成！撳「聽返自己把聲」即刻回放（100% 留於本機）');
+        showToast('🎙️ 錄音完成！點擊「聽回自己的聲音」即可播放（100% 留存於本機）。');
         render();
       };
       mediaRecorder.start();
       isRecording = true;
       render();
     } catch (err) {
-      showToast('未獲咪高峰權限，仍可照常跟讀並點選星級評分！');
+      showToast('未取得咪高峰權限，仍可照常跟讀並點擊評分！');
     }
   }
 
   function playLocalRecording() {
     if (!lastRecordingUrl) return;
-    new Audio(lastRecordingUrl).play().catch(() => showToast('播放錄音失敗，請再錄多一次試吓。'));
+    new Audio(lastRecordingUrl).play().catch(() => showToast('播放錄音失敗，請重新錄音再試。'));
   }
 
   // ---------- Focused Weekly Mission & Unlock Engine ----------
@@ -481,7 +495,7 @@
     const allNowDone = assigned.every((t) => stu.weeklyCompletedTargets.includes(t));
     if (allNowDone && !wasDone) {
       stu.completedAssignedWeek = getHKWeekKey();
-      showToast('🎉 今週指定任務已完成！已解鎖「全部練習」自由探索！', true);
+      showToast('🎉 本週指定任務已完成！已解鎖「全部練習」自由探索！', true);
       return true;
     }
     return touched;
@@ -536,7 +550,8 @@
     });
   }
 
-  function resetAwarenessState() {
+  function resetCardRuntimeState() {
+    artRepCount = 0;
     awarenessFoundIndices = new Set();
     awarenessWrongIdx = null;
   }
@@ -550,7 +565,6 @@
       sessionStorage.setItem(SESSION_KEY, stu.code);
     } catch (e) {}
 
-    // 同步校對該生今週指定任務，確保預設聚焦體驗順暢
     const mission = getMissionState(stu);
     if (mission.isRestricted && mission.allowedArtGroups.size > 0 && !mission.allowedArtGroups.has(artGroupId)) {
       artGroupId = [...mission.allowedArtGroups][0];
@@ -567,7 +581,7 @@
     }
 
     navigate('home');
-    showToast(`✨ 歡迎返嚟，${formatStudentDisplay(stu)}！`, true);
+    showToast(`✨ 歡迎回來，${formatStudentDisplay(stu)}！`, true);
 
     if (window.FungCloud && window.FungCloud.isConnected()) {
       window.FungCloud.fetchStudent(stu.code).then((res) => {
@@ -626,17 +640,17 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  // ---------- VIEW 0: STUDENT LOGIN GATE (118 5-digit codes + QR Auto-fill) ----------
+  // ---------- VIEW 0: STUDENT LOGIN GATE ----------
   function renderLoginMatchHTML(codeRaw) {
     const trimmed = String(codeRaw || '').trim();
     if (!trimmed) {
-      return `<p style="margin:12px 0 0;font-size:0.86rem;color:var(--ink-500);text-align:center;">請輸入手冊上嘅 5 位數學生編號（或掃描 QR 碼），下面就會彈出你隻魔法寵物同名字！</p>`;
+      return `<p style="margin:12px 0 0;font-size:0.86rem;color:var(--ink-500);text-align:center;">輸入手冊上的 5 位學生編號（或掃描 QR 通行證）後，下方會顯示你的魔法寵物及專屬名稱！</p>`;
     }
     const stu = lookupStudentByCode(trimmed);
     if (!stu) {
       return `
         <div class="privacy-callout" style="margin-top:14px;background:var(--rose-100);border-color:#fecdd3;color:var(--rose-600);text-align:center;">
-          🔍 搵唔到 5 位數編號「${escapeHtml(trimmed)}」，請核對小冊子通行證或點選上方試用編號（例如 <strong>26111</strong>）！
+          🔍 找不到 5 位學生編號「${escapeHtml(trimmed)}」，請核對通行證或向馮Sir查詢！
         </div>`;
     }
     ensureStudentWeekFresh(stu);
@@ -651,7 +665,7 @@
           <span class="portal-tag tag-sun">編號 ${escapeHtml(stu.code)} · ${escapeHtml(pet.name)}</span>
           <h2 style="margin:6px 0 4px;font-size:1.25rem;color:var(--ink-900);">${escapeHtml(display)}</h2>
           <p style="margin:0 0 12px;font-size:0.86rem;color:var(--ink-500);">
-            ⭐ ${stu.stars} 粒能量星 · 📅 本週完成 ${stu.weeklySessions}/${stu.weeklyTarget} 次
+            ⭐ ${stu.stars} 顆能量星 · 📅 本週完成 ${stu.weeklySessions}/${stu.weeklyTarget} 次
           </p>
           <button type="button" class="btn btn-primary" id="btn-enter-home" style="width:100%;">
             ✨ 進入魔法小天地首頁 ➡️
@@ -685,17 +699,17 @@
             <div class="login-avatar">
               ${window.FungArt.getFungSirMedia('happy')}
             </div>
-            <span class="portal-tag tag-sky">🏫 香港校本言語治療 · 日系繪本魔法學院</span>
-            <h1 style="margin:4px 0 0;font-size:1.55rem;color:var(--ink-900);">歡迎來到馮Sir魔法言語小天地</h1>
+            <span class="portal-tag tag-sky">💬 校本言語治療 · 家居訓練任務</span>
+            <h1 style="margin:4px 0 0;font-size:1.55rem;color:var(--ink-900);">歡迎來到魔法言語小天地</h1>
             <p style="margin:0;color:var(--ink-500);font-size:0.94rem;">
-              請輸入你嘅 <strong>5 位數學生編號</strong>（或用相機掃描專屬 QR 通行證），核對寵物後即可進入！
+              請輸入你的 <strong>5 位學生編號</strong>（或用相機掃描專屬 QR 通行證），核對寵物及名稱後即可進入！
             </p>
             ${cloudPill}
           </div>
 
           <form id="login-gate-form" style="margin-top:18px;">
             <label for="login-code-input" style="display:block;font-weight:800;margin-bottom:8px;text-align:center;color:var(--sky-700);">
-              🎒 輸入 5 位數學生編號（例如 26111）
+              🎒 輸入 5 位學生編號（例如 26001）
             </label>
             <input
               id="login-code-input"
@@ -705,7 +719,7 @@
               pattern="[0-9]*"
               maxlength="5"
               autocomplete="off"
-              placeholder="輸入 5 位數編號（如 26111）"
+              placeholder="輸入 5 位學生編號（如 26001）"
               value="${escapeHtml(loginInputVal)}"
             />
           </form>
@@ -729,16 +743,16 @@
     `;
   }
 
-  // ---------- VIEW 1: HOME (馮Sir的話 → 今週任務 → Dashboard + 即將推出 → Top 10 努力榜) ----------
+  // ---------- VIEW 1: HOME (馮Sir的話 → 今週任務 → Dashboard → Top 10 努力榜) ----------
   function renderMissionBannerHTML(stu, mission) {
     if (!mission.hasMission) return '';
     if (!mission.isRestricted) {
       return `
-        <section class="mission-banner is-done" aria-label="今週任務已完成">
+        <section class="mission-banner is-done" aria-label="本週任務已完成">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
-              <strong style="font-size:1.06rem;color:var(--mint-600);">🎉 今週指定任務已完成！已解鎖「全部練習」自由探索！</strong>
-              <p style="margin:4px 0 0;font-size:0.9rem;color:var(--ink-700);">你可以隨意試玩發音魔法屋 8 組粵語音組，或者揀 6 個香港故事繼續儲星照顧寵物！</p>
+              <strong style="font-size:1.06rem;color:var(--mint-600);">🎉 本週指定任務已完成！已解鎖「全部練習」自由探索！</strong>
+              <p style="margin:4px 0 0;font-size:0.9rem;color:var(--ink-700);">你現在可以自由選擇發音魔法屋 8 組粵語音組，或挑戰 6 個香港社區故事，繼續累積能量星照顧寵物。</p>
             </div>
             <span class="portal-tag tag-mint">✅ 本週指定任務達標</span>
           </div>
@@ -769,16 +783,16 @@
       .join('');
 
     return `
-      <section class="mission-banner" aria-label="馮Sir今週任務">
+      <section class="mission-banner" aria-label="馮Sir本週任務">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
           <div>
             <span class="portal-tag tag-sun">🎯 專注目標模式</span>
-            <h2 style="margin:6px 0 2px;font-size:1.15rem;color:var(--ink-900);">🎯 馮Sir今週任務（完成後即解鎖「全部練習」！）</h2>
+            <h2 style="margin:6px 0 4px;font-size:1.15rem;color:var(--ink-900);">🎯 馮Sir本週任務（完成後即可解鎖「全部練習」！）</h2>
             <p style="margin:0;font-size:0.9rem;color:var(--ink-700);">
-              為了幫你更專心練習，系統先為你打開馮Sir今個星期指定嘅目標，完成一次任務即刻解鎖全校其他趣味關卡！
+              為協助你更專心完成練習，系統已先為你開啟本週指定的訓練目標；完成一次指定任務後，即可解鎖其他趣味練習關卡。
             </p>
           </div>
-          <button type="button" class="speak-inline-btn" data-speak-text="馮Sir今週任務！請先完成下面指定嘅練習，完成後就會即刻解鎖全部遊戲關卡！">🔊 聽提示</button>
+          <button type="button" class="speak-inline-btn" data-speak-text="馮Sir本週任務。請先完成以下指定的訓練目標，完成後即可解鎖全部練習關卡。">🔊 聽提示</button>
         </div>
         <div class="mission-actions">${actionButtons}</div>
       </section>
@@ -791,13 +805,7 @@
     const display = formatStudentDisplay(stu);
     const mission = getMissionState(stu);
 
-    const schoolStars =
-      typeof state.totalSchoolStarsOverride === 'number' && state.totalSchoolStarsOverride > 0
-        ? state.totalSchoolStarsOverride
-        : (state.settings.monthlySchoolBonusStars || 0) + state.students.reduce((sum, s) => sum + (s.stars || 0), 0);
-    const goalPct = Math.min(100, Math.round((schoolStars / (state.settings.monthlyGoalTarget || 800)) * 100));
-
-    // Top 10 Leaderboard（優先使用雲端真實數據，否則用本地名單；絕不顯示學生編號）
+    // Top 10 Leaderboard（匿名動物名稱，絕不顯示學生編號）
     let leaderboardSource = Array.isArray(state.cloudLeaderboard) && state.cloudLeaderboard.length > 0
       ? state.cloudLeaderboard.map((row) => ({ ...row, _isCloud: true }))
       : state.students.map((s) => ({
@@ -848,23 +856,29 @@
     const weeklyDone = stu.weeklySessions || 0;
     const weeklyTarget = stu.weeklyTarget || 3;
 
+    // 將馮Sir的話按自然句號分段（若未手動換行）令版面整齊不出現零碎斷句
+    const rawMsg = String(state.settings.fungSirMessage || '');
+    const formattedMsg = rawMsg.includes('\n')
+      ? rawMsg
+      : rawMsg.replace(/([！。？])(?=[^\n])/g, '$1\n').trim();
+
     return `
       <!-- 1. 頂部：馮Sir的話 -->
       <section class="card card-sky">
         <div class="hero-grid">
           <div>
             <span class="hero-badge">${pet.emoji} 你好，${escapeHtml(display)}！</span>
-            <h1 class="hero-title">歡迎來到今日嘅香港語言魔法任務！</h1>
+            <h1 class="hero-title">歡迎來到今日的香港語言魔法任務！</h1>
             <div class="fung-quote-box">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="fung-quote-label">💬 馮Sir的話（駐校言語治療師最新訊息）</div>
-                <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(state.settings.fungSirMessage)}">🔊 朗讀</button>
+                <div class="fung-quote-label">💬 馮Sir的話（言語治療師最新訊息）</div>
+                <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(rawMsg)}">🔊 朗讀</button>
               </div>
-              <p class="fung-quote-text">${escapeHtml(state.settings.fungSirMessage)}</p>
+              <p class="fung-quote-text">${escapeHtml(formattedMsg)}</p>
             </div>
             <div class="action-row">
               <span class="portal-tag ${weeklyDone >= weeklyTarget ? 'tag-mint' : 'tag-sun'}">
-                📅 今個星期進度：已完成 ${weeklyDone} / ${weeklyTarget} 次 ${weeklyDone >= weeklyTarget ? '🎉 已達標！' : '（加油！）'}
+                📅 本週進度：已完成 ${weeklyDone} / ${weeklyTarget} 次 ${weeklyDone >= weeklyTarget ? '🎉 已達標！' : '（繼續加油！）'}
               </span>
               <button type="button" class="btn btn-soft btn-sm" id="home-open-weekly">查看本週詳細進度</button>
             </div>
@@ -874,12 +888,12 @@
             <div class="hero-mascot-frame">
               ${window.FungArt.getFungSirMedia('happy')}
             </div>
-            <span class="mascot-caption">馮Sir · 駐校言語治療師</span>
+            <span class="mascot-caption">馮Sir · 言語治療師</span>
           </div>
         </div>
       </section>
 
-      <!-- 2. 個人化今週任務置頂提示（只限 Sheet / 後台有設定任務時顯示） -->
+      <!-- 2. 個人化本週任務置頂提示 -->
       ${renderMissionBannerHTML(stu, mission)}
 
       <!-- 3. 中間：圓邊方格 Dashboard + Phase 2 即將推出預告 -->
@@ -888,7 +902,7 @@
           <div>
             <h2 class="section-title">🧭 魔法功能主控台</h2>
             <p class="section-sub">
-              ${mission.isRestricted ? '目前正開啟「專注模式」，完成上面指定任務即刻顯示全部練習方格！' : '家長同小朋友可以直接點選以下圓邊方格，進入唔同訓練及資訊頁面'}
+              ${mission.isRestricted ? '目前正開啟「專注目標模式」，完成上述指定任務後將顯示全部練習方格。' : '家長及同學可直接點選以下方格，前往各項訓練及資訊頁面。'}
             </p>
           </div>
         </div>
@@ -897,10 +911,10 @@
           <button type="button" class="dash-tile dash-tile-sky" data-nav="articulation" ${mission.isRestricted && !mission.needsArticulation ? 'hidden' : ''}>
             <div class="dash-tile-top">
               <span class="dash-icon-box">🗣️</span>
-              <span class="portal-tag tag-sky">8 音組 · 6 級進階</span>
+              <span class="portal-tag tag-sky">8 音組 · 6 級 × 5 題</span>
             </div>
             <h3 class="dash-title">發音魔法屋</h3>
-            <p class="dash-desc">/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，由單音練到篇章＋搵目標字意識挑戰。</p>
+            <p class="dash-desc">/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，附口腔舌位圖、目標字辨識與 5 次練習計數器。</p>
             <span class="dash-cta">進入練習 (+3⭐) ➡️</span>
           </button>
 
@@ -910,7 +924,7 @@
               <span class="portal-tag tag-sun">6 個分級故事</span>
             </div>
             <h3 class="dash-title">故事小導演</h3>
-            <p class="dash-desc">初階句式積木、中階與進階 6 格故事排圖＋全介面廣東話讀題＋本機錄音。</p>
+            <p class="dash-desc">初階句式積木、中階與進階 6 格故事排圖，配備全介面廣東話讀題與本機錄音。</p>
             <span class="dash-cta">開始排故事 (+5⭐) ➡️</span>
           </button>
 
@@ -919,9 +933,9 @@
               <span class="dash-icon-box">${pet.emoji}</span>
               <span class="portal-tag tag-sun">10 寵物 · 20 形容詞</span>
             </div>
-            <h3 class="dash-title">我的魔法寵物 & 改名</h3>
-            <p class="dash-desc">目前陪伴：${escapeHtml(pet.name)}。餵蛋撻、換帽、挑選 10 款寵物或修改個性名字！</p>
-            <span class="dash-cta">探望我嘅寵物 ➡️</span>
+            <h3 class="dash-title">我的魔法寵物與改名</h3>
+            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。餵食香港小食、更換帽飾、挑選寵物及修改專屬名稱。</p>
+            <span class="dash-cta">探望我的寵物 ➡️</span>
           </button>
 
           <button type="button" class="dash-tile dash-tile-mint" data-nav="map">
@@ -931,7 +945,7 @@
             </div>
             <div class="dash-tile-preview">${window.FungArt.getLandmarkThumbMedia('cafe')}</div>
             <h3 class="dash-title">香港魔法社區地圖</h3>
-            <p class="dash-desc">用語言能量星逐一解鎖旺角茶餐廳、叮叮車站、維港渡輪同太平山頂！</p>
+            <p class="dash-desc">累積語言能量星，逐一解鎖旺角茶餐廳、叮叮車站、維港渡輪與太平山頂！</p>
             <span class="dash-cta">探索香港地標 ➡️</span>
           </button>
 
@@ -951,8 +965,8 @@
               <span class="portal-tag tag-mint">一對一私密信箱</span>
             </div>
             <h3 class="dash-title">私密聯絡馮Sir</h3>
-            <p class="dash-desc">單向私密傳送查詢直達馮Sir後台，零公開發帖風險，守護學童與家庭私隱。</p>
-            <span class="dash-cta">留低訊息給馮Sir ➡️</span>
+            <p class="dash-desc">單向私密傳送查詢直達馮Sir後台，絕不公開顯示，全面保障學童與家庭私隱。</p>
+            <span class="dash-cta">留言給馮Sir ➡️</span>
           </button>
 
           <button type="button" class="dash-tile dash-tile-soon" data-soon-title="複句建築師">
@@ -971,7 +985,7 @@
               <span class="portal-tag tag-sun">Phase 2 即將推出</span>
             </div>
             <h3 class="dash-title">社交解難小偵探</h3>
-            <p class="dash-desc">模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應！</p>
+            <p class="dash-desc">模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應。</p>
             <span class="dash-cta">✨ 籌備開發中 · 敬請期待</span>
           </button>
         </div>
@@ -981,64 +995,46 @@
         </div>
       </section>
 
-      <!-- 4. 底部：全校合作任務 ＋ Top 10 本週努力榜 -->
-      <section class="grid-2" aria-label="努力榜">
-        <div class="card card-warm">
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">🌟 全校合作魔法任務</h2>
-              <p class="section-sub">${escapeHtml(state.settings.monthlyGoalTitle)}</p>
-            </div>
-            <strong style="color:var(--sun-700);font-size:1.1rem;">${schoolStars} / ${state.settings.monthlyGoalTarget} ⭐</strong>
+      <!-- 4. 底部：Top 10 本週努力榜（單欄清晰呈現） -->
+      <section class="card" aria-label="本週努力榜">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">🏅 本週努力榜（Top 10 匿名動物名稱）</h2>
+            <p class="section-sub">表揚每週勤奮練習的小魔法師（全以匿名動物代號顯示，絕不公開真實姓名）</p>
           </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${goalPct}%;"></div>
-          </div>
-          <p style="margin:10px 0 0;font-size:0.86rem;color:var(--ink-500);">
-            全校 118 位同學一齊努力儲星星，唔比較成績高低，每完成一次練習都為全校加力量！目前已達成 <strong>${goalPct}%</strong>。
-          </p>
         </div>
-
-        <div class="card">
-          <div class="section-head">
-            <div>
-              <h2 class="section-title">🏅 本週努力榜（Top 10 匿名動物名稱）</h2>
-              <p class="section-sub">表揚每週勤力練習的小魔法師（格式：級別 - 形容詞的動物，絕無真實姓名）</p>
-            </div>
-          </div>
-          <div class="leaderboard-list">
-            ${top10
-              .map((row, idx) => {
-                const isMe = row._code ? row._code === stu.code : `${row.grade} - ${row.adjective}的${row.animal}` === myDisplay;
-                return lbRowHTML(row, idx + 1, isMe);
-              })
-              .join('')}
-            ${
-              showExtraMe
-                ? `<div style="text-align:center;color:var(--ink-500);font-size:0.82rem;padding:2px 0;">⋯⋯ 你目前排名 ⋯⋯</div>
-                   ${lbRowHTML(
-                     {
-                       grade: stu.grade,
-                       adjective: stu.adjective,
-                       animal: stu.animal,
-                       petId: stu.petId,
-                       weeklySessions: stu.weeklySessions,
-                       weeklyTarget: stu.weeklyTarget,
-                       totalSessions: stu.totalSessions,
-                       stars: stu.stars
-                     },
-                     myRankIdx >= 0 ? myRankIdx + 1 : '—',
-                     true
-                   )}`
-                : ''
-            }
-          </div>
+        <div class="leaderboard-list">
+          ${top10
+            .map((row, idx) => {
+              const isMe = row._code ? row._code === stu.code : `${row.grade} - ${row.adjective}的${row.animal}` === myDisplay;
+              return lbRowHTML(row, idx + 1, isMe);
+            })
+            .join('')}
+          ${
+            showExtraMe
+              ? `<div style="text-align:center;color:var(--ink-500);font-size:0.82rem;padding:2px 0;">⋯⋯ 你的目前排名 ⋯⋯</div>
+                 ${lbRowHTML(
+                   {
+                     grade: stu.grade,
+                     adjective: stu.adjective,
+                     animal: stu.animal,
+                     petId: stu.petId,
+                     weeklySessions: stu.weeklySessions,
+                     weeklyTarget: stu.weeklyTarget,
+                     totalSessions: stu.totalSessions,
+                     stars: stu.stars
+                   },
+                   myRankIdx >= 0 ? myRankIdx + 1 : '—',
+                   true
+                 )}`
+              : ''
+          }
         </div>
       </section>
     `;
   }
 
-  // ---------- VIEW 2: ARTICULATION (8 Groups × 6 Clinical Levels + Awareness) ----------
+  // ---------- VIEW 2: ARTICULATION (8 Groups × 6 Levels × 5 Items + Tongue Model + 5-Tap Counter) ----------
   function getActiveArtGroup() {
     return state.articulationGroups.find((g) => g.id === artGroupId) || state.articulationGroups[0];
   }
@@ -1108,19 +1104,50 @@
       <div class="awareness-box">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="color:var(--sky-700);font-size:0.94rem;">
-            🔍 音韻意識挑戰：點選含有「${escapeHtml(group.code)} ${escapeHtml(group.name)}」嘅字（${foundCount} / ${targetIndices.length}）
+            🔍 音韻意識挑戰：點選含有「${escapeHtml(group.code)} ${escapeHtml(group.name)}」的字（${foundCount} / ${targetIndices.length}）
           </strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="speak-inline-btn" data-speak-text="請先聽清楚讀音，再喺下面點出含有目標音嘅字！">🔊 聽指示</button>
+            <button type="button" class="speak-inline-btn" data-speak-text="請先細心聆聽示範讀音，再於下方點選含有目標音的字。">🔊 聽指示</button>
             ${!allSolved ? `<button type="button" class="btn btn-outline btn-sm" id="btn-awareness-hint">💡 提示一個</button>` : ''}
           </div>
         </div>
         <div class="awareness-chars-row ${isPassage ? 'is-passage' : ''}">${charsHTML}</div>
         ${
           allSolved
-            ? `<div style="margin-top:8px;color:var(--mint-600);font-weight:800;font-size:0.9rem;">✅ 搵齊所有「${escapeHtml(group.code)}」目標字！而家大大聲跟讀再自評啦！</div>`
-            : `<small style="display:block;margin-top:8px;color:var(--ink-500);">先用耳仔聽示範音，再用手指點出有呢個音嘅字！</small>`
+            ? `<div style="margin-top:8px;color:var(--mint-600);font-weight:800;font-size:0.9rem;">✅ 已找出所有「${escapeHtml(group.code)}」目標字！請清晰朗讀 5 次並點擊下方計數器。</div>`
+            : `<small style="display:block;margin-top:8px;color:var(--ink-500);">請先聆聽示範讀音，再點選含有目標音的字。</small>`
         }
+      </div>
+    `;
+  }
+
+  function renderRepCounterHTML() {
+    const dots = [1, 2, 3, 4, 5]
+      .map(
+        (num) => `
+        <button type="button" class="rep-dot-btn ${artRepCount >= num ? 'is-done' : ''}" data-rep-step="${num}" aria-label="第 ${num} 次練習">
+          ${artRepCount >= num ? '⭐' : num}
+        </button>`
+      )
+      .join('');
+
+    return `
+      <div class="rep-counter-box" aria-label="練習五次計數器">
+        <div class="rep-counter-head">
+          <strong style="color:var(--sky-700);font-size:0.92rem;">
+            🖐️ 練習計數器：每完成一次清晰讀音按一下（共 5 下）
+          </strong>
+          <span class="portal-tag ${artRepCount >= 5 ? 'tag-mint' : 'tag-sun'}">
+            ${artRepCount >= 5 ? '🎉 已完成 5 / 5 次！' : `已完成 ${artRepCount} / 5 次`}
+          </span>
+        </div>
+        <div class="rep-dots-row">
+          ${dots}
+          <button type="button" class="btn ${artRepCount >= 5 ? 'btn-mint' : 'btn-primary'} btn-sm" id="btn-rep-plus" ${artRepCount >= 5 ? 'disabled' : ''}>
+            ${artRepCount >= 5 ? '✅ 完成 5 次' : '👆 完成一次 (+1)'}
+          </button>
+          ${artRepCount > 0 ? `<button type="button" class="btn btn-outline btn-sm" id="btn-rep-reset">↺ 重設</button>` : ''}
+        </div>
       </div>
     `;
   }
@@ -1141,7 +1168,7 @@
         return `
         <button type="button" class="sound-pill ${g.id === group.id ? 'is-selected' : ''}" data-art-group="${g.id}">
           <strong style="font-size:1.05rem;">${escapeHtml(g.code)} ${escapeHtml(g.name)}</strong>
-          <small>${escapeHtml(g.badge)} · ${totalItems} 關</small>
+          <small>${escapeHtml(g.badge)} · ${totalItems} 題</small>
         </button>`;
       })
       .join('');
@@ -1157,7 +1184,7 @@
 
     let bodyHTML = '';
     if (artMode === 'practice') {
-      const sprintGoal = level.key === 'passage' ? 1 : Math.min(5, Math.max(3, items.length));
+      const sprintGoal = level.key === 'passage' ? 1 : items.length;
       const sprintPct = Math.min(100, Math.round((artSprintDone / sprintGoal) * 100));
       const targetIndices = Array.isArray(card.targetIndices) ? card.targetIndices : [];
       const foundCount = targetIndices.filter((idx) => awarenessFoundIndices.has(idx)).length;
@@ -1178,7 +1205,7 @@
       bodyHTML = `
         <div style="margin-bottom:16px;">
           <div style="display:flex;justify-content:space-between;font-size:0.88rem;font-weight:700;margin-bottom:6px;">
-            <span>✨ ${escapeHtml(level.label)} 施法進度（讀滿 ${sprintGoal} 關完成 1 次練習 +3⭐）</span>
+            <span>✨ ${escapeHtml(level.label)} 練習進度（完成 ${sprintGoal} 題可獲 1 次練習記錄及 +3⭐）</span>
             <span style="color:var(--sun-700);">${artSprintDone} / ${sprintGoal}</span>
           </div>
           <div class="progress-track" style="height:12px;">
@@ -1199,7 +1226,7 @@
             ${
               card.sentence
                 ? `<div class="sentence-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                     <span><strong>香港生活例句：</strong>${escapeHtml(card.sentence)}</span>
+                     <span><strong>生活例句：</strong>${escapeHtml(card.sentence)}</span>
                      <button type="button" class="speak-inline-btn" id="btn-speak-sentence">💬 聽例句</button>
                    </div>`
                 : ''
@@ -1207,23 +1234,25 @@
 
             <div class="action-row" style="margin-top:12px;">
               <button type="button" class="btn btn-primary" id="btn-speak-word">🔊 聽馮Sir示範</button>
-              <button type="button" class="btn btn-soft" id="btn-speak-slow">🐢 慢速聽清楚</button>
+              <button type="button" class="btn btn-soft" id="btn-speak-slow">🐢 慢速聆聽</button>
               <button type="button" class="btn ${isRecording && recordingTarget === 'art' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-art">
-                ${isRecording && recordingTarget === 'art' ? '⏹️ 停止錄音' : '🎙️ 錄自己把聲'}
+                ${isRecording && recordingTarget === 'art' ? '⏹️ 停止錄音' : '🎙️ 錄下自己的聲音'}
               </button>
               ${
                 lastRecordingUrl && recordingTarget === 'art'
-                  ? `<button type="button" class="btn btn-mint" id="btn-play-rec">▶️ 聽返自己把聲</button>`
+                  ? `<button type="button" class="btn btn-mint" id="btn-play-rec">▶️ 聽回自己的聲音</button>`
                   : ''
               }
             </div>
 
+            ${renderRepCounterHTML()}
+
             <div class="self-rate-box">
               <span style="font-weight:700;font-size:0.9rem;color:var(--ink-700);">
-                ${awarenessSolved ? '讀完之後自評／家長幫手評分：' : '💡 請先喺上面搵齊目標字，再點自評完成呢題！'}
+                ${awarenessSolved ? '朗讀後自評或由家長協助評分：' : '💡 請先於上方點選所有目標字，再進行評分。'}
               </span>
-              <button type="button" class="btn btn-mint btn-sm" id="btn-art-right">🌟 讀得好清晰！下一題</button>
-              <button type="button" class="btn btn-outline btn-sm" id="btn-art-retry">💪 差少少，記低再練</button>
+              <button type="button" class="btn btn-mint btn-sm" id="btn-art-right">🌟 發音清晰！下一題</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-art-retry">💪 仍需努力，記錄再練</button>
             </div>
           </div>
         </div>
@@ -1243,22 +1272,22 @@
           </div>
           <div>
             <span class="portal-tag tag-sun">👂 聽音辨別挑戰（Auditory Discrimination）</span>
-            <h2 style="margin:10px 0 6px;font-size:1.38rem;">請聽一聽：魔法精靈有無讀啱「<span class="word-highlight">${escapeHtml(q.word.text)}</span>」？</h2>
-            <p style="margin:0 0 14px;color:var(--ink-500);">先撳藍色掣聽聲，再判斷佢讀啱定讀錯（例如混淆成「${escapeHtml(q.word.foilWord)}」）！</p>
+            <h2 style="margin:10px 0 6px;font-size:1.38rem;">請細心聆聽：魔法精靈有否正確讀出「<span class="word-highlight">${escapeHtml(q.word.text)}</span>」？</h2>
+            <p style="margin:0 0 14px;color:var(--ink-500);">請先按藍色按鈕聆聽讀音，再判斷是否正確（例如混淆為「${escapeHtml(q.word.foilWord)}」）。</p>
 
             <div class="action-row" style="margin-bottom:16px;">
               <button type="button" class="btn btn-primary" id="btn-listen-play">🔊 播放魔法精靈讀音</button>
             </div>
 
             <div class="action-row">
-              <button type="button" class="btn btn-mint" data-listen-ans="true">✅ 佢讀啱咗！</button>
-              <button type="button" class="btn btn-danger" data-listen-ans="false">❌ 佢讀錯咗呀！</button>
+              <button type="button" class="btn btn-mint" data-listen-ans="true">✅ 讀音正確</button>
+              <button type="button" class="btn btn-danger" data-listen-ans="false">❌ 讀音有誤</button>
             </div>
 
             ${
               listenFeedback
                 ? `<div class="sentence-box" style="margin-top:16px;border-left-color:${listenFeedback.ok ? 'var(--mint-600)' : 'var(--sun-500)'};">
-                     <strong>${listenFeedback.ok ? '🎉 好耳力！答啱啦！' : '💡 差少少咋！'}</strong> ${escapeHtml(listenFeedback.text)}
+                     <strong>${listenFeedback.ok ? '🎉 聽力敏銳，答對了！' : '💡 差一點點！'}</strong> ${escapeHtml(listenFeedback.text)}
                      <div style="margin-top:10px;">
                        <button type="button" class="btn btn-sun btn-sm" id="btn-listen-next">下一題挑戰 ➡️</button>
                      </div>
@@ -1274,9 +1303,9 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">🗣️ 發音魔法屋（8 音組 × 6 級進階）</h1>
+            <h1 class="section-title">🗣️ 發音魔法屋（8 音組 × 6 級 × 每級 5 題）</h1>
             <p class="section-sub">
-              ${mission.isRestricted ? '🎯 專注模式：先完成指定音組即可解鎖全部 8 個廣東話音組！' : '揀選目標音組與治療層級（單音 → 單字 → 詞首 → 詞尾 → 句子 → 篇章）！'}
+              ${mission.isRestricted ? '🎯 專注目標模式：請先完成指定音組，完成後即可解鎖全部 8 個廣東話音組。' : '選擇目標音組與練習層級（單音 → 單字 → 詞首 → 詞尾 → 句子 → 篇章），配合舌位圖循序練習。'}
             </p>
           </div>
           <div class="mode-switch">
@@ -1287,14 +1316,24 @@
 
         <div class="sound-pills">${pillsHTML}</div>
 
-        <div class="tip-banner">
-          <div class="tip-avatar">${window.FungArt.getFungSirMedia('tip')}</div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="color:var(--sun-700);">✨ 馮Sir口肌小魔法（${escapeHtml(group.code)} ${escapeHtml(group.name)}）：</strong>
-              <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(group.tip)}">🔊 讀出提示</button>
+        <div class="tip-banner-tongue">
+          <div class="tip-banner-left">
+            <div class="tip-avatar">${window.FungArt.getFungSirMedia('tip')}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--sun-700);">✨ 馮Sir口肌小魔法（${escapeHtml(group.code)} ${escapeHtml(group.name)}）：</strong>
+                <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(group.tip)}">🔊 讀出提示</button>
+              </div>
+              <p style="margin:6px 0 0;color:var(--ink-700);">${escapeHtml(group.tip)}</p>
+              <small style="display:block;margin-top:8px;color:var(--sky-700);font-weight:700;">👉 請細心觀察附圖中的「口腔側面舌位圖」，模仿舌頭放置位置與氣流方向！</small>
             </div>
-            <p style="margin:4px 0 0;color:var(--ink-700);">${escapeHtml(group.tip)}</p>
+          </div>
+
+          <div class="tongue-model-card">
+            <div class="tongue-model-frame">
+              ${window.FungArt.getTongueModelMedia(group.tongueKey || 'tongue_g')}
+            </div>
+            <span class="tongue-model-caption">👅 口腔側面舌位示範（${escapeHtml(group.code)} ${escapeHtml(group.name)}）</span>
           </div>
         </div>
 
@@ -1402,7 +1441,7 @@
                     <button type="button" class="btn btn-outline btn-sm" data-move-panel="${idx}" data-dir="1" ${idx === narrativeOrder.length - 1 ? 'disabled' : ''}>▶</button>
                   </div>
                 </div>
-                <small style="color:var(--ink-500);">${isRightSpot ? '✅ 呢格排啱位啦！' : '點擊「調位」或 ◀▶ 幫圖畫排先後順序'}</small>
+                <small style="color:var(--ink-500);">${isRightSpot ? '✅ 此格順序正確！' : '點擊「調位」或 ◀▶ 排列圖畫先後順序'}</small>
               </div>
             </div>
           `;
@@ -1412,14 +1451,14 @@
       stepBody = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
           <p style="margin:0;color:var(--ink-700);">
-            <strong>任務第一步：</strong>魔法風吹亂咗 ${story.panelsCount} 張繪本圖畫！請點擊兩張卡「調位」或用 ◀ ▶ 排返正確次序。
+            <strong>任務第一步：</strong>魔法微風吹亂了 ${story.panelsCount} 張繪本圖畫！請點選兩張圖卡「調位」或使用 ◀ ▶ 排回正確次序。
           </p>
-          <button type="button" class="speak-inline-btn" data-speak-text="魔法風吹亂咗圖畫次序！請用調位掣或者左右箭嘴，排返正確故事先後順序，再撳檢查故事順序！">🔊 聽指引</button>
+          <button type="button" class="speak-inline-btn" data-speak-text="魔法微風吹亂了圖畫次序，請使用調位按鈕或左右箭頭排列正確順序，再按檢查故事順序。">🔊 聽指引</button>
         </div>
         <div class="story-panels-grid">${panelsHTML}</div>
         <div class="action-row" style="margin-top:18px;">
           <button type="button" class="btn btn-primary" id="btn-check-order">✨ 檢查故事順序</button>
-          <button type="button" class="btn btn-soft" id="btn-auto-order">💡 馮Sir幫我排好睇示範</button>
+          <button type="button" class="btn btn-soft" id="btn-auto-order">💡 由馮Sir排列示範</button>
         </div>
       `;
     } else if (narrativeStep === 2) {
@@ -1463,15 +1502,15 @@
           <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
           <div style="flex:1;min-width:0;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="color:var(--sky-700);">🔦 故事文法 8 元素燈塔：時 · 地 · 人 · 起因 · 計劃 · 經過 · 結果 · 感受</strong>
-              <button type="button" class="speak-inline-btn" data-speak-text="逐格睇吓每張圖要講邊啲故事元素，撳喇叭可以聽提示問題、連接詞同示範句！">🔊 聽說明</button>
+              <strong style="color:var(--sky-700);">🔦 故事文法 8 元素燈塔：時間 · 地點 · 人物 · 起因 · 計劃 · 經過 · 結果 · 感受</strong>
+              <button type="button" class="speak-inline-btn" data-speak-text="請逐格細看每張圖畫的故事元素，點擊喇叭即可聆聽提示問題、連接詞及示範句子。">🔊 聽說明</button>
             </div>
-            <p style="margin:4px 0 0;color:var(--ink-700);">逐格睇吓每張圖要講啲咩元素，仲可以借用藍色「魔法連接詞」串起成個故事！所有提示都可以按 🔊 朗讀！</p>
+            <p style="margin:4px 0 0;color:var(--ink-700);">請逐格細看每張圖畫需要包含的故事元素，並善用藍色「魔法連接詞」串連完整故事；所有提示均可點擊 🔊 朗讀。</p>
           </div>
         </div>
         <div class="story-panels-grid">${cardsHTML}</div>
         <div class="action-row" style="margin-top:18px;">
-          <button type="button" class="btn btn-sun" data-nar-step="3">🎙️ 準備好！去第三步講完整故事 ➡️</button>
+          <button type="button" class="btn btn-sun" data-nar-step="3">🎙️ 準備完成，前往第三步講故事 ➡️</button>
         </div>
       `;
     } else {
@@ -1490,14 +1529,14 @@
         .join('');
 
       const checkItems = [
-        { key: 'time', label: '⏰ 時間（幾時？）', speak: '時間，即係故事幾時發生？' },
-        { key: 'place', label: '📍 地點（喺邊度？）', speak: '地點，即係故事喺邊度發生？' },
-        { key: 'character', label: '👧 人物（有邊個？）', speak: '人物，即係故事入面有邊幾位主角？' },
-        { key: 'cause', label: '⚡ 起因（發生咩事？）', speak: '起因，突然發生咗咩意外或事情？' },
-        { key: 'plan', label: '💡 計劃（諗到咩計？）', speak: '計劃，主角諗到咩解決辦法？' },
-        { key: 'action', label: '🏃 經過（點樣做？）', speak: '經過，主角點樣一步步去解決難題？' },
-        { key: 'result', label: '🎉 結果（最後點？）', speak: '結果，件事最後點樣收科？' },
-        { key: 'feeling', label: '💖 感受（心情點樣？）', speak: '感受，主角最後心裏面覺得點樣？' }
+        { key: 'time', label: '⏰ 時間（什麼時候？）', speak: '時間，即故事在什麼時候發生。' },
+        { key: 'place', label: '📍 地點（在什麼地方？）', speak: '地點，即故事在什麼地方發生。' },
+        { key: 'character', label: '👧 人物（有誰出現？）', speak: '人物，即故事中有哪些主角。' },
+        { key: 'cause', label: '⚡ 起因（發生了什麼事？）', speak: '起因，即突然發生了什麼事情或意外。' },
+        { key: 'plan', label: '💡 計劃（想到什麼辦法？）', speak: '計劃，即主角想到什麼解決辦法。' },
+        { key: 'action', label: '🏃 經過（如何行動？）', speak: '經過，即主角如何一步步解決難題。' },
+        { key: 'result', label: '🎉 結果（最後怎樣？）', speak: '結果，即事情最後如何收結。' },
+        { key: 'feeling', label: '💖 感受（心情如何？）', speak: '感受，即主角最後內心的感受。' }
       ];
       const checkedCount = Object.values(narrativeChecklist).filter(Boolean).length;
 
@@ -1506,16 +1545,16 @@
         <div class="card card-sky" style="padding:18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <h3 style="margin:0;">🎙️ 小小說書人時間（100% 本機錄音，絕不上傳雲端）</h3>
-            <button type="button" class="speak-inline-btn" data-speak-text="望住上面排好嘅圖畫，由第一格講到最後一格！撳黃色掣就可以錄低自己把聲慢慢聽返！">🔊 聽指引</button>
+            <button type="button" class="speak-inline-btn" data-speak-text="請望着上方排好的圖畫，從第一格順序講述至最後一格，按黃色按鈕即可錄音回放。">🔊 聽指引</button>
           </div>
-          <p style="margin:0 0 12px;font-size:0.92rem;color:var(--ink-700);">望住上面排好嘅圖畫，由第 1 格講到最後一格！錄音只留喺部機入面自己回放，保護私隱。</p>
+          <p style="margin:0 0 12px;font-size:0.92rem;color:var(--ink-700);">請望着上方排好的圖畫，由第 1 格順序講述至最後一格！錄音只會留存於本機裝置作自我回放，充分保障私隱。</p>
           <div class="action-row">
             <button type="button" class="btn ${isRecording && recordingTarget === 'narrative' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-nar">
-              ${isRecording && recordingTarget === 'narrative' ? '⏹️ 停止錄音' : '🎙️ 開始錄我嘅故事'}
+              ${isRecording && recordingTarget === 'narrative' ? '⏹️ 停止錄音' : '🎙️ 開始錄製故事'}
             </button>
             ${
               lastRecordingUrl && recordingTarget === 'narrative'
-                ? `<button type="button" class="btn btn-mint" id="btn-play-rec">▶️ 播放我講嘅故事</button>`
+                ? `<button type="button" class="btn btn-mint" id="btn-play-rec">▶️ 播放我的故事</button>`
                 : ''
             }
           </div>
@@ -1523,9 +1562,9 @@
         <div style="margin-top:18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
             <h3 style="margin:0;">✅ 故事元素自評表（已包含 ${checkedCount} / 8 個元素）</h3>
-            <button type="button" class="speak-inline-btn" data-speak-text="同家長數吓頭先講故事有冇講齊八個故事元素，剔夠四項就可以撳完成任務攞五粒能量星！">🔊 聽說明</button>
+            <button type="button" class="speak-inline-btn" data-speak-text="請與家長一同核對剛才是否包含以下故事元素，勾選最少四項即可完成任務並獲得五顆能量星。">🔊 聽說明</button>
           </div>
-          <p style="margin:0 0 10px;font-size:0.9rem;color:var(--ink-500);">同家長數吓頭先講故事有冇講齊以下元素，剔夠 4 項即可完成任務領取 +5 能量星！（按旁邊 🔊 可聽該項朗讀）</p>
+          <p style="margin:0 0 10px;font-size:0.9rem;color:var(--ink-500);">請與家長一同核對剛才是否說出以下元素，勾選最少 4 項即可完成任務並領取 +5 能量星（點擊 🔊 可聽取項目朗讀）。</p>
           <div class="checklist-grid">
             ${checkItems
               .map(
@@ -1563,13 +1602,17 @@
     `;
   }
 
-  // ---------- VIEW 4: MY PET & NICKNAME CUSTOMIZER ----------
+  // ---------- VIEW 4: MY PET & NICKNAME CUSTOMIZER (Daily Limit: 1x/day, Formal Copy) ----------
   function renderPetPage() {
     const stu = getCurrentStudent();
     const curPet = getPetMeta(stu.petId);
     const curLandmark = state.landmarks.find((l) => l.id === stu.equippedBg) || state.landmarks[0];
     if (!draftAdj) draftAdj = stu.adjective;
     if (!draftAnimal) draftAnimal = stu.animal;
+
+    const todayHK = getTodayDateHK();
+    const lastNickDate = stu.lastNicknameChangeDate || (stu.artLevelProgress && stu.artLevelProgress._lastNickDate) || '';
+    const changedNickToday = lastNickDate === todayHK;
 
     const hatsHTML = state.hats
       .map((h) => {
@@ -1630,9 +1673,9 @@
         <div class="section-head">
           <div>
             <h1 class="section-title">🐾 我的魔法寵物：${curPet.emoji} ${escapeHtml(curPet.name)}</h1>
-            <p class="section-sub">你目前擁有 <strong>⭐ ${stu.stars} 粒語言能量星</strong>，可以餵佢食香港美食、換靚帽同施放魔法！</p>
+            <p class="section-sub">你目前擁有 <strong>⭐ ${stu.stars} 顆語言能量星</strong>，可以餵食香港小食、更換帽飾及施展魔法！</p>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" data-nav="map">🗺️ 去香港社區地圖</button>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="map">🗺️ 前往香港社區地圖</button>
         </div>
 
         <div class="pet-stage-grid">
@@ -1649,10 +1692,10 @@
 
           <div style="display:flex;flex-direction:column;gap:14px;">
             <div class="card" style="padding:16px;">
-              <h3 style="margin:0 0 10px;font-size:1.02rem;">🥧 餵香港小食 & 施展魔法</h3>
+              <h3 style="margin:0 0 10px;font-size:1.02rem;">🥧 餵食香港小食與施展魔法</h3>
               <div class="action-row">
-                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="蛋撻" data-emoji="🥧">🥧 餵蛋撻 (-2⭐)</button>
-                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="菠蘿包" data-emoji="🥐">🥐 餵菠蘿包 (-2⭐)</button>
+                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="蛋撻" data-emoji="🥧">🥧 餵食蛋撻 (-2⭐)</button>
+                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="菠蘿包" data-emoji="🥐">🥐 餵食菠蘿包 (-2⭐)</button>
                 <button type="button" class="btn btn-soft btn-sm" data-cast-spell="stars">✨ 彩虹星星雨 (-1⭐)</button>
                 <button type="button" class="btn btn-soft btn-sm" data-cast-spell="bubbles">🫧 魔法泡泡 (-1⭐)</button>
               </div>
@@ -1670,7 +1713,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">🌟 選擇我的魔法寵物（共 10 隻可隨時切換）</h2>
-            <p class="section-sub">揀選一隻最鍾意嘅小動物陪你一齊練發音同講故事！</p>
+            <p class="section-sub">選擇一隻最喜愛的小動物，陪伴你一起練習發音及講故事！</p>
           </div>
         </div>
         <div class="pet-picker-grid">${petChoicesHTML}</div>
@@ -1679,8 +1722,8 @@
       <section class="card card-warm">
         <div class="section-head">
           <div>
-            <h2 class="section-title">✏️ 修改我的專屬名稱（格式：[正面性格形容詞]的[動物]）</h2>
-            <p class="section-sub">共有 20 個正面性格形容詞供挑選，令你喺努力榜有獨特又正能量嘅名字！</p>
+            <h2 class="section-title">✏️ 修改我的專屬名稱</h2>
+            <p class="section-sub">共有 20 個正面性格形容詞可供挑選，讓你在努力榜擁有獨特而充滿正能量的名字！（每天最多可更改一次）</p>
           </div>
           <span class="portal-tag tag-sun" style="font-size:0.95rem;padding:6px 14px;">
             預覽：${escapeHtml(stu.grade)} - ${escapeHtml(draftAdj)}的${escapeHtml(draftAnimal)}
@@ -1688,19 +1731,29 @@
         </div>
 
         <div style="margin-bottom:14px;">
-          <strong style="display:block;margin-bottom:8px;color:var(--sky-700);">① 揀選正面性格形容詞（20 個）：</strong>
+          <strong style="display:block;margin-bottom:8px;color:var(--sky-700);">① 選擇正面性格形容詞（20 個）：</strong>
           <div class="chip-select-grid">${adjChipsHTML}</div>
         </div>
 
         <div style="margin-bottom:16px;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <strong style="color:var(--sun-700);">② 揀選動物名稱：</strong>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-sync-pet-animal">🔄 同步用返目前寵物（${escapeHtml(curPet.animal)}）</button>
+            <strong style="color:var(--sun-700);">② 選擇動物名稱：</strong>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-sync-pet-animal">🔄 同步使用目前寵物（${escapeHtml(curPet.animal)}）</button>
           </div>
           <div class="chip-select-grid">${animalChipsHTML}</div>
         </div>
 
-        <button type="button" class="btn btn-primary" id="btn-save-nickname">💾 確認更新我嘅名字</button>
+        ${
+          changedNickToday
+            ? `<div class="privacy-callout" style="margin-bottom:12px;">
+                 ℹ️ 每天最多可更改名稱一次（今天已完成更新），明天可以再次修改。
+               </div>`
+            : ''
+        }
+
+        <button type="button" class="btn btn-primary" id="btn-save-nickname" ${changedNickToday ? 'disabled' : ''}>
+          ${changedNickToday ? '✅ 今天已更新名稱（明天可再更改）' : '💾 確認更新我的名稱'}
+        </button>
       </section>
     `;
   }
@@ -1726,10 +1779,10 @@
               <div style="margin-top:auto;padding-top:6px;">
                 ${
                   isBg
-                    ? `<span class="portal-tag tag-mint">📍 寵物而家喺呢度</span>`
+                    ? `<span class="portal-tag tag-mint">📍 寵物目前在此處</span>`
                     : unlocked
-                    ? `<button type="button" class="btn btn-soft btn-sm" data-set-bg="${lm.id}">帶寵物去呢度</button>`
-                    : `<button type="button" class="btn btn-sun btn-sm" data-unlock-lm="${lm.id}">✨ 用 ${lm.cost}⭐ 施法解鎖</button>`
+                    ? `<button type="button" class="btn btn-soft btn-sm" data-set-bg="${lm.id}">帶寵物前往此處</button>`
+                    : `<button type="button" class="btn btn-sun btn-sm" data-unlock-lm="${lm.id}">✨ 以 ${lm.cost}⭐ 施法解鎖</button>`
                 }
               </div>
             </div>
@@ -1743,9 +1796,9 @@
         <div class="section-head">
           <div>
             <h1 class="section-title">🗺️ 香港魔法社區探索地圖（已解鎖 ${stu.unlockedLandmarks.length}/${state.landmarks.length}）</h1>
-            <p class="section-sub">做發音同故事練習儲滿能量星，帶住你隻魔法寵物遊遍香港！</p>
+            <p class="section-sub">完成發音及故事練習以累積能量星，帶着你的魔法寵物暢遊香港社區！</p>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" data-nav="pet">🐾 返去睇我的寵物</button>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="pet">🐾 返回我的寵物</button>
         </div>
         <div class="map-grid">${mapHTML}</div>
       </section>
@@ -1791,9 +1844,9 @@
         <div class="section-head">
           <div>
             <h1 class="section-title">📚 言語治療小百科（全校家長資訊 · Tier 1）</h1>
-            <p class="section-sub">由馮Sir精選嘅香港校本家居語言引導文章與實用技巧</p>
+            <p class="section-sub">由馮Sir精選的香港校本家居語言引導文章與實用技巧</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" data-nav="contact">📩 去私密聯絡馮Sir</button>
+          <button type="button" class="btn btn-primary btn-sm" data-nav="contact">📩 前往私密聯絡馮Sir</button>
         </div>
         <div class="grid-3">${articlesHTML}</div>
       </section>
@@ -1810,7 +1863,7 @@
     `;
   }
 
-  // ---------- VIEW 7: ONE-WAY PRIVATE CONTACT TO FUNG SIR (Zero Public Board) ----------
+  // ---------- VIEW 7: ONE-WAY PRIVATE CONTACT TO FUNG SIR ----------
   function renderContactFungSir() {
     const stu = getCurrentStudent();
     const pet = getPetMeta(stu.petId);
@@ -1832,9 +1885,9 @@
         <div class="tip-banner" style="margin-bottom:18px;">
           <div class="tip-avatar">${window.FungArt.getFungSirMedia('happy')}</div>
           <div>
-            <strong style="color:var(--sky-700);">🔒 單向私密傳送・守護學校私隱：</strong>
+            <strong style="color:var(--sky-700);">🔒 單向私密傳送・保障學校私隱：</strong>
             <p style="margin:4px 0 0;color:var(--ink-700);">
-              呢度遞交嘅訊息<strong>絕不會公開顯示</strong>，亦<strong>唔會保留喺畫面</strong>俾其他人見到！馮Sir收到之後會直接透過學校手冊、電話或 eClass 覆返各位家長。
+              在此遞交的訊息<strong>絕不會公開顯示</strong>，亦不會保留在學生畫面供他人查閱。馮Sir收到後會經學校手冊、電話或 eClass 與家長跟進。
             </p>
           </div>
         </div>
@@ -1848,7 +1901,7 @@
             <div class="field">
               <label for="pm-topic">查詢主題</label>
               <select id="pm-topic">
-                <option value="發音練習查詢（/g-/, /z-/, /d-/, /-n/, /k-/, /s-/, /c-/, /-m/）">發音練習查詢（8 組廣東話音組）</option>
+                <option value="發音練習查詢（8 組廣東話音組）">發音練習查詢（8 組廣東話音組）</option>
                 <option value="故事敍事訓練">故事敍事訓練（4格 / 6格）</option>
                 <option value="本週指定任務調整">本週指定任務或難易度調整</option>
                 <option value="家居訓練習慣與 SEN 支援">家居訓練習慣與 SEN 支援</option>
@@ -1858,8 +1911,8 @@
             </div>
           </div>
           <div class="field">
-            <label for="pm-text">留給馮Sir的私密訊息（建議無須寫出學生全名，用「阿仔／阿女」即可）</label>
-            <textarea id="pm-text" rows="4" placeholder="例如：阿仔今日練 /k-/ 卡卡音 L3 雙字詞，想問屋企吹紙巾練習仲有咩貼士？" required></textarea>
+            <label for="pm-text">給馮Sir的私密訊息（無須寫出學生全名，以「孩子」稱呼即可）</label>
+            <textarea id="pm-text" rows="4" placeholder="例如：孩子今天練習 /k-/ 卡卡音 L3 雙字詞，想請教在家中練習送氣音的貼士。" required></textarea>
           </div>
           <div class="action-row">
             <button type="submit" class="btn btn-primary">📨 私密傳送給馮Sir</button>
@@ -1903,12 +1956,12 @@
       <div class="assign-panel" id="admin-assign-drawer">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <h3 style="margin:0;color:var(--sky-700);">
-            🎯 指派「${escapeHtml(targetStu.code)} · ${escapeHtml(formatStudentDisplay(targetStu))}」今週任務
+            🎯 指派「${escapeHtml(targetStu.code)} · ${escapeHtml(formatStudentDisplay(targetStu))}」本週任務
           </h3>
           <button type="button" class="btn btn-outline btn-sm" id="btn-close-assign">✕ 關閉</button>
         </div>
         <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--ink-700);">
-          勾選至少 1 項後，該學生首頁會置頂顯示「馮Sir今週任務」，完成前會隱藏未指派遊戲；<strong>全部唔勾選則開放全校自由練習</strong>！
+          勾選最少 1 項後，該學生首頁會置頂顯示「馮Sir本週任務」，完成前會隱藏未指派遊戲；<strong>若全部不勾選則開放全部練習</strong>。
         </p>
         <form id="admin-assign-form" class="form-stack">
           <div>
@@ -1945,8 +1998,8 @@
             <p style="margin:0;color:var(--ink-500);font-size:0.88rem;">
               ${
                 isCloud
-                  ? '☁️ 已連接 Google Sheets 雲端驗證，請輸入你喺 Apps Script 設定嘅管理密碼。'
-                  : '📱 目前為離線試用模式（臨時密碼：<strong>fung2026</strong>）；駁接 Google Sheets 後密碼會改由 Google 伺服器安全驗證！'
+                  ? '☁️ 已連接 Google Sheets 雲端驗證，請輸入於 Apps Script 設定的管理密碼。'
+                  : '📱 目前為離線試用模式（臨時密碼：<strong>fung2026</strong>）；連接 Google Sheets 後密碼將由伺服器端安全驗證。'
               }
             </p>
           </div>
@@ -1980,14 +2033,14 @@
       subBody = `
         <div class="section-head">
           <div>
-            <h2 style="margin:0;font-size:1.15rem;">📊 全校學生編號、今週任務與進度（${filteredStudents.length} / ${state.students.length} 人）</h2>
-            <small style="color:var(--ink-500);">點選「🎯 派任務」即可為個別學生設定本週指定練習目標（填寫後自動開啟專注模式）。</small>
+            <h2 style="margin:0;font-size:1.15rem;">📊 全校學生編號、本週任務與進度（${filteredStudents.length} / ${state.students.length} 人）</h2>
+            <small style="color:var(--ink-500);">點選「🎯 派任務」即可為個別學生設定本週指定訓練目標（填寫後自動開啟專注目標模式）。</small>
           </div>
           <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv">📥 匯出 CSV 進度報告</button>
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;">
-          <input id="admin-stu-search" type="search" value="${escapeHtml(adminSearchCode)}" placeholder="🔍 搜尋 5 位數編號（如 26111）或動物名" style="flex:1;min-width:210px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
+          <input id="admin-stu-search" type="search" value="${escapeHtml(adminSearchCode)}" placeholder="🔍 搜尋 5 位學生編號（如 26001）或動物名稱" style="flex:1;min-width:210px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
           ${['ALL', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6']
             .map(
               (gr) => `<button type="button" class="btn btn-sm ${adminGradeFilter === gr ? 'btn-primary' : 'btn-outline'}" data-admin-grade="${gr}">${gr === 'ALL' ? '全部年級' : gr}</button>`
@@ -2003,7 +2056,7 @@
               <tr>
                 <th>編號</th>
                 <th>顯示名稱</th>
-                <th>今週指定任務</th>
+                <th>本週指定任務</th>
                 <th>本週進度</th>
                 <th>能量星</th>
                 <th>總練習</th>
@@ -2047,7 +2100,7 @@
             <div>
               <h2 style="margin:0;font-size:1.15rem;">🖨️ 學生專屬 QR Code 通行證列印（目前篩選：${count} 張）</h2>
               <p style="margin:4px 0 0;color:var(--ink-500);font-size:0.88rem;">
-                每張通行證只顯示 5 位數編號、年級與空白姓名橫線（貼手冊後自行寫名），家長相機一掃即自動填入該生編號！
+                每張通行證僅列印 5 位學生編號、年級及空白姓名欄，家長掃描後即可自動帶入該生編號！
               </p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-print-qr">🖨️ 列印 / 另存為 A4 PDF</button>
@@ -2061,7 +2114,7 @@
               .join('')}
           </div>
         </div>
-        ${window.FungQR ? window.FungQR.renderQrCardsGrid(state.students, state.pets, qrGradeFilter, baseUrl) : '<p>QR 模組未載入</p>'}
+        ${window.FungQR ? window.FungQR.renderQrCardsGrid(state.students, state.pets, qrGradeFilter, baseUrl) : '<p>QR 模組尚未載入</p>'}
       `;
     } else if (adminSubTab === 'messages') {
       subBody = `
@@ -2069,7 +2122,7 @@
         <div class="form-stack">
           ${
             state.parentMessages.length === 0
-              ? '<p style="color:var(--ink-500);">暫時未收到新的家長查詢。</p>'
+              ? '<p style="color:var(--ink-500);">暫未收到新的家長查詢。</p>'
               : state.parentMessages
                   .map(
                     (m) => `
@@ -2096,7 +2149,7 @@
       subBody = `
         <div class="grid-2">
           <div class="card" style="padding:18px;">
-            <h3 style="margin:0 0 10px;">➕ 新增發音詞卡（可自訂圖片與音檔網址）</h3>
+            <h3 style="margin:0 0 10px;">➕ 新增發音詞卡（可自訂圖片及音檔網址）</h3>
             <form id="admin-add-word-form" class="form-stack">
               <div class="grid-2">
                 <div class="field">
@@ -2120,12 +2173,12 @@
                 <div class="field"><label>目標字位置 (0起算)</label><input id="aw-indices" value="0" required /></div>
               </div>
               <div class="grid-2">
-                <div class="field"><label>粵拼</label><input id="aw-jp" placeholder="例：saa1 baa1" required /></div>
-                <div class="field"><label>辨音干擾詞</label><input id="aw-foil" placeholder="例：查吧" /></div>
+                <div class="field"><label>粵拼</label><input id="aw-jp" placeholder="例：baa1 si2" required /></div>
+                <div class="field"><label>辨音干擾詞</label><input id="aw-foil" placeholder="例：巴子" /></div>
               </div>
               <div class="grid-2">
                 <div class="field"><label>代表圖示 Emoji</label><input id="aw-emoji" value="🚌" required /></div>
-                <div class="field"><label>生活例句</label><input id="aw-sent" placeholder="例：我喺車站排隊等車。" /></div>
+                <div class="field"><label>生活例句</label><input id="aw-sent" placeholder="例：我們在車站排隊候車。" /></div>
               </div>
               <div class="grid-2">
                 <div class="field"><label>自訂圖片 URL（選填）</label><input id="aw-img-url" placeholder="https://... 或 ./assets/images/..." /></div>
@@ -2139,14 +2192,10 @@
             <h3 style="margin:0 0 10px;">📢 更新「馮Sir的話」及發佈家長資源</h3>
             <form id="admin-quote-form" class="form-stack" style="margin-bottom:18px;">
               <div class="field">
-                <label>首頁「馮Sir的話」公告</label>
-                <textarea id="aq-text" rows="3" required>${escapeHtml(state.settings.fungSirMessage)}</textarea>
+                <label>首頁「馮Sir的話」公告（可按 Enter 分行，版面將自動對齊）</label>
+                <textarea id="aq-text" rows="5" required>${escapeHtml(state.settings.fungSirMessage)}</textarea>
               </div>
-              <div class="grid-2">
-                <div class="field"><label>全校合作任務標題</label><input id="aq-goal-title" value="${escapeHtml(state.settings.monthlyGoalTitle)}" /></div>
-                <div class="field"><label>目標星數</label><input id="aq-goal-target" type="number" value="${state.settings.monthlyGoalTarget || 800}" /></div>
-              </div>
-              <button type="submit" class="btn btn-sun btn-sm">💾 儲存公告與全校目標</button>
+              <button type="submit" class="btn btn-sun btn-sm">💾 儲存首頁公告</button>
             </form>
 
             <form id="admin-add-res-form" class="form-stack">
@@ -2165,7 +2214,7 @@
           <h2 style="margin:0 0 8px;font-size:1.15rem;">☁️ Google Sheets 雲端即時同步設定</h2>
           <p style="margin:0 0 12px;color:var(--ink-700);font-size:0.9rem;">
             狀態：<strong>${isCloud ? '🟢 已連接 Google Apps Script' : '⚪ 未連線（目前使用本機瀏覽器紀錄）'}</strong>。
-            請按照專案內 <code>GOOGLE_SHEETS_SETUP.md</code>（只需 3 分鐘）貼入 Web App 網址，即可同步全校 118 位學生！
+            請按照 <code>GOOGLE_SHEETS_SETUP.md</code> 貼入 Web App 網址，即可同步全校 118 位學生進度。
           </p>
           <form id="admin-cloud-url-form" class="form-stack">
             <div class="field">
@@ -2193,10 +2242,10 @@
         <div class="section-head no-print">
           <div>
             <h1 class="section-title">⚙️ 馮Sir 校本言語治療管理後台</h1>
-            <p class="section-sub">管理 118 位學生今週任務與進度、印製 A4 QR 通行證、檢視私密信箱與 Google Sheets 同步</p>
+            <p class="section-sub">管理 118 位學生本週任務與進度、列印 A4 QR 通行證、檢視私密信箱及 Google Sheets 同步</p>
           </div>
           <div class="action-row">
-            ${getCurrentStudent() ? `<button type="button" class="btn btn-soft btn-sm" data-nav="home">🏠 返回首頁</button>` : `<button type="button" class="btn btn-soft btn-sm" data-nav="login">🔑 去學生登入頁</button>`}
+            ${getCurrentStudent() ? `<button type="button" class="btn btn-soft btn-sm" data-nav="home">🏠 返回首頁</button>` : `<button type="button" class="btn btn-soft btn-sm" data-nav="login">🔑 前往學生登入頁</button>`}
             <button type="button" class="btn btn-outline btn-sm" id="btn-admin-lock">🔒 登出後台</button>
           </div>
         </div>
@@ -2230,7 +2279,7 @@
 
     body.innerHTML = `
       <p style="margin:0 0 10px;color:var(--ink-700);">
-        <strong>${escapeHtml(formatStudentDisplay(stu))}</strong> 今個星期（${escapeHtml(stu.weeklyWeekKey)}）已完成 <strong>${done} / ${target} 次</strong>家居語言練習！
+        <strong>${escapeHtml(formatStudentDisplay(stu))}</strong> 本週（${escapeHtml(stu.weeklyWeekKey)}）已完成 <strong>${done} / ${target} 次</strong>家居語言練習！
       </p>
       <div class="progress-track" style="margin-bottom:14px;">
         <div class="progress-fill" style="width:${pct}%;"></div>
@@ -2247,11 +2296,11 @@
           .join('')}
       </div>
       <div class="privacy-callout" style="margin-bottom:14px;">
-        💬 <strong>馮Sir鼓勵：</strong>${done >= target ? '好叻呀！今個星期目標已經達標，可以去獎勵你隻寵物啦！' : `仲差 ${target - done} 次就完成本週目標，每日只需 5 分鐘，一齊加油！（逢星期一自動重新計算新週次）`}
+        💬 <strong>馮Sir鼓勵：</strong>${done >= target ? '表現非常出色！本週目標已經達標，快去獎勵你的魔法寵物吧！' : `距離本週目標尚欠 ${target - done} 次，每天只需 5 分鐘，一起加油！（逢星期一自動重新計算新週次）`}
       </div>
       <div class="action-row">
-        ${mission.needsArticulation ? `<button type="button" class="btn btn-primary btn-sm" id="wm-go-art">🗣️ 去練發音</button>` : ''}
-        ${mission.needsNarrative ? `<button type="button" class="btn btn-sun btn-sm" id="wm-go-nar">📖 去講故事</button>` : ''}
+        ${mission.needsArticulation ? `<button type="button" class="btn btn-primary btn-sm" id="wm-go-art">🗣️ 前往練習發音</button>` : ''}
+        ${mission.needsNarrative ? `<button type="button" class="btn btn-sun btn-sm" id="wm-go-nar">📖 前往講故事</button>` : ''}
       </div>
     `;
     const btnArt = document.getElementById('wm-go-art');
@@ -2318,7 +2367,6 @@
       el.addEventListener('click', () => navigate(el.dataset.nav));
     });
 
-    // Global inline speaker buttons (SpLD full read-aloud support)
     document.querySelectorAll('[data-speak-text]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2334,14 +2382,12 @@
       });
     });
 
-    // Phase 2 Coming Soon tiles
     document.querySelectorAll('[data-soon-title]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        showToast(`✨「${btn.dataset.soonTitle}」正喺 Phase 2 籌備當中，敬請期待！`);
+        showToast(`✨「${btn.dataset.soonTitle}」正於 Phase 2 籌備當中，敬請期待！`);
       });
     });
 
-    // Mission direct launch buttons
     document.querySelectorAll('[data-launch-art]').forEach((btn) => {
       btn.addEventListener('click', () => {
         artGroupId = btn.dataset.launchArt || state.articulationGroups[0].id;
@@ -2349,7 +2395,7 @@
         artLevelKey = btn.dataset.launchLevel || grp.levels[0].key;
         artCardIdx = 0;
         artSprintDone = 0;
-        resetAwarenessState();
+        resetCardRuntimeState();
         artMode = 'practice';
         navigate('articulation');
       });
@@ -2415,7 +2461,7 @@
         artLevelKey = grp.levels[0].key;
         artCardIdx = 0;
         artSprintDone = 0;
-        resetAwarenessState();
+        resetCardRuntimeState();
         listenQuestion = null;
         listenFeedback = null;
         render();
@@ -2427,7 +2473,7 @@
         artLevelKey = btn.dataset.artLevel;
         artCardIdx = 0;
         artSprintDone = 0;
-        resetAwarenessState();
+        resetCardRuntimeState();
         render();
       });
     });
@@ -2440,12 +2486,32 @@
       });
     });
 
+    // 5-Repetition Counter events
+    const bumpRepTo = (val) => {
+      const next = Math.max(0, Math.min(5, val));
+      const reachedFive = next === 5 && artRepCount < 5;
+      artRepCount = next;
+      if (reachedFive) {
+        showToast('🎉 太棒了！已完成 5 次清晰練習！', true);
+      }
+      render();
+    };
+    document.querySelectorAll('[data-rep-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stepNum = Number(btn.dataset.repStep);
+        bumpRepTo(stepNum === artRepCount ? stepNum - 1 : stepNum);
+      });
+    });
+    const btnRepPlus = document.getElementById('btn-rep-plus');
+    if (btnRepPlus) btnRepPlus.addEventListener('click', () => bumpRepTo(artRepCount + 1));
+    const btnRepReset = document.getElementById('btn-rep-reset');
+    if (btnRepReset) btnRepReset.addEventListener('click', () => bumpRepTo(0));
+
     const grp = getActiveArtGroup();
     const lv = getActiveArtLevel(grp);
     const items = lv.items || [];
     const card = items[artCardIdx] || items[0];
 
-    // Awareness interactive char clicks
     document.querySelectorAll('[data-pick-char-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.pickCharIdx);
@@ -2456,15 +2522,15 @@
           const totalTargets = targets.length;
           const foundNow = targets.filter((i) => awarenessFoundIndices.has(i)).length;
           if (foundNow >= totalTargets) {
-            showToast(`✅ 太棒！搵齊「${grp.code}」目標字，而家跟住馮Sir大大聲讀出嚟！`, true);
+            showToast(`✅ 太棒了！已找出所有「${grp.code}」目標字，請大聲朗讀 5 次！`, true);
           } else {
-            showToast(`✨ 答啱「${card.text[idx]}」！仲有 ${totalTargets - foundNow} 個目標字，繼續搵！`);
+            showToast(`✨ 答對「${card.text[idx]}」！尚有 ${totalTargets - foundNow} 個目標字，請繼續尋找。`);
           }
           render();
         } else {
           awarenessWrongIdx = idx;
           if (awarenessWrongTimer) clearTimeout(awarenessWrongTimer);
-          showToast(`💡「${card.text[idx]}」唔係 ${grp.code} 音喎，聽多次讀音再試吓！`);
+          showToast(`💡「${card.text[idx]}」並非 ${grp.code} 音，請再聽一次示範並嘗試！`);
           render();
           awarenessWrongTimer = setTimeout(() => {
             awarenessWrongIdx = null;
@@ -2480,7 +2546,7 @@
         const nextMissing = (card.targetIndices || []).find((i) => !awarenessFoundIndices.has(i));
         if (nextMissing !== undefined) {
           awarenessFoundIndices.add(nextMissing);
-          showToast(`💡 提示：留意「${card.text[nextMissing]}」字含有 ${grp.code}！`, true);
+          showToast(`💡 提示：請留意「${card.text[nextMissing]}」字含有 ${grp.code}！`, true);
           render();
         }
       });
@@ -2507,7 +2573,7 @@
     const btnPlayRec = document.getElementById('btn-play-rec');
     if (btnPlayRec) btnPlayRec.addEventListener('click', playLocalRecording);
 
-    const sprintGoal = lv.key === 'passage' ? 1 : Math.min(5, Math.max(3, items.length));
+    const sprintGoal = lv.key === 'passage' ? 1 : items.length;
 
     const recordArtResult = (isRight) => {
       const stu = getCurrentStudent();
@@ -2516,7 +2582,7 @@
       if (lv.requiresAwareness && targets.length > 0) {
         const solvedCount = targets.filter((i) => awarenessFoundIndices.has(i)).length;
         if (solvedCount < targets.length) {
-          showToast('🔍 請先喺上面點選邊個字含有目標音（或按「💡 提示一個」），先再自評呀！');
+          showToast('🔍 請先於上方點選含有目標音的字（或按「💡 提示一個」），再進行評分。');
           return;
         }
       }
@@ -2546,10 +2612,10 @@
         });
       } else {
         saveState();
-        showToast(isRight ? '🌟 好清晰！繼續下一題！' : '💪 已記低再練，好有毅力！');
+        showToast(isRight ? '🌟 發音清晰，請繼續下一題！' : '💪 已記錄以便重溫，很有毅力！');
       }
       artCardIdx = (artCardIdx + 1) % items.length;
-      resetAwarenessState();
+      resetCardRuntimeState();
       render();
     };
 
@@ -2561,7 +2627,7 @@
     if (btnArtPrev) {
       btnArtPrev.addEventListener('click', () => {
         artCardIdx = (artCardIdx - 1 + items.length) % items.length;
-        resetAwarenessState();
+        resetCardRuntimeState();
         render();
       });
     }
@@ -2569,7 +2635,7 @@
     if (btnArtNext) {
       btnArtNext.addEventListener('click', () => {
         artCardIdx = (artCardIdx + 1) % items.length;
-        resetAwarenessState();
+        resetCardRuntimeState();
         render();
       });
     }
@@ -2588,11 +2654,11 @@
         listenFeedback = {
           ok,
           text: listenQuestion.isCorrectPronunciation
-            ? `頭先魔法精靈讀嘅係正確嘅「${listenQuestion.word.text}」！`
-            : `頭先魔法精靈不小心將「${listenQuestion.word.text}」讀錯做「${listenQuestion.word.foilWord}」！`
+            ? `剛才魔法精靈正確讀出了「${listenQuestion.word.text}」。`
+            : `剛才魔法精靈不小心把「${listenQuestion.word.text}」誤讀為「${listenQuestion.word.foilWord}」。`
         };
         if (ok) {
-          addStars(1, '小耳朵辨音答啱！');
+          addStars(1, '小耳朵辨音答對！');
           syncCurrentStudentToCloud();
         }
         render();
@@ -2654,10 +2720,10 @@
           return p && p.order === idx + 1;
         });
         if (allCorrect) {
-          addStars(2, '故事順序完全排啱！');
+          addStars(2, '故事順序完全正確！');
           narrativeStep = 2;
         } else {
-          showToast('💡 有啲格排啱咗綠色框，試吓再調一調其餘圖畫！');
+          showToast('💡 綠色邊框表示位置正確，請再調整其餘圖畫次序！');
         }
         render();
       });
@@ -2667,7 +2733,7 @@
       btnAutoOrder.addEventListener('click', () => {
         narrativeOrder = [...getActiveStory().panels].sort((a, b) => a.order - b.order).map((p) => p.id);
         orderChecked = true;
-        showToast('✨ 馮Sir已幫你排好順序，一齊睇故事元素啦！');
+        showToast('✨ 馮Sir已為你排好順序，一起查看故事元素吧！');
         render();
       });
     }
@@ -2684,7 +2750,7 @@
       btnFinishStory.addEventListener('click', () => {
         const checkedCount = Object.values(narrativeChecklist).filter(Boolean).length;
         if (checkedCount < 4) {
-          showToast('試吓講多幾個故事元素，並喺上面剔選最少 4 項呀！');
+          showToast('請嘗試說出更多故事元素，並於上方勾選最少 4 項！');
           return;
         }
         const stu = getCurrentStudent();
@@ -2705,11 +2771,11 @@
       });
     }
 
-    // ---- Pet, 10 Pets Picker & 20 Adjectives Nickname Editor ----
+    // ---- Pet, 10 Pets Picker & Daily-Limited Nickname Editor ----
     document.querySelectorAll('[data-feed-pet]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stu = getCurrentStudent();
-        if (stu.stars < 2) return showToast('能量星唔夠 2 粒！去發音魔法屋或故事小導演儲星星啦！');
+        if (stu.stars < 2) return showToast('能量星不足 2 顆，請先完成練習以累積星星！');
         stu.stars -= 2;
         stu.petHunger = Math.min(100, stu.petHunger + 15);
         stu.petMood = Math.min(100, stu.petMood + 12);
@@ -2718,7 +2784,7 @@
         syncCurrentStudentToCloud();
         render();
         triggerSpellParticles([btn.dataset.emoji, '💖', '✨']);
-        showToast(`🐾 寵物食咗香噴噴${btn.dataset.feedPet}，開心到跳起！`);
+        showToast(`🐾 寵物享用香噴噴的${btn.dataset.feedPet}後，開心極了！`);
         setTimeout(() => { petHappyBoost = false; }, 2000);
       });
     });
@@ -2726,13 +2792,13 @@
     document.querySelectorAll('[data-cast-spell]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stu = getCurrentStudent();
-        if (stu.stars < 1) return showToast('能量星唔夠 1 粒，快啲去練習儲星啦！');
+        if (stu.stars < 1) return showToast('能量星不足 1 顆，請先完成練習以累積星星！');
         stu.stars -= 1;
         stu.petMood = Math.min(100, stu.petMood + 8);
         saveState();
         syncCurrentStudentToCloud();
         triggerSpellParticles(btn.dataset.castSpell === 'bubbles' ? ['🫧', '💧', '✨'] : ['⭐', '🌈', '✨', '🌟']);
-        showToast('✨ 語言魔法施展成功！香港天空閃閃發光！', true);
+        showToast('✨ 語言魔法施展成功，社區天空閃閃發光！', true);
       });
     });
 
@@ -2741,7 +2807,7 @@
         const stu = getCurrentStudent();
         const hat = state.hats.find((h) => h.id === btn.dataset.buyHat);
         if (!hat) return;
-        if (stu.stars < hat.cost) return showToast(`需要 ${hat.cost} 粒能量星先可以兌換「${hat.name}」呀！`);
+        if (stu.stars < hat.cost) return showToast(`需要 ${hat.cost} 顆能量星方可兌換「${hat.name}」！`);
         stu.stars -= hat.cost;
         stu.ownedHats.push(hat.id);
         stu.equippedHat = hat.id;
@@ -2749,7 +2815,7 @@
         syncCurrentStudentToCloud();
         render();
         triggerSpellParticles(['✨', hat.icon, '🎉']);
-        showToast(`🎩 成功換上「${hat.name}」！`, true);
+        showToast(`🎩 已成功配戴「${hat.name}」！`, true);
       });
     });
 
@@ -2772,7 +2838,7 @@
         syncCurrentStudentToCloud();
         render();
         triggerSpellParticles([pet.emoji, '✨', '💖']);
-        showToast(`🐾 已切換魔法寵物為「${pet.name}」！你亦可以順便更新下面個動物名字！`, true);
+        showToast(`🐾 已切換魔法寵物為「${pet.name}」！`, true);
       });
     });
 
@@ -2796,12 +2862,20 @@
     if (btnSaveNick) {
       btnSaveNick.addEventListener('click', () => {
         const stu = getCurrentStudent();
+        const todayHK = getTodayDateHK();
+        const lastNickDate = stu.lastNicknameChangeDate || (stu.artLevelProgress && stu.artLevelProgress._lastNickDate) || '';
+        if (lastNickDate === todayHK) {
+          return showToast('ℹ️ 每天最多可更改名稱一次，明天可以再次修改。');
+        }
         stu.adjective = draftAdj || stu.adjective;
         stu.animal = draftAnimal || stu.animal;
+        stu.lastNicknameChangeDate = todayHK;
+        if (!stu.artLevelProgress) stu.artLevelProgress = {};
+        stu.artLevelProgress._lastNickDate = todayHK;
         saveState();
         syncCurrentStudentToCloud();
         render();
-        showToast(`✨ 已更新你嘅專屬名稱：${formatStudentDisplay(stu)}！`, true);
+        showToast(`✨ 已更新你的專屬名稱：${formatStudentDisplay(stu)}！（明天可再次修改）`, true);
       });
     }
 
@@ -2811,7 +2885,7 @@
         const stu = getCurrentStudent();
         const lm = state.landmarks.find((l) => l.id === btn.dataset.unlockLm);
         if (!lm) return;
-        if (stu.stars < lm.cost) return showToast(`仲差 ${lm.cost - stu.stars} 粒能量星就可以解鎖「${lm.name}」！`);
+        if (stu.stars < lm.cost) return showToast(`尚欠 ${lm.cost - stu.stars} 顆能量星即可解鎖「${lm.name}」！`);
         stu.stars -= lm.cost;
         stu.unlockedLandmarks.push(lm.id);
         stu.equippedBg = lm.id;
@@ -2827,7 +2901,7 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
-        showToast('🗺️ 已帶寵物傳送到新地標！');
+        showToast('🗺️ 已帶寵物前往新地標！');
       });
     });
 
@@ -2857,11 +2931,11 @@
         document.getElementById('pm-text').value = '';
         if (window.FungCloud && window.FungCloud.isConnected()) {
           window.FungCloud.sendPrivateMessage(msgObj).then((res) => {
-            if (res && res.ok) showToast('💌 私密訊息已直接送達馮Sir嘅 Google Sheet！', true);
-            else showToast('💌 私密訊息已保存，稍後可同步給馮Sir！', true);
+            if (res && res.ok) showToast('💌 私密訊息已直接送達馮Sir的 Google Sheet！', true);
+            else showToast('💌 私密訊息已保存，稍後可同步至馮Sir後台！', true);
           });
         } else {
-          showToast('💌 私密訊息已安全傳送（離線暫存後台，唔會公開顯示）！', true);
+          showToast('💌 私密訊息已安全傳送（絕不會公開顯示）！', true);
         }
       });
     }
@@ -2888,9 +2962,9 @@
               if (res.settings) Object.assign(state.settings, res.settings);
               saveState();
               render();
-              showToast('🔓 雲端密碼驗證成功！歡迎返到馮Sir後台', true);
+              showToast('🔓 雲端密碼驗證成功，歡迎回到馮Sir後台！', true);
             } else {
-              showToast(`❌ ${(res && res.error) || '密碼不正確或雲端無回應'}`);
+              showToast(`❌ ${(res && res.error) || '密碼不正確或雲端未回應'}`);
               if (btn) { btn.disabled = false; btn.textContent = '🔓 驗證並進入後台'; }
             }
           } catch (err) {
@@ -2905,7 +2979,7 @@
           adminUnlocked = true;
           adminPasswordSession = pwd;
           render();
-          showToast('🔓 歡迎返到馮Sir專用管理後台！');
+          showToast('🔓 歡迎回到馮Sir專用管理後台！');
         } else {
           showToast(`❌ 密碼不正確（離線示範密碼：${fallbackPin}）`);
         }
@@ -3047,13 +3121,13 @@
       quoteForm.addEventListener('submit', (e) => {
         e.preventDefault();
         state.settings.fungSirMessage = document.getElementById('aq-text').value.trim();
-        state.settings.monthlyGoalTitle = document.getElementById('aq-goal-title').value.trim();
-        state.settings.monthlyGoalTarget = Number(document.getElementById('aq-goal-target').value || 800);
         saveState();
         if (window.FungCloud && window.FungCloud.isConnected()) {
-          window.FungCloud.adminCall('admin_update_settings', adminPasswordSession, { settings: state.settings });
+          window.FungCloud.adminCall('admin_update_settings', adminPasswordSession, {
+            settings: { fungSirMessage: state.settings.fungSirMessage }
+          });
         }
-        showToast('✅ 已更新「馮Sir的話」及全校合作目標！', true);
+        showToast('✅ 已更新首頁「馮Sir的話」公告！', true);
       });
     }
 
@@ -3116,7 +3190,7 @@
     const btnExportCsv = document.getElementById('btn-export-csv');
     if (btnExportCsv) {
       btnExportCsv.addEventListener('click', () => {
-        const rows = [['學生編號', '年級', '顯示名稱', '寵物', '今週指定任務', '本週完成次數', '本週目標', '總練習次數', '能量星', '故事完成', '已解鎖地標']];
+        const rows = [['學生編號', '年級', '顯示名稱', '寵物', '本週指定任務', '本週完成次數', '本週目標', '總練習次數', '能量星', '故事完成', '已解鎖地標']];
         state.students.forEach((s) => {
           rows.push([
             s.code,
@@ -3166,11 +3240,12 @@
 
   function applyBootstrapData(boot) {
     if (!boot || !boot.ok) return;
-    if (boot.settings) Object.assign(state.settings, boot.settings);
+    if (boot.settings && boot.settings.fungSirMessage) {
+      state.settings.fungSirMessage = boot.settings.fungSirMessage;
+    }
     if (Array.isArray(boot.articles) && boot.articles.length > 0) state.parentArticles = boot.articles;
     if (Array.isArray(boot.resources) && boot.resources.length > 0) state.resources = boot.resources;
     if (Array.isArray(boot.leaderboard)) state.cloudLeaderboard = boot.leaderboard;
-    if (typeof boot.totalSchoolStars === 'number') state.totalSchoolStarsOverride = boot.totalSchoolStars;
     if (Array.isArray(boot.customWords)) {
       boot.customWords.forEach((w) => {
         const g = state.articulationGroups.find((grp) => grp.id === w.groupId);
@@ -3221,7 +3296,6 @@
       });
     }
 
-    // 支援 QR Code 網址自動帶入 5 位數學生編號（?code=26111）
     const urlParams = new URLSearchParams(window.location.search);
     const qrCode = urlParams.get('code');
     if (qrCode && !activeStudentCode) {

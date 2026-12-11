@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v5';
+const CACHE_NAME = 'fung-sir-st-hub-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,14 @@ const ASSETS = [
   './assets/images/pet_cat.jpg',
   './assets/images/pet_rabbit.jpg',
   './assets/images/pet_hamster.jpg',
-  './assets/images/pet_panda.jpg'
+  './assets/images/pet_panda.jpg',
+  './assets/images/tongue_g.jpg',
+  './assets/images/tongue_z.jpg',
+  './assets/images/tongue_d.jpg',
+  './assets/images/tongue_n.jpg',
+  './assets/images/tongue_k.jpg',
+  './assets/images/tongue_s.jpg',
+  './assets/images/tongue_c.jpg'
 ];
 
 self.addEventListener('install', (event) => {

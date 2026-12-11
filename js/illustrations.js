@@ -12,7 +12,14 @@ window.FungArt = (function () {
     pet_cat: './assets/images/pet_cat.jpg',
     pet_rabbit: './assets/images/pet_rabbit.jpg',
     pet_hamster: './assets/images/pet_hamster.jpg',
-    pet_panda: './assets/images/pet_panda.jpg'
+    pet_panda: './assets/images/pet_panda.jpg',
+    tongue_g: './assets/images/tongue_g.jpg',
+    tongue_z: './assets/images/tongue_z.jpg',
+    tongue_d: './assets/images/tongue_d.jpg',
+    tongue_n: './assets/images/tongue_n.jpg',
+    tongue_k: './assets/images/tongue_k.jpg',
+    tongue_s: './assets/images/tongue_s.jpg',
+    tongue_c: './assets/images/tongue_c.jpg'
   };
 
   function getAssetUrl(key) {
@@ -577,6 +584,60 @@ window.FungArt = (function () {
     return svg;
   }
 
+  /**
+   * 口腔側面舌位圖（Lateral Sagittal Cross-Section）
+   * 優先顯示 Gemini AI 風格 2 生成圖（tongue_g..c / tongue_m），未生成時提供同畫風側面解剖示範 SVG（如 /-m/ 雙唇閉合鼻腔氣流）。
+   */
+  function getTongueModelMedia(tongueKey = 'tongue_g') {
+    const isClosedLips = tongueKey === 'tongue_m';
+    const isNasal = tongueKey === 'tongue_n' || tongueKey === 'tongue_m';
+    const fallbackSvg = `
+      <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="口腔側面舌位與氣流示意圖">
+        ${WC_DEFS}
+        <rect width="320" height="240" rx="18" fill="#FFFDF8"/>
+        <circle cx="96" cy="128" r="78" fill="url(#wash-sky)"/>
+        <circle cx="222" cy="116" r="72" fill="url(#wash-sun)"/>
+        <!-- 兒童側面輪廓 -->
+        <path d="M114 36 C178 18 242 52 246 116 C248 158 228 192 204 206 L204 232 L138 232 L138 206 C112 204 102 192 102 178 C96 172 95 164 102 158 C95 150 96 142 103 136 C96 132 82 126 84 114 C86 104 98 96 102 84 C100 62 104 44 114 36 Z" fill="#FFE6CE" stroke="#C58B61" stroke-width="2.4" stroke-linejoin="round"/>
+        <!-- 頭髮 -->
+        <path d="M108 58 C108 26 156 14 204 24 C244 34 260 74 252 126 C244 152 232 162 222 166 C224 146 218 134 208 132 C202 130 198 110 202 92 C182 88 154 78 128 62 Z" fill="#6D4C3D" stroke="#4A3227" stroke-width="2"/>
+        <!-- 眼睛與耳朵 -->
+        <circle cx="122" cy="88" r="5" fill="#2E2018"/><circle cx="123.6" cy="86.5" r="1.6" fill="#FFFFFF"/>
+        <path d="M114 78 Q122 73 130 78" fill="none" stroke="#4A3227" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="212" cy="126" rx="11" ry="16" fill="#FFE6CE" stroke="#C58B61" stroke-width="2"/>
+        <!-- 鼻腔與口腔剖面 -->
+        <path d="M102 114 C124 98 164 98 184 118 C194 128 196 154 192 206 L174 206 L176 158 C176 142 166 134 148 134 L112 138 Z" fill="#F8A5B0" stroke="#C0566B" stroke-width="1.8"/>
+        <!-- 上顎與牙齒 -->
+        <path d="M110 138 Q144 126 174 140 L178 152 Q146 138 112 148 Z" fill="#FFF7ED" stroke="#C58B61" stroke-width="1.6"/>
+        <rect x="110" y="144" width="8" height="12" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+        <rect x="111" y="162" width="8" height="11" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.4"/>
+        <!-- 雙唇狀態（/-m/ 完全合攏） -->
+        ${
+          isClosedLips
+            ? `<path d="M97 157 Q105 158 112 157" fill="none" stroke="#B45309" stroke-width="3" stroke-linecap="round"/>
+               <circle cx="101" cy="157" r="4" fill="#FDE047" opacity="0.8"/>`
+            : ''
+        }
+        <!-- 舌頭放置位置（/-m/ 平放放鬆） -->
+        <path d="M118 178 C126 164 156 164 170 176 C176 184 174 198 166 202 L124 202 Z" fill="#FB7185" stroke="#BE123C" stroke-width="2"/>
+        <!-- 鼻腔氣流箭嘴（/-n/ 與 /-m/ 由鼻腔送出） -->
+        ${
+          isNasal
+            ? `<path d="M184 192 C186 158 184 128 172 118 C154 106 122 108 82 122" fill="none" stroke="#38BDF8" stroke-width="3.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+               <polygon points="72,125 84,115 86,127" fill="#38BDF8"/>
+               <path d="M62 114 L65 120 L71 122 L65 124 L62 130 L59 124 L53 122 L59 120 Z" fill="#FBBF24"/>`
+            : `<path d="M184 188 C184 162 174 152 146 150 L94 154" fill="none" stroke="#38BDF8" stroke-width="3.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+               <polygon points="84,155 96,148 96,161" fill="#38BDF8"/>`
+        }
+      </svg>
+    `;
+    const url = getAssetUrl(tongueKey);
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="口腔側面舌位示意圖" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
+    }
+    return fallbackSvg;
+  }
+
   return {
     getFungSirSVG,
     getFungSirMedia,
@@ -585,6 +646,7 @@ window.FungArt = (function () {
     getMagicPetSVG,
     getPetStageMedia,
     getStoryPanelSVG,
-    getWordArtSVG
+    getWordArtSVG,
+    getTongueModelMedia
   };
 })();

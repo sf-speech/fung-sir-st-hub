@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#38BDF8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="馮Sir言語屋" />
-  <meta name="description" content="香港校本小學言語治療一站式家居訓練與家長資訊平台——5位數編號與QR通行證登入、8組×6級發音魔法屋、6個分級故事小導演、10款寵物養成、香港魔法社區與私密聯絡馮Sir。" />
-  <title>馮Sir魔法言語小天地｜香港校本言語治療一站式平台</title>
+  <meta name="apple-mobile-web-app-title" content="魔法言語天地" />
+  <meta name="description" content="校本小學言語治療一站式家居訓練與家長資訊平台——5位學生編號與QR通行證登入、8組×6級發音魔法屋與口腔舌位圖、6個分級故事小導演、10款寵物養成、香港魔法社區與私密聯絡馮Sir。" />
+  <title>魔法言語小天地｜校本言語治療家居訓練平台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E0F2FE'/%3E%3Cpath d='M32 10l6 15 16 2-12 10 4 16-14-8-14 8 4-16-12-10 16-2z' fill='%23F59E0B'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="stylesheet" href="./styles.css" />
@@ -21,13 +21,13 @@
         <button type="button" class="brand-btn" data-nav="home" aria-label="返回首頁">
           <span class="brand-avatar" id="header-mascot"></span>
           <span class="brand-text">
-            <strong class="brand-title">馮Sir魔法言語小天地</strong>
-            <span class="brand-subtitle">香港小社區 · 日系繪本魔法學院 v3</span>
+            <strong class="brand-title">魔法言語小天地</strong>
+            <span class="brand-subtitle">💬 校本言語治療 · 家居訓練任務</span>
           </span>
         </button>
 
         <div class="header-controls">
-          <button type="button" id="btn-student-profile" class="chip-btn chip-student" title="點擊去我的寵物與修改名稱">
+          <button type="button" id="btn-student-profile" class="chip-btn chip-student" title="前往我的寵物與修改名稱">
             <span id="header-pet-emoji">🐬</span>
             <span id="current-student-label">P1 - 勇敢的海豚</span>
           </button>
@@ -42,31 +42,53 @@
             <span class="hide-xs">我的寵物</span>
           </button>
 
-          <button type="button" id="btn-weekly-progress" class="chip-btn chip-weekly" title="查看這個星期的進度">
+          <button type="button" id="btn-weekly-progress" class="chip-btn chip-weekly" title="查看本週進度">
             <span>📅</span>
             <span id="header-weekly-label">本週 2/3</span>
           </button>
 
-          <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合低小及讀寫障礙學童）" aria-pressed="false">
+          <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合初小及讀寫障礙學童）" aria-pressed="false">
             <span>A+</span>
           </button>
 
-          <button type="button" id="btn-logout" class="icon-toggle icon-logout" title="登出並切換學生編號">
+          <button type="button" id="btn-logout" class="icon-toggle icon-logout btn-logout-pill" title="登出並切換學生編號">
             <span>🚪</span>
+            <span>登出</span>
           </button>
         </div>
       </div>
 
-      <!-- Desktop / iPad Landscape Navigation -->
+      <!-- Desktop / iPad Landscape Categorized Navigation -->
       <nav class="main-nav" aria-label="主導覽">
-        <button type="button" class="nav-tab is-active" data-nav="home">🏠 首頁</button>
-        <button type="button" class="nav-tab" data-nav="articulation" data-mission-guard="articulation">🗣️ 發音魔法屋</button>
-        <button type="button" class="nav-tab" data-nav="narrative" data-mission-guard="narrative">📖 故事小導演</button>
-        <button type="button" class="nav-tab" data-nav="pet">🐾 我的寵物</button>
-        <button type="button" class="nav-tab" data-nav="map">🗺️ 香港社區</button>
-        <button type="button" class="nav-tab" data-nav="parents">📚 家長錦囊</button>
-        <button type="button" class="nav-tab" data-nav="contact">📩 聯絡馮Sir</button>
-        <button type="button" class="nav-tab nav-admin" data-nav="admin">⚙️ 馮Sir後台</button>
+        <div class="nav-cat" role="group" aria-label="首頁">
+          <button type="button" class="nav-tab is-active" data-nav="home">🏠 首頁</button>
+        </div>
+
+        <div class="nav-cat nav-cat-tasks" role="group" aria-label="家居訓練任務">
+          <span class="nav-cat-label">任務</span>
+          <button type="button" class="nav-tab" data-nav="articulation" data-mission-guard="articulation">🗣️ 發音魔法屋</button>
+          <button type="button" class="nav-tab" data-nav="narrative" data-mission-guard="narrative">📖 故事小導演</button>
+        </div>
+
+        <div class="nav-cat" role="group" aria-label="我的寵物">
+          <button type="button" class="nav-tab" data-nav="pet">🐾 我的寵物</button>
+        </div>
+
+        <div class="nav-cat" role="group" aria-label="香港社區">
+          <button type="button" class="nav-tab" data-nav="map">🗺️ 香港社區</button>
+        </div>
+
+        <div class="nav-cat" role="group" aria-label="家長錦囊">
+          <button type="button" class="nav-tab" data-nav="parents">📚 家長錦囊</button>
+        </div>
+
+        <div class="nav-cat" role="group" aria-label="聯絡馮Sir">
+          <button type="button" class="nav-tab" data-nav="contact">📩 聯絡馮Sir</button>
+        </div>
+
+        <div class="nav-cat nav-cat-admin" role="group" aria-label="馮Sir後台">
+          <button type="button" class="nav-tab nav-admin" data-nav="admin">⚙️ 馮Sir後台</button>
+        </div>
       </nav>
     </header>
 
@@ -75,7 +97,7 @@
 
     <!-- Global Footer -->
     <footer class="site-footer">
-      <p>✨ 馮Sir魔法言語小天地 · 全站以 5 位數匿名學生編號及動物代號登入，錄音 100% 留存於本機裝置，守護學童私隱。</p>
+      <p>✨ 魔法言語小天地 · 全站以 5 位匿名學生編號及動物代號登入，錄音 100% 留存於本機裝置，保障學童私隱。</p>
     </footer>
   </div>
 
@@ -102,7 +124,7 @@
   <div id="weekly-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="weekly-modal-title">
       <div class="modal-head">
-        <h2 id="weekly-modal-title">📅 這個星期的語言魔法進度</h2>
+        <h2 id="weekly-modal-title">📅 本週語言魔法進度</h2>
         <button type="button" class="modal-close" data-close-modal="weekly-modal" aria-label="關閉">✕</button>
       </div>
       <div id="weekly-modal-body"></div>

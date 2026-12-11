@@ -25,8 +25,12 @@ Friendly young Hong Kong male primary school speech therapist cartoon character,
 
 | 檔案路徑 | 內容 | 用途 |
 | :--- | :--- | :--- |
-| `assets/images/fung_sir.jpg` | 風格 2 馮Sir（初版開襟衫） | 登入頁、首頁「馮Sir的話」、口肌提示（Batch 1 將以輕西裝版直接覆蓋升級） |
-| `assets/images/hk_scene_cafe.jpg` | 風格 2 小柴犬星仔 × 香港茶餐廳與叮叮車 | 香港魔法社區地圖「旺角魔法茶餐廳」實景圖 |
+| `assets/images/fung_sir.jpg` | 風格 2 馮Sir（輕西裝專業版） | 登入頁、首頁「馮Sir的話」 |
+| `assets/images/fung_sir_tip.jpg` | 風格 2 馮Sir（口肌提示表情） | 發音魔法屋、口肌提示 |
+| `assets/images/fung_sir_celebrate.jpg` | 風格 2 馮Sir（慶祝表情） | 完成任務獎勵畫面 |
+| `assets/images/pet_{shiba,cat,rabbit,hamster,panda}.jpg` | 頭 5 隻日系小學生寵物 | 學生頭像及「我的寵物」頁面 |
+| `assets/images/hk_scene_cafe.jpg` | 風格 2 小柴犬 × 香港茶餐廳與叮叮車 | 香港魔法社區地圖「旺角魔法茶餐廳」實景圖 |
+| `assets/images/tongue_{g,z,d,n,k,s,c}.jpg` | 7 幅日系繪本風「口腔舌頭側面剖視圖 (Lateral View)」 | 發音魔法屋 7 組目標音口肌示範圖（`tongue_m` 暫用風格 2 SVG 後備圖） |
 
 ---
 
@@ -45,17 +49,21 @@ Friendly young Hong Kong male primary school speech therapist cartoon character,
 7. `assets/images/pet_hamster.jpg` (`1:1`) — 圓滾金黃小倉鼠（純白底、天藍小披風＋金星扣）
 8. `assets/images/pet_panda.jpg` (`1:1`) — 港產可愛大熊貓（純白底、天藍小披風＋金星扣）
 
+### 📦 口腔舌頭側面圖批次（✅ 已完成 7/8 幅：`tongue_g`, `tongue_z`, `tongue_d`, `tongue_n`, `tongue_k`, `tongue_s`, `tongue_c`）
+- 餘下第 8 幅 `assets/images/tongue_m.jpg`（`/-m/` 雙唇緊閉鼻韻尾：雙唇輕合、舌頭平放、金色氣流箭頭經鼻腔流出，側面剖視圖）已置頂排入下批配額重置後首位生成。
+
 ---
 
-### 📦 Batch 2（其餘 5 隻寵物 ＋ 3 個香港魔法地標）
-1. `assets/images/pet_dolphin.jpg` (`1:1`) — 微笑粉藍小海豚（純白底、戴天藍小披風＋金星領結）
-2. `assets/images/pet_penguin.jpg` (`1:1`) — 可愛小企鵝（純白底、天藍小披風＋金星扣）
-3. `assets/images/pet_corgi.jpg` (`1:1`) — 短腿微笑哥基犬（純白底、天藍小披風＋金星扣）
-4. `assets/images/pet_owl.jpg` (`1:1`) — 戴小圓鏡嘅暖黃魔法貓頭鷹（純白底、天藍小披風）
-5. `assets/images/pet_turtle.jpg` (`1:1`) — 微笑探險小海龜（純白底、天藍小披風）
-6. `assets/images/hk_scene_school.jpg` (`4:3`) — 陽光灑落嘅香港魔法小學課室與校舍花園（無任何招牌字）
-7. `assets/images/hk_scene_tram.jpg` (`4:3`) — 灣仔陽光街景、可愛天藍雙層叮叮車與暖黃小燈籠（無文字）
-8. `assets/images/hk_scene_ferry.jpg` (`4:3`) — 尖沙咀碼頭與維港天星小輪、閃耀金色小星星海風（無文字）
+### 📦 Batch 2（配額重置後優先生成：`tongue_m` ＋ 其餘 5 隻寵物 ＋ 2 個香港魔法地標）
+1. `assets/images/tongue_m.jpg` (`4:3`) — `/-m/` 雙唇緊閉鼻韻尾口腔舌頭側面圖（Lateral View，雙唇完全合攏、舌頭自然平放、溫暖金色鼻腔氣流箭頭）
+2. `assets/images/pet_dolphin.jpg` (`1:1`) — 微笑粉藍小海豚（純白底、戴天藍小披風＋金星領結）
+3. `assets/images/pet_penguin.jpg` (`1:1`) — 可愛小企鵝（純白底、天藍小披風＋金星扣）
+4. `assets/images/pet_corgi.jpg` (`1:1`) — 短腿微笑哥基犬（純白底、天藍小披風＋金星扣）
+5. `assets/images/pet_owl.jpg` (`1:1`) — 戴小圓鏡的暖黃魔法貓頭鷹（純白底、天藍小披風）
+6. `assets/images/pet_turtle.jpg` (`1:1`) — 微笑探險小海龜（純白底、天藍小披風）
+7. `assets/images/hk_scene_school.jpg` (`4:3`) — 陽光灑落的香港魔法小學課室與校舍花園（無任何招牌字）
+8. `assets/images/hk_scene_tram.jpg` (`4:3`) — 灣仔陽光街景、可愛天藍雙層叮叮車與暖黃小燈籠（無文字）
+9. `assets/images/hk_scene_ferry.jpg` (`4:3`) — 尖沙咀碼頭與維港天星小輪、閃耀金色小星星海風（無文字）（順延至 Batch 3）
 
 ---
 
