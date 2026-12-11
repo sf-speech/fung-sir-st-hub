@@ -1,6 +1,6 @@
 /**
- * 馮Sir魔法言語小天地 — 風格 2（日系療癒手繪動畫風）圖片與繪本引擎
- * 支援：優先載入已生成之 Gemini AI 圖片（透過 FUNG_ASSET_OVERRIDES），並內建一致日系水粉風 SVG 後備與 10 款小學生寵物、輕西裝版馮Sir。
+ * 馮Sir魔法言語小天地 v3 — 風格 2（日系療癒手繪動畫風）圖片與繪本引擎
+ * 支援優先載入 Gemini AI 實圖、Google Sheet 自訂圖片網址，以及 6 個故事共 28 格高質日系水粉風 SVG 後備。
  */
 window.FungArt = (function () {
   const DEFAULT_ASSETS = {
@@ -16,11 +16,16 @@ window.FungArt = (function () {
   };
 
   function getAssetUrl(key) {
+    if (!key) return null;
     const overrides = window.FUNG_ASSET_OVERRIDES || {};
     if (Object.prototype.hasOwnProperty.call(overrides, key)) {
       return overrides[key];
     }
     return DEFAULT_ASSETS[key] || null;
+  }
+
+  function safeAttrUrl(url) {
+    return String(url || '').replace(/"/g, '&quot;');
   }
 
   const WC_DEFS = `
@@ -55,9 +60,6 @@ window.FungArt = (function () {
     </defs>
   `;
 
-  /**
-   * 馮Sir（輕西裝專業版 SVG：柔和天藍輕西裝外套、翻領、白色恤衫、小金星襟章、細框圓眼鏡、星星魔杖）
-   */
   function getFungSirSVG(mood = 'happy') {
     const mouthPath =
       mood === 'celebrate'
@@ -86,37 +88,23 @@ window.FungArt = (function () {
         <rect width="200" height="200" fill="#FFFFFF"/>
         <circle cx="82" cy="86" r="72" fill="url(#wash-sky)"/>
         <circle cx="132" cy="118" r="58" fill="url(#wash-sun)"/>
-
-        <!-- 輕西裝外套 + 俐落西裝翻領 + 白恤衫 -->
         <path d="M44 190 C46 144 65 133 100 133 C135 133 154 144 156 190 Z" fill="#60A5FA" stroke="#1D4ED8" stroke-width="2.2"/>
-        <!-- 輕西裝左/右肩與袖線 -->
         <path d="M62 152 L55 188 M138 152 L145 188" stroke="#2563EB" stroke-width="1.8" opacity="0.45"/>
-        <!-- 內搭白恤衫 V 領 -->
         <path d="M84 134 L100 176 L116 134 Z" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="1.5"/>
         <path d="M84 134 L94 147 L100 139 L106 147 L116 134" fill="#F8FAFC" stroke="#3B82F6" stroke-width="1.8" stroke-linejoin="round"/>
-        <!-- 西裝翻領（Notched Lapels） -->
         <path d="M84 134 L70 144 L76 156 L70 162 L97 176 Z" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
         <path d="M116 134 L130 144 L124 156 L130 162 L103 176 Z" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
-        <!-- 西裝口袋巾與小金星襟章 -->
         <path d="M122 174 L137 174 L135 167 L125 167 Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.3"/>
         <path d="M77 152 L79 156 L84 157 L80 160 L81 165 L77 162 L73 165 L74 160 L70 157 L75 156 Z" fill="#FBBF24" stroke="#D97706" stroke-width="0.9"/>
         <circle cx="100" cy="182" r="2.8" fill="#1E40AF"/>
-
-        <!-- 頸與耳朵 -->
         <rect x="91" y="121" width="18" height="17" rx="8" fill="#FDE1C6"/>
         <circle cx="62" cy="92" r="9" fill="#FDE1C6" stroke="#D9A074" stroke-width="1.8"/>
         <circle cx="138" cy="92" r="9" fill="#FDE1C6" stroke="#D9A074" stroke-width="1.8"/>
-
-        <!-- 臉型 -->
         <ellipse cx="100" cy="88" rx="38" ry="40" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/>
         <ellipse cx="76" cy="99" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.45"/>
         <ellipse cx="124" cy="99" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.45"/>
-
-        <!-- 短髮（日系手繪清晰筆觸） -->
         <path d="M61 84 C58 50 78 35 102 35 C126 35 143 51 139 84 C136 69 127 60 116 60 C106 60 100 54 92 60 C81 66 67 66 61 84 Z" fill="#4B3832" stroke="#3B2A25" stroke-width="2"/>
         <path d="M74 47 Q95 39 116 48" fill="none" stroke="#6D534A" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
-
-        <!-- 眉毛與明亮眼神 -->
         <path d="M78 76 Q85 72 91 76 M109 76 Q115 72 122 76" fill="none" stroke="#4B3832" stroke-width="2.3" stroke-linecap="round"/>
         ${
           mood === 'celebrate'
@@ -124,17 +112,13 @@ window.FungArt = (function () {
             : `<circle cx="85" cy="88" r="4.3" fill="#1E293B"/><circle cx="86.6" cy="86.4" r="1.5" fill="#FFFFFF"/>
                <circle cx="115" cy="88" r="4.3" fill="#1E293B"/><circle cx="116.6" cy="86.4" r="1.5" fill="#FFFFFF"/>`
         }
-
-        <!-- 細框圓眼鏡 -->
         <circle cx="85" cy="88" r="12" fill="rgba(255,255,255,0.22)" stroke="#334155" stroke-width="2.4"/>
         <circle cx="115" cy="88" r="12" fill="rgba(255,255,255,0.22)" stroke="#334155" stroke-width="2.4"/>
         <line x1="97" y1="88" x2="103" y2="88" stroke="#334155" stroke-width="2.4"/>
         <line x1="63" y1="86" x2="73" y2="87" stroke="#334155" stroke-width="2"/>
         <line x1="127" y1="87" x2="137" y2="86" stroke="#334155" stroke-width="2"/>
-
         <path d="M99 95 Q101 99 98 100" fill="none" stroke="#D19A6E" stroke-width="2" stroke-linecap="round"/>
         <path d="${mouthPath}" fill="${mouthFill}" stroke="#9A3412" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-
         ${wandGroup}
         <circle cx="148" cy="142" r="10" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/>
         <path d="M36 52 L39 58 L45 60 L39 62 L36 68 L33 62 L27 60 L33 58 Z" fill="#FBBF24"/>
@@ -142,20 +126,14 @@ window.FungArt = (function () {
     `;
   }
 
-  /**
-   * 優先使用已生成之風格 2 Gemini AI 圖片；未生成表情自動使用輕西裝版日系手繪 SVG
-   */
   function getFungSirMedia(mood = 'happy', className = 'art-img') {
     const url = getAssetUrl(`fung_sir_${mood}`) || getAssetUrl('fung_sir');
     if (url) {
-      return `<img src="${url}" alt="馮Sir日系療癒手繪插畫" class="${className}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${getFungSirSVG(mood)}</span>`;
+      return `<img src="${safeAttrUrl(url)}" alt="馮Sir日系療癒手繪插畫" class="${className}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${getFungSirSVG(mood)}</span>`;
     }
     return getFungSirSVG(mood);
   }
 
-  /**
-   * 香港社區背景繪畫
-   */
   function getLandmarkBackdropContent(landmarkId) {
     switch (landmarkId) {
       case 'cafe':
@@ -250,10 +228,7 @@ window.FungArt = (function () {
 
   function getLandmarkThumbMedia(landmarkId) {
     const url = getAssetUrl(`landmark_${landmarkId}`);
-    if (url) {
-      return `<img src="${url}" alt="香港魔法地標風景" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
-    }
-    return `
+    const svg = `
       <svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="香港魔法地標插畫">
         ${WC_DEFS}
         <g transform="translate(0, -24)">
@@ -262,11 +237,12 @@ window.FungArt = (function () {
         <path d="M356 26 L360 36 L370 38 L360 42 L356 52 L352 42 L342 38 L352 36 Z" fill="#FBBF24"/>
       </svg>
     `;
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="香港魔法地標風景" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
+    }
+    return svg;
   }
 
-  /**
-   * 10 種小學生最愛寵物畫作核心（置中於 x=200, y=195 左右，統一帶天藍小披風＋金星扣）
-   */
   function getPetBodyGroup(petId, happyBoost = false) {
     const eyes = (lx, rx, y, r = 5.2) =>
       happyBoost
@@ -280,7 +256,7 @@ window.FungArt = (function () {
     `;
 
     switch (petId) {
-      case 'dolphin': // 海豚
+      case 'dolphin':
         return `
           <g>
             <path d="M236 238 Q272 228 266 200 Q254 206 244 218" fill="#60A5FA" stroke="#0284C7" stroke-width="2.4" stroke-linejoin="round"/>
@@ -297,7 +273,7 @@ window.FungArt = (function () {
             ${eyes(181, 219, 174)}
             <path d="M189 190 Q200 201 211 190" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-linecap="round"/>
           </g>`;
-      case 'cat': // 小貓
+      case 'cat':
         return `
           <g>
             <path d="M242 246 Q276 232 268 196" fill="none" stroke="#FB923C" stroke-width="11" stroke-linecap="round"/>
@@ -318,7 +294,7 @@ window.FungArt = (function () {
             <path d="M190 193 Q195 200 200 193 Q205 200 210 193" fill="none" stroke="#9A3412" stroke-width="2.3" stroke-linecap="round"/>
             <path d="M158 182 L140 179 M158 189 L140 192 M242 182 L260 179 M242 189 L260 192" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/>
           </g>`;
-      case 'rabbit': // 白兔
+      case 'rabbit':
         return `
           <g>
             <circle cx="242" cy="248" r="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
@@ -335,7 +311,7 @@ window.FungArt = (function () {
             <ellipse cx="200" cy="184" rx="4.5" ry="3.2" fill="#FB7185"/>
             <path d="M191 192 Q196 198 200 192 Q204 198 209 192" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
           </g>`;
-      case 'hamster': // 倉鼠
+      case 'hamster':
         return `
           <g>
             <ellipse cx="200" cy="236" rx="46" ry="35" fill="#FDE68A" stroke="#D97706" stroke-width="2.3"/>
@@ -353,7 +329,7 @@ window.FungArt = (function () {
             <ellipse cx="200" cy="183" rx="4" ry="3" fill="#FB7185"/>
             <path d="M192 190 Q196 196 200 190 Q204 196 208 190" fill="none" stroke="#92400E" stroke-width="2.2" stroke-linecap="round"/>
           </g>`;
-      case 'panda': // 熊貓
+      case 'panda':
         return `
           <g>
             <ellipse cx="200" cy="238" rx="44" ry="34" fill="#FFFFFF" stroke="#334155" stroke-width="2.5"/>
@@ -376,7 +352,7 @@ window.FungArt = (function () {
             <ellipse cx="200" cy="187" rx="6" ry="4" fill="#334155"/>
             <path d="M190 195 Q195 201 200 195 Q205 201 210 195" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round"/>
           </g>`;
-      case 'penguin': // 企鵝
+      case 'penguin':
         return `
           <g>
             <ellipse cx="174" cy="268" rx="14" ry="8" fill="#F59E0B" stroke="#D97706" stroke-width="2"/>
@@ -393,7 +369,7 @@ window.FungArt = (function () {
             ${eyes(182, 218, 174)}
             <polygon points="192,184 208,184 200,195" fill="#FBBF24" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
           </g>`;
-      case 'corgi': // 哥基
+      case 'corgi':
         return `
           <g>
             <ellipse cx="200" cy="240" rx="45" ry="32" fill="#F59E0B" stroke="#B45309" stroke-width="2.4"/>
@@ -413,7 +389,7 @@ window.FungArt = (function () {
             <ellipse cx="200" cy="186" rx="5.5" ry="4" fill="#334155"/>
             <path d="M190 194 Q200 205 210 194" fill="#FB7185" stroke="#9A3412" stroke-width="2"/>
           </g>`;
-      case 'owl': // 貓頭鷹
+      case 'owl':
         return `
           <g>
             <ellipse cx="152" cy="226" rx="14" ry="26" transform="rotate(14 152 226)" fill="#B45309" stroke="#78350F" stroke-width="2.2"/>
@@ -428,7 +404,7 @@ window.FungArt = (function () {
             ${eyes(180, 220, 174, 5.5)}
             <polygon points="193,182 207,182 200,193" fill="#FBBF24" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
           </g>`;
-      case 'turtle': // 小海龜
+      case 'turtle':
         return `
           <g>
             <ellipse cx="152" cy="224" rx="16" ry="11" transform="rotate(-24 152 224)" fill="#4ADE80" stroke="#15803D" stroke-width="2.2"/>
@@ -442,7 +418,7 @@ window.FungArt = (function () {
             ${eyes(181, 219, 174)}
             <path d="M189 190 Q200 200 211 190" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round"/>
           </g>`;
-      case 'shiba': // 柴犬（預設經典）
+      case 'shiba':
       default:
         return `
           <g>
@@ -486,9 +462,6 @@ window.FungArt = (function () {
     return '';
   }
 
-  /**
-   * 獨立寵物大頭像（用於登入彈出卡片與 10 寵物選擇格）
-   */
   function getPetAvatarSVG(petId = 'shiba') {
     const url = getAssetUrl(`pet_${petId}`);
     const fallbackSvg = `
@@ -501,14 +474,11 @@ window.FungArt = (function () {
       </svg>
     `;
     if (url) {
-      return `<img src="${url}" alt="寵物頭像" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
+      return `<img src="${safeAttrUrl(url)}" alt="寵物頭像" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
     }
     return fallbackSvg;
   }
 
-  /**
-   * 完整寵物舞台：已選 10 寵物之一 ＋ 6 款帽 ＋ 6 個香港社區背景
-   */
   function getMagicPetSVG({ petId = 'shiba', hatId = 'none', bgId = 'school', happyBoost = false } = {}) {
     return `
       <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="我的魔法寵物在香港社區">
@@ -534,7 +504,7 @@ window.FungArt = (function () {
         <div class="pet-stage-layered">
           <div class="pet-stage-bg">${getLandmarkThumbMedia(bgId)}</div>
           <div class="pet-stage-medallion ${happyBoost ? 'is-happy' : ''}">
-            <img src="${petUrl}" alt="我的日系魔法寵物" onerror="this.style.display='none';" />
+            <img src="${safeAttrUrl(petUrl)}" alt="我的日系魔法寵物" onerror="this.style.display='none';" />
             ${hatBadge}
           </div>
         </div>
@@ -543,33 +513,54 @@ window.FungArt = (function () {
     return getMagicPetSVG({ petId, hatId, bgId, happyBoost });
   }
 
-  /**
-   * 故事敍事水彩圖卡（純白紙邊 + 暖黃天藍日系水粉風，無文字！）
-   */
-  function getStoryPanelSVG(panelKey) {
-    const url = getAssetUrl(`story_${panelKey}`);
-    if (url) {
-      return `<img src="${url}" alt="故事繪本圖卡" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
-    }
+  function getStoryPanelSVG(panelKey, customUrl = '') {
     const scenes = {
       'tart-1': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="70" cy="60" r="56" fill="url(#wash-sky)"/><circle cx="255" cy="70" r="60" fill="url(#wash-sun)"/><rect x="160" y="54" width="136" height="128" rx="14" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/><path d="M152 60 L304 60 L294 86 L162 86 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2"/><rect x="176" y="138" width="104" height="10" rx="4" fill="#94A3B8"/><ellipse cx="198" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="198" cy="130" rx="10" ry="5" fill="#FDE047"/><ellipse cx="228" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="228" cy="130" rx="10" ry="5" fill="#FDE047"/><ellipse cx="258" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="258" cy="130" rx="10" ry="5" fill="#FDE047"/><rect x="54" y="132" width="24" height="36" rx="8" fill="#F59E0B"/><rect x="70" y="128" width="38" height="52" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="90" cy="100" r="24" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M66 96 C66 72 114 72 114 96 C106 84 74 84 66 96 Z" fill="#4B3832"/><circle cx="84" cy="100" r="3" fill="#1E293B"/><circle cx="98" cy="100" r="3" fill="#1E293B"/><path d="M85 110 Q91 116 97 110" fill="none" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="196" width="320" height="44" fill="#E0F2FE"/>`,
       'tart-2': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="165" cy="95" r="85" fill="url(#wash-sun)"/><path d="M36 114 Q110 74 176 92 T284 56" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><g transform="translate(216, 66) rotate(-14)"><circle cx="0" cy="0" r="32" fill="#FEF08A" opacity="0.7"/><ellipse cx="0" cy="6" rx="22" ry="12" fill="#D97706"/><ellipse cx="0" cy="2" rx="17" ry="8" fill="#FDE047"/></g><rect x="74" y="138" width="42" height="54" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="96" cy="108" r="24" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M72 104 C72 80 120 80 120 104 Z" fill="#4B3832"/><circle cx="90" cy="106" r="3.5" fill="#1E293B"/><circle cx="104" cy="106" r="3.5" fill="#1E293B"/><ellipse cx="97" cy="119" rx="5.5" ry="6.5" fill="#FB7185"/><rect x="0" y="198" width="320" height="42" fill="#FEF3C7"/>`,
       'tart-3': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="160" cy="110" r="88" fill="url(#wash-sky)"/><g transform="translate(88, 108)"><rect x="0" y="24" width="38" height="48" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="20" cy="-2" r="22" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M-2 -6 C-2 -28 42 -28 42 -6 Z" fill="#4B3832"/><circle cx="15" cy="-2" r="3" fill="#1E293B"/><circle cx="27" cy="-2" r="3" fill="#1E293B"/><circle cx="-18" cy="-26" r="11" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><line x1="36" y1="30" x2="108" y2="-18" stroke="#92400E" stroke-width="5" stroke-linecap="round"/><ellipse cx="122" cy="-28" rx="24" ry="18" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/><ellipse cx="122" cy="-26" rx="14" ry="8" fill="#D97706"/><ellipse cx="122" cy="-29" rx="10" ry="5" fill="#FDE047"/></g><rect x="0" y="200" width="320" height="40" fill="#E0F2FE"/>`,
       'tart-4': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="160" cy="104" r="92" fill="url(#wash-sun)"/><ellipse cx="160" cy="176" rx="74" ry="22" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.5"/><ellipse cx="160" cy="170" rx="18" ry="10" fill="#D97706"/><ellipse cx="160" cy="167" rx="13" ry="6" fill="#FDE047"/><rect x="64" y="132" width="38" height="48" rx="12" fill="#38BDF8"/><circle cx="84" cy="106" r="22" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M62 102 C62 80 106 80 106 102 Z" fill="#4B3832"/><rect x="216" y="126" width="42" height="54" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/><circle cx="236" cy="98" r="23" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M214 94 C214 74 258 74 258 94 Z" fill="#64748B"/><path d="M160 44 L164 54 L175 56 L166 62 L169 72 L160 66 L151 72 L154 62 L145 56 L156 54 Z" fill="#FBBF24"/>`,
+
+      'park-1': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="268" cy="48" r="24" fill="#FEF08A"/><rect x="0" y="168" width="320" height="72" fill="#86EFAC"/><polygon points="210,44 252,66 218,108 184,82" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><line x1="218" y1="108" x2="112" y2="154" stroke="#FFFFFF" stroke-width="2"/><rect x="52" y="114" width="38" height="64" rx="14" fill="#38BDF8"/><circle cx="71" cy="92" r="20" fill="#FFE6CE"/><path d="M51 90 C51 68 91 68 91 90 Z" fill="#4B3832"/><rect x="98" y="134" width="30" height="44" rx="12" fill="#FBBF24"/><circle cx="113" cy="114" r="17" fill="#FFE6CE"/><path d="M96 112 C96 94 130 94 130 112 Z" fill="#4B3832"/>`,
+      'park-2': `<rect width="320" height="240" fill="#E0F2FE"/><path d="M36 66 Q96 42 150 62 T260 52" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="9 7"/><rect x="206" y="126" width="22" height="76" rx="6" fill="#92400E"/><circle cx="218" cy="92" r="56" fill="#4ADE80"/><polygon points="222,52 256,66 232,96 202,78" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/><rect x="74" y="138" width="34" height="48" rx="12" fill="#FBBF24"/><circle cx="91" cy="116" r="19" fill="#FFE6CE"/><path d="M72 114 C72 94 110 94 110 114 Z" fill="#4B3832"/><ellipse cx="92" cy="127" rx="4.5" ry="5.5" fill="#FB7185"/><rect x="0" y="196" width="320" height="44" fill="#86EFAC"/>`,
+      'park-3': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="210" cy="92" r="54" fill="#4ADE80"/><rect x="198" y="124" width="22" height="78" fill="#92400E"/><rect x="44" y="120" width="42" height="66" rx="14" fill="#0284C7"/><circle cx="65" cy="94" r="21" fill="#FFE6CE"/><rect x="44" y="68" width="42" height="12" rx="4" fill="#0369A1"/><line x1="84" y1="138" x2="218" y2="86" stroke="#B45309" stroke-width="5" stroke-linecap="round"/><polygon points="220,62 248,74 228,100 204,84" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="108" y="140" width="30" height="46" rx="12" fill="#FBBF24"/><circle cx="123" cy="118" r="17" fill="#FFE6CE"/><rect x="0" y="198" width="320" height="42" fill="#86EFAC"/>`,
+      'park-4': `<rect width="320" height="240" fill="url(#sky-grad)"/><rect x="0" y="176" width="320" height="64" fill="#86EFAC"/><polygon points="200,32 252,58 212,108 168,78" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><path d="M160 120 L166 132 L178 134 L168 142 L171 154 L160 148 L149 154 L152 142 L142 134 L154 132 Z" fill="#FBBF24"/><rect x="82" y="136" width="34" height="48" rx="12" fill="#FBBF24"/><circle cx="99" cy="114" r="19" fill="#FFE6CE"/><path d="M80 112 C80 92 118 92 118 112 Z" fill="#4B3832"/><rect x="210" y="128" width="38" height="56" rx="14" fill="#0284C7"/><circle cx="229" cy="102" r="20" fill="#FFE6CE"/>`,
+
+      'tram-1': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="58" cy="52" r="24" fill="#FEF08A"/><rect x="150" y="72" width="136" height="98" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/><rect x="150" y="114" width="136" height="12" fill="#FDE047"/><rect x="166" y="84" width="34" height="22" rx="4" fill="#FFFFFF"/><rect x="212" y="84" width="34" height="22" rx="4" fill="#FFFFFF"/><rect x="40" y="126" width="34" height="52" rx="12" fill="#38BDF8"/><circle cx="57" cy="102" r="18" fill="#FFE6CE"/><rect x="84" y="114" width="38" height="64" rx="14" fill="#FDE68A" stroke="#D97706" stroke-width="2"/><circle cx="103" cy="90" r="20" fill="#FFE6CE"/><rect x="0" y="182" width="320" height="58" fill="#CBD5E1"/>`,
+      'tram-2': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="70" y="136" width="180" height="18" rx="6" fill="#D97706" stroke="#92400E" stroke-width="2"/><rect x="90" y="154" width="12" height="36" fill="#92400E"/><rect x="218" y="154" width="12" height="36" fill="#92400E"/><ellipse cx="160" cy="176" rx="22" ry="16" fill="#FDBA74" stroke="#EA580C" stroke-width="2"/><circle cx="160" cy="158" r="16" fill="#FDBA74" stroke="#EA580C" stroke-width="2"/><polygon points="146,146 142,134 154,142" fill="#FDBA74"/><polygon points="174,146 178,134 166,142" fill="#FDBA74"/><ellipse cx="160" cy="168" rx="12" ry="4" fill="#38BDF8"/><circle cx="70" cy="98" r="22" fill="#FFE6CE"/><rect x="52" y="118" width="36" height="48" rx="12" fill="#38BDF8"/><rect x="0" y="192" width="320" height="48" fill="#E0F2FE"/>`,
+      'tram-3': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="204" cy="94" r="36" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/><circle cx="204" cy="94" r="14" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="228" y="112" width="54" height="72" rx="12" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.5"/><rect x="108" y="140" width="54" height="48" rx="10" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2"/><circle cx="135" cy="160" r="14" fill="#FDBA74"/><rect x="46" y="128" width="34" height="52" rx="12" fill="#38BDF8"/><circle cx="63" cy="104" r="18" fill="#FFE6CE"/><rect x="0" y="192" width="320" height="48" fill="#FEF3C7"/>`,
+      'tram-4': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="160" cy="108" r="80" fill="url(#wash-sun)"/><rect x="196" y="114" width="44" height="66" rx="14" fill="#FDE68A" stroke="#F59E0B" stroke-width="2.5"/><circle cx="218" cy="88" r="21" fill="#FFE6CE"/><circle cx="192" cy="146" r="18" fill="#FDBA74" stroke="#EA580C" stroke-width="2"/><rect x="64" y="128" width="36" height="52" rx="12" fill="#38BDF8"/><circle cx="82" cy="102" r="19" fill="#FFE6CE"/><ellipse cx="144" cy="152" rx="18" ry="12" fill="#F59E0B"/><ellipse cx="144" cy="148" rx="15" ry="9" fill="#FDE047"/><rect x="0" y="186" width="320" height="54" fill="#BAE6FD"/>`,
+
+      'mtr-1': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="28" y="42" width="264" height="148" rx="16" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/><rect x="110" y="124" width="34" height="66" rx="6" fill="#38BDF8"/><rect x="176" y="124" width="34" height="66" rx="6" fill="#38BDF8"/><rect x="116" y="132" width="22" height="16" rx="4" fill="#86EFAC"/><rect x="52" y="126" width="32" height="52" rx="12" fill="#FBBF24"/><circle cx="68" cy="102" r="18" fill="#FFE6CE"/><rect x="234" y="116" width="36" height="62" rx="12" fill="#38BDF8"/><circle cx="252" cy="92" r="20" fill="#FFE6CE"/><rect x="0" y="190" width="320" height="50" fill="#CBD5E1"/>`,
+      'mtr-2': `<rect width="320" height="240" fill="#E0F2FE"/><circle cx="158" cy="108" r="74" fill="url(#wash-sun)"/><rect x="116" y="136" width="44" height="58" rx="14" fill="#FBBF24" stroke="#D97706" stroke-width="2"/><circle cx="138" cy="108" r="22" fill="#FFE6CE"/><ellipse cx="138" cy="120" rx="5" ry="6" fill="#FB7185"/><rect x="82" y="142" width="28" height="36" rx="8" fill="#38BDF8"/><circle cx="232" cy="104" r="32" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 4"/><rect x="212" y="92" width="40" height="26" rx="5" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="0" y="194" width="320" height="46" fill="#BAE6FD"/>`,
+      'mtr-3': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="176" y="64" width="114" height="128" rx="14" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/><rect x="192" y="88" width="82" height="58" rx="8" fill="#FFFFFF"/><circle cx="233" cy="118" r="18" fill="#FFE6CE"/><rect x="214" y="96" width="38" height="12" rx="4" fill="#0284C7"/><rect x="64" y="134" width="34" height="52" rx="12" fill="#FBBF24"/><circle cx="81" cy="110" r="19" fill="#FFE6CE"/><rect x="108" y="122" width="36" height="64" rx="12" fill="#38BDF8"/><circle cx="126" cy="96" r="20" fill="#FFE6CE"/><rect x="0" y="192" width="320" height="48" fill="#BAE6FD"/>`,
+      'mtr-4': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="160" cy="110" r="78" fill="url(#wash-sun)"/><rect x="136" y="76" width="48" height="32" rx="6" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><circle cx="160" cy="92" r="7" fill="#38BDF8"/><rect x="82" y="136" width="34" height="52" rx="12" fill="#FBBF24"/><circle cx="99" cy="112" r="19" fill="#FFE6CE"/><rect x="202" y="124" width="42" height="62" rx="14" fill="#0284C7"/><circle cx="223" cy="98" r="21" fill="#FFE6CE"/><path d="M160 36 L164 46 L175 48 L166 54 L169 64 L160 58 L151 64 L154 54 L145 48 L156 46 Z" fill="#FBBF24"/><rect x="0" y="192" width="320" height="48" fill="#BBF7D0"/>`,
+
       'ferry-1': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="268" cy="48" r="24" fill="#FEF08A"/><rect x="0" y="168" width="320" height="72" fill="#7DD3FC"/><path d="M180 162 L302 162 L292 184 L190 184 Z" fill="#0284C7"/><rect x="192" y="138" width="98" height="24" rx="5" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/><rect x="44" y="114" width="38" height="62" rx="14" fill="#38BDF8"/><circle cx="63" cy="90" r="20" fill="#FFE6CE"/><path d="M43 88 C43 66 83 66 83 88 Z" fill="#4B3832"/><rect x="96" y="132" width="30" height="44" rx="12" fill="#FBBF24"/><circle cx="111" cy="112" r="17" fill="#FFE6CE"/><circle cx="92" cy="108" r="8" fill="#4B3832"/><circle cx="130" cy="108" r="8" fill="#4B3832"/><path d="M94 110 C94 90 128 90 128 110 Z" fill="#4B3832"/>`,
       'ferry-2': `<rect width="320" height="240" fill="#E0F2FE"/><ellipse cx="160" cy="48" rx="76" ry="26" fill="#94A3B8"/><path d="M92 88 L86 106 M132 88 L126 106 M172 88 L166 106 M212 88 L206 106" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/><rect x="136" y="148" width="44" height="54" rx="14" fill="#FBBF24"/><circle cx="158" cy="120" r="24" fill="#FFE6CE"/><circle cx="132" cy="116" r="10" fill="#4B3832"/><circle cx="184" cy="116" r="10" fill="#4B3832"/><path d="M134 118 C134 94 182 94 182 118 Z" fill="#4B3832"/><circle cx="242" cy="118" r="30" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 4"/><path d="M222 118 Q242 96 262 118 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/>`,
       'ferry-3': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="180" y="64" width="110" height="130" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/><rect x="196" y="88" width="78" height="58" rx="8" fill="#FFFFFF"/><circle cx="235" cy="118" r="18" fill="#FFE6CE"/><rect x="218" y="94" width="34" height="12" rx="4" fill="#0284C7"/><rect x="68" y="136" width="38" height="54" rx="12" fill="#FBBF24"/><circle cx="88" cy="110" r="22" fill="#FFE6CE"/><path d="M66 108 C66 86 110 86 110 108 Z" fill="#4B3832"/><circle cx="136" cy="80" r="14" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="0" y="194" width="320" height="46" fill="#BAE6FD"/>`,
       'ferry-4': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="30" y="150" width="96" height="14" rx="4" fill="#D97706"/><line x1="210" y1="126" x2="310" y2="126" stroke="#0284C7" stroke-width="5"/><path d="M90 132 Q160 102 232 114" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="8 6"/><g transform="translate(248, 108) rotate(28)"><path d="M-28 0 Q0 -26 28 0 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/><path d="M0 0 L0 26" stroke="#0284C7" stroke-width="3"/></g><rect x="128" y="138" width="34" height="48" rx="12" fill="#FBBF24"/><circle cx="148" cy="116" r="19" fill="#FFE6CE"/><path d="M129 114 C129 94 167 94 167 114 Z" fill="#4B3832"/><rect x="0" y="196" width="320" height="44" fill="#7DD3FC"/>`,
       'ferry-5': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="54" y="122" width="44" height="66" rx="14" fill="#0284C7"/><circle cx="76" cy="96" r="22" fill="#FFE6CE"/><rect x="54" y="68" width="44" height="14" rx="5" fill="#0369A1"/><line x1="94" y1="142" x2="224" y2="106" stroke="#B45309" stroke-width="5" stroke-linecap="round"/><g transform="translate(242, 92) rotate(12)"><path d="M-28 0 Q0 -26 28 0 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/><path d="M0 0 L0 26" stroke="#0284C7" stroke-width="3"/></g><rect x="0" y="192" width="320" height="48" fill="#BAE6FD"/>`,
-      'ferry-6': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M36 168 A124 124 0 0 1 284 168" fill="none" stroke="#FDE047" stroke-width="8" opacity="0.7"/><path d="M48 168 A112 112 0 0 1 272 168" fill="none" stroke="#38BDF8" stroke-width="8" opacity="0.6"/><path d="M108 118 Q160 72 212 118 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><line x1="160" y1="118" x2="160" y2="176" stroke="#0284C7" stroke-width="3.5"/><rect x="140" y="156" width="40" height="50" rx="14" fill="#FBBF24"/><circle cx="160" cy="136" r="20" fill="#FFE6CE"/><path d="M140 134 C140 114 180 114 180 134 Z" fill="#4B3832"/><rect x="0" y="202" width="320" height="38" fill="#7DD3FC"/>`
+      'ferry-6': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M36 168 A124 124 0 0 1 284 168" fill="none" stroke="#FDE047" stroke-width="8" opacity="0.7"/><path d="M48 168 A112 112 0 0 1 272 168" fill="none" stroke="#38BDF8" stroke-width="8" opacity="0.6"/><path d="M108 118 Q160 72 212 118 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><line x1="160" y1="118" x2="160" y2="176" stroke="#0284C7" stroke-width="3.5"/><rect x="140" y="156" width="40" height="50" rx="14" fill="#FBBF24"/><circle cx="160" cy="136" r="20" fill="#FFE6CE"/><path d="M140 134 C140 114 180 114 180 134 Z" fill="#4B3832"/><rect x="0" y="202" width="320" height="38" fill="#7DD3FC"/>`,
+
+      'peak-1': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M0 164 Q100 118 200 156 Q270 130 320 154 L320 240 L0 240 Z" fill="#86EFAC"/><rect x="118" y="176" width="96" height="22" rx="6" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2"/><rect x="148" y="156" width="36" height="22" rx="6" fill="#D97706"/><rect x="64" y="128" width="34" height="52" rx="12" fill="#38BDF8"/><circle cx="81" cy="104" r="19" fill="#FFE6CE"/><rect x="224" y="134" width="30" height="46" rx="12" fill="#FBBF24"/><circle cx="239" cy="112" r="17" fill="#FFE6CE"/>`,
+      'peak-2': `<rect width="320" height="240" fill="#FFFDF7"/><path d="M174 88 L296 88 L274 62 L196 62 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2"/><ellipse cx="192" cy="54" rx="14" ry="9" fill="#FBBF24"/><ellipse cx="222" cy="52" rx="12" ry="8" fill="#FDE047"/><rect x="234" y="54" width="24" height="26" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="2"/><rect x="64" y="136" width="34" height="52" rx="12" fill="#38BDF8"/><circle cx="81" cy="112" r="19" fill="#FFE6CE"/><rect x="114" y="142" width="30" height="46" rx="12" fill="#FBBF24"/><circle cx="129" cy="120" r="17" fill="#FFE6CE"/><rect x="0" y="192" width="320" height="48" fill="#86EFAC"/>`,
+      'peak-3': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="196" y="148" width="84" height="16" rx="4" fill="#CBD5E1"/><circle cx="228" cy="142" r="4" fill="#FDE047"/><circle cx="242" cy="144" r="4" fill="#F59E0B"/><circle cx="256" cy="142" r="4" fill="#FDE047"/><ellipse cx="240" cy="120" rx="12" ry="8" fill="#FBBF24"/><rect x="64" y="128" width="36" height="52" rx="12" fill="#38BDF8"/><circle cx="82" cy="102" r="19" fill="#FFE6CE"/><circle cx="116" cy="78" r="14" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="0" y="192" width="320" height="48" fill="#BBF7D0"/>`,
+      'peak-4': `<rect width="320" height="240" fill="#E0F2FE"/><path d="M90 88 L266 88 L244 58 L112 58 Z" fill="#0284C7"/><rect x="108" y="88" width="14" height="104" fill="#92400E"/><rect x="234" y="88" width="14" height="104" fill="#92400E"/><rect x="196" y="54" width="26" height="28" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="2"/><rect x="136" y="138" width="34" height="52" rx="12" fill="#38BDF8"/><circle cx="153" cy="114" r="19" fill="#FFE6CE"/><rect x="0" y="192" width="320" height="48" fill="#86EFAC"/>`,
+      'peak-5': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="50" y="116" width="42" height="68" rx="14" fill="#22C55E" stroke="#15803D" stroke-width="2"/><circle cx="71" cy="92" r="20" fill="#FFE6CE"/><line x1="88" y1="138" x2="216" y2="76" stroke="#64748B" stroke-width="5" stroke-linecap="round"/><rect x="218" y="64" width="26" height="28" rx="4" fill="#BAE6FD" stroke="#0284C7" stroke-width="2"/><rect x="128" y="136" width="32" height="48" rx="12" fill="#38BDF8"/><circle cx="144" cy="112" r="18" fill="#FFE6CE"/><rect x="0" y="192" width="320" height="48" fill="#BBF7D0"/>`,
+      'peak-6': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M0 168 Q160 124 320 168 L320 240 L0 240 Z" fill="#86EFAC"/><circle cx="72" cy="150" r="6" fill="#FDE047"/><circle cx="102" cy="144" r="5" fill="#FDE047"/><circle cx="242" cy="148" r="6" fill="#FDE047"/><circle cx="272" cy="154" r="5" fill="#FDE047"/><rect x="114" y="176" width="94" height="20" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/><rect x="64" y="132" width="34" height="50" rx="12" fill="#38BDF8"/><circle cx="81" cy="108" r="18" fill="#FFE6CE"/><rect x="220" y="138" width="30" height="44" rx="12" fill="#FBBF24"/><circle cx="235" cy="116" r="17" fill="#FFE6CE"/>`
     };
-    return `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="故事繪本插畫">${WC_DEFS}${scenes[panelKey] || ''}</svg>`;
+    const svg = `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="故事繪本插畫">${WC_DEFS}${scenes[panelKey] || ''}</svg>`;
+    const url = (customUrl && customUrl.trim()) || getAssetUrl(`story_${panelKey}`);
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="故事繪本圖卡" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
+    }
+    return svg;
   }
 
-  function getWordArtSVG(emoji = '✨', accent = 'sky') {
+  function getWordArtSVG(emoji = '✨', accent = 'sky', customUrl = '', imageKey = '') {
     const wash = accent === 'sun' ? 'url(#wash-sun)' : 'url(#wash-sky)';
     const ring = accent === 'sun' ? '#FDE68A' : '#BAE6FD';
-    return `
+    const svg = `
       <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="詞彙魔法圖卡">
         ${WC_DEFS}
         <rect width="180" height="180" rx="20" fill="#FFFFFF"/>
@@ -579,6 +570,11 @@ window.FungArt = (function () {
         <path d="M36 36 L39 43 L46 45 L39 47 L36 54 L33 47 L26 45 L33 43 Z" fill="#FBBF24"/>
       </svg>
     `;
+    const url = (customUrl && customUrl.trim()) || getAssetUrl(imageKey);
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="發音圖卡插畫" style="width:100%;height:100%;object-fit:cover;border-radius:16px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
+    }
+    return svg;
   }
 
   return {

@@ -71,13 +71,17 @@ Friendly young Hong Kong male primary school speech therapist cartoon character,
 
 ---
 
-### 📦 Batch 4+（故事餘下 4 格 ＋ 發音魔法屋 24 張詞卡圖）
+### 📦 Batch 4+（其餘故事格 ＋ 自訂上載替換命名）
 1. `assets/images/story_ferry_3.jpg` (`4:3`) — 《魔法雨傘》3：小女生禮貌行去碼頭售票亭問船長伯伯
 2. `assets/images/story_ferry_4.jpg` (`4:3`) — 《魔法雨傘》4：搵到把遮時海風吹到把遮飛去海邊欄杆
 3. `assets/images/story_ferry_5.jpg` (`4:3`) — 《魔法雨傘》5：船長伯伯用長木釣鉤幫手勾返把黃色魔法遮
 4. `assets/images/story_ferry_6.jpg` (`4:3`) — 《魔法雨傘》6：雨過天晴見到彩虹，小女生開心撐遮安全上船
-5. 其餘時段按發音音組每次 6 張生成詞卡圖（純白底單一清晰物象＋微光星塵）：
-   - `/g-` 家家音：`公雞`、`小狗`、`蛋糕`、`蘋果`、`眼鏡`、`公園`
-   - `/z-` 吱吱音：`小豬`、`香蕉`、`紙巾`、`時鐘`、`果汁`、`雀仔`
-   - `/d-` 打打音：`蛋撻`、`叮叮車`、`單車`、`電腦`、`蝴蝶`、`豆漿`
-   - `/-n` 鼻哥音：`飯碗`、`太平山`、`眼睛`、`電話`、`渡輪`、`麵包`
+5. 新故事圖（可分批補齊或自行上載圖檔；目前系統已內建高質日系 SVG 後備插畫）：
+   - 《維園風箏的魔法風》：`story_park_1.jpg` .. `story_park_4.jpg`
+   - 《灣仔叮叮車迷路小貓》：`story_tram_1.jpg` .. `story_tram_4.jpg`
+   - 《港鐵月台的遺失八達通》：`story_mtr_1.jpg` .. `story_mtr_4.jpg`
+   - 《太平山頂的星光野餐》：`story_peak_1.jpg` .. `story_peak_6.jpg`
+6. 自訂詞卡插畫命名規則（可於馮Sir後台「新增詞卡」直接填入圖片網址，或按 ID 放入 `assets/images/` 並在 `js/illustrations.js` 註冊）：
+   - 例如 `g-wh-1`（雞蛋）、`k-wh-2`（企鵝）、`s-wh-1`（西瓜）、`c-wh-1`（彩虹）、`m-wh-1`（金魚）
+7. **Google Sheets 設定**：請參閱 [GOOGLE_SHEETS_SETUP.md](file:///home/antigravity/fung-sir-st-hub/GOOGLE_SHEETS_SETUP.md) 駁接 118 個案雲端資料庫。
+

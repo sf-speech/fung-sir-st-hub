@@ -1377,12 +1377,15 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .field label {
   font-weight: 700;
   font-size: 0.9rem;
   color: var(--ink-700);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .field input,
@@ -1636,3 +1639,393 @@ button {
     text-align: center;
   }
 }
+
+/* ==========================================================================
+   v3 Upgrades: Focused Mission, 6-Level Articulation, Awareness, SpLD, QR Print
+   ========================================================================== */
+[hidden],
+.nav-tab[hidden],
+.mb-tab[hidden],
+.dash-tile[hidden] {
+  display: none !important;
+}
+
+.mission-banner {
+  background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 55%, #e0f2fe 100%);
+  border: 2px solid var(--sun-400);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mission-banner.is-done {
+  background: linear-gradient(145deg, #ecfdf5 0%, #d1fae5 55%, #f0f9ff 100%);
+  border-color: var(--mint-600);
+}
+
+.mission-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.dash-tile-soon {
+  background: #f8fafc;
+  border: 2px dashed #cbd5e1;
+  color: var(--ink-500);
+  cursor: default;
+  opacity: 0.85;
+  box-shadow: none;
+}
+
+.dash-tile-soon:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.dash-tile-soon .dash-title {
+  color: var(--ink-700);
+}
+
+/* 6-Level Articulation Stepper */
+.level-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--sky-50);
+  border: 1.5px solid var(--sky-100);
+}
+
+.level-tab {
+  flex: 1 1 auto;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink-700);
+  font-weight: 700;
+  font-size: 0.84rem;
+  text-align: center;
+  transition: all 0.16s ease;
+}
+
+.level-tab:hover {
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--sky-700);
+}
+
+.level-tab.is-active {
+  background: linear-gradient(135deg, var(--sky-600), var(--sky-400));
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+}
+
+/* Phonological Awareness Character Picker */
+.awareness-box {
+  background: linear-gradient(145deg, #fffdf5 0%, #f0f9ff 100%);
+  border: 2px dashed var(--sky-400);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin: 10px 0 14px;
+}
+
+.awareness-chars-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.awareness-chars-row.is-passage {
+  gap: 5px;
+}
+
+.char-pick-btn {
+  min-width: 52px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--sky-200);
+  background: #ffffff;
+  color: var(--ink-900);
+  font-size: 1.45rem;
+  font-weight: 800;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.awareness-chars-row.is-passage .char-pick-btn {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 4px 6px;
+  font-size: 1.05rem;
+  border-radius: 10px;
+}
+
+.char-pick-btn:hover {
+  border-color: var(--sky-400);
+  transform: translateY(-1px);
+}
+
+.char-pick-btn.is-correct {
+  background: var(--mint-100);
+  border-color: var(--mint-600);
+  color: #065f46;
+}
+
+.char-pick-btn.is-wrong {
+  background: var(--rose-100);
+  border-color: var(--rose-600);
+  color: var(--rose-600);
+  animation: charShake 0.28s ease;
+}
+
+.passage-punct {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 2px;
+  color: var(--ink-500);
+  font-weight: 700;
+}
+
+@keyframes charShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* SpLD Inline Read-aloud Button & Sentence Frame */
+.speak-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 34px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--sky-200);
+  background: var(--sky-50);
+  color: var(--sky-700);
+  font-size: 0.82rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.speak-inline-btn:hover {
+  background: var(--sky-100);
+}
+
+.sentence-frame-box {
+  background: var(--sun-50);
+  border: 1.5px dashed var(--sun-400);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-top: 6px;
+  font-size: 0.86rem;
+  color: var(--sun-700);
+  font-weight: 700;
+}
+
+.tier-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* QR Pass Print Grid */
+.qr-print-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.qr-pass-card {
+  background: #ffffff;
+  border: 2px solid var(--sky-200);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  break-inside: avoid;
+}
+
+.qr-pass-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  border-bottom: 1px dashed var(--border-soft);
+  padding-bottom: 6px;
+}
+
+.qr-pass-brand {
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--sky-700);
+}
+
+.qr-pass-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qr-svg-box {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+}
+
+.qr-svg-box svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.qr-pass-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qr-code-label {
+  font-size: 0.7rem;
+  color: var(--ink-500);
+  font-weight: 700;
+}
+
+.qr-code-num {
+  font-size: 1.32rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: var(--ink-900);
+  line-height: 1.1;
+}
+
+.qr-pet-badge {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sun-700);
+}
+
+.qr-name-blank {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  color: var(--ink-700);
+  font-weight: 700;
+}
+
+.qr-pass-foot {
+  font-size: 0.7rem;
+  color: var(--ink-500);
+  text-align: center;
+  background: var(--sky-50);
+  border-radius: 8px;
+  padding: 4px 6px;
+}
+
+/* Admin Mission Assign Panel */
+.assign-panel {
+  background: linear-gradient(155deg, #fffbeb 0%, #f0f9ff 100%);
+  border: 2px solid var(--sky-300, var(--sky-400));
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.assign-pills-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.assign-check-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--border-soft);
+  background: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.assign-check-pill:has(input:checked) {
+  background: var(--sky-100);
+  border-color: var(--sky-600);
+  color: var(--sky-700);
+}
+
+@media (max-width: 820px) {
+  .qr-print-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .qr-print-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  .site-header,
+  .mobile-bottom-nav,
+  .site-footer,
+  .admin-tabs,
+  .no-print,
+  .toast-layer {
+    display: none !important;
+  }
+
+  .app-shell {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .card {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .qr-print-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8mm !important;
+  }
+
+  .qr-pass-card {
+    border: 1.5pt solid #38bdf8 !important;
+    padding: 8px !important;
+  }
+}
+
