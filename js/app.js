@@ -5,7 +5,10 @@
  * 香港社區地圖、單向私密聯絡馮Sir、Google Sheets 實時同步、可列印 A4 QR 通行證後台。
  */
 (function () {
-  const STORAGE_KEY = 'fung_sir_st_hub_state_v3';
+  const STORAGE_KEY =
+    window.FUNG_CONFIG && window.FUNG_CONFIG.appsScriptUrl
+      ? 'fung_sir_st_hub_state_v3_cloud'
+      : 'fung_sir_st_hub_state_v3';
   const SESSION_KEY = 'fung_sir_active_code_v3';
 
   function deepClone(obj) {

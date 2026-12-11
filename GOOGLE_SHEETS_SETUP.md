@@ -14,10 +14,13 @@
 
 ## 步驟二：一鍵建立 7 個資料表與 118 個學生編號
 
-1. 喺 Apps Script 編輯器頂部下拉選單揀選函式 **`setupSheets`**，然後按 **「執行（Run）」**。
-2. 第一次執行會彈出授權提示：
+1. 貼上程式碼並按 **`💾 儲存專案`** 之後，望住程式碼編輯器**正上方嗰排工具列**，順序係：
+   `💾 儲存` ｜ `▶️ 執行` ｜ `🐞 偵錯` ｜ **`[ setAdminPassword ▾ ]`**（函式下拉選單）
+2. 點一下「🐞 偵錯」右邊嗰個**下拉選單**（預設多數顯示第一個函式名 `setAdminPassword`），喺清單入面揀返 **`setupSheets`**（注意：呢個係程式入面嘅函式名，所以**中文版介面入面依然係顯示英文 `setupSheets`**）。
+3. 揀好之後，再按返左邊嘅 **`▶️ 執行`**。
+4. 第一次執行會彈出授權提示：
    - 按「審查權限」→ 揀你個 Google 帳戶 → 若見到「Google 尚未驗證這個應用程式」，按左下角 **「進階（Advanced）」→「前往未命名的專案（不安全）」→「允許」**（呢份係你自己帳戶建立同擁有嘅私人試算表，100% 安全）。
-3. 執行完成後返去張 Google Sheet，就會見到已經自動建好哂 **Students（118 位學生預設齊全）、PracticeLogs、PrivateMessages、Settings、Articles、Resources、CustomWords** 七個分頁！
+5. 執行完成後（底部「執行記錄」顯示「執行完成」），返去張 Google Sheet 就會見到已經自動建好哂 **Students（118 位學生預設齊全）、PracticeLogs、PrivateMessages、Settings、Articles、Resources、CustomWords** 七個分頁！
    - *(可選)* 如果你想用 Excel 編輯再匯入，亦可以用 [google-apps-script/students_initial_118.csv](file:///home/antigravity/fung-sir-st-hub/google-apps-script/students_initial_118.csv)。
 
 ---
@@ -25,8 +28,8 @@
 ## 步驟三：更改你專屬嘅管理員密碼（強烈建議）
 
 預設臨時密碼係 `fung2026`。想轉做你自己先知嘅密碼：
-1. 喺 Apps Script 頂部點選 **專案設定（齒輪圖示 ⚙️）→「指令碼屬性（Script Properties）」**。
-2. 搵到 `ADMIN_PASSWORD`（或者按「編輯指令碼屬性」新增 `ADMIN_PASSWORD`），將數值改為你嘅專屬密碼（最少 4 個字元）再儲存！
+1. 喺 Apps Script **最左邊直排選單**點選 **專案設定（齒輪圖示 ⚙️）**，碌落底搵到 **「指令碼屬性（Script Properties）」**。
+2. 按「編輯指令碼屬性」，搵到 `ADMIN_PASSWORD`（或新增屬性名稱 `ADMIN_PASSWORD`），將數值改為你嘅專屬密碼（最少 4 個字元）再按「儲存指令碼屬性」！
 
 ---
 
