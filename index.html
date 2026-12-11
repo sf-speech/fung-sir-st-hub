@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#38BDF8" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="馮Sir言語屋" />
+  <meta name="description" content="香港校本小學言語治療一站式家居訓練與家長資訊平台——學生編號登入、發音魔法屋、故事小導演、10款寵物養成、香港魔法社區與留言板。" />
+  <title>馮Sir魔法言語小天地｜香港校本言語治療一站式平台</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E0F2FE'/%3E%3Cpath d='M32 10l6 15 16 2-12 10 4 16-14-8-14 8 4-16-12-10 16-2z' fill='%23F59E0B'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header (shown after student login or in admin view) -->
+    <header id="site-header" class="site-header" hidden>
+      <div class="header-inner">
+        <button type="button" class="brand-btn" data-nav="home" aria-label="返回首頁">
+          <span class="brand-avatar" id="header-mascot"></span>
+          <span class="brand-text">
+            <strong class="brand-title">馮Sir魔法言語小天地</strong>
+            <span class="brand-subtitle">香港小社區 · 日系繪本魔法學院</span>
+          </span>
+        </button>
+
+        <div class="header-controls">
+          <button type="button" id="btn-student-profile" class="chip-btn chip-student" title="點擊去我的寵物與修改名稱">
+            <span id="header-pet-emoji">🐬</span>
+            <span id="current-student-label">P1 - 勇敢的海豚</span>
+          </button>
+
+          <div class="star-pill" title="我的語言能量星">
+            <span class="star-glyph">⭐</span>
+            <span id="header-star-count" class="star-num">14</span>
+          </div>
+
+          <button type="button" id="btn-quick-pet" class="chip-btn chip-pet" title="快捷前往我的寵物畫面">
+            <span>🐾</span>
+            <span class="hide-xs">我的寵物</span>
+          </button>
+
+          <button type="button" id="btn-weekly-progress" class="chip-btn chip-weekly" title="查看這個星期的進度">
+            <span>📅</span>
+            <span id="header-weekly-label">本週 2/3</span>
+          </button>
+
+          <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合低小及讀寫障礙學童）" aria-pressed="false">
+            <span>A+</span>
+          </button>
+
+          <button type="button" id="btn-logout" class="icon-toggle icon-logout" title="登出並切換學生編號">
+            <span>🚪</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop / iPad Landscape Navigation -->
+      <nav class="main-nav" aria-label="主導覽">
+        <button type="button" class="nav-tab is-active" data-nav="home">🏠 首頁</button>
+        <button type="button" class="nav-tab" data-nav="articulation">🗣️ 發音魔法屋</button>
+        <button type="button" class="nav-tab" data-nav="narrative">📖 故事小導演</button>
+        <button type="button" class="nav-tab" data-nav="pet">🐾 我的寵物</button>
+        <button type="button" class="nav-tab" data-nav="map">🗺️ 香港社區</button>
+        <button type="button" class="nav-tab" data-nav="parents">📚 家長錦囊</button>
+        <button type="button" class="nav-tab" data-nav="board">💬 留言板</button>
+        <button type="button" class="nav-tab nav-admin" data-nav="admin">⚙️ 馮Sir後台</button>
+      </nav>
+    </header>
+
+    <!-- Main Content Outlet -->
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+
+    <!-- Global Footer -->
+    <footer class="site-footer">
+      <p>✨ 馮Sir魔法言語小天地 · 全站以匿名學生編號與動物代號登入，錄音只留存於本機裝置，守護學童私隱。</p>
+    </footer>
+  </div>
+
+  <!-- Mobile / iPad Portrait Bottom Tab Bar -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="手機快捷導覽" hidden>
+    <button type="button" class="mb-tab is-active" data-nav="home">
+      <span class="mb-ico">🏠</span><span>首頁</span>
+    </button>
+    <button type="button" class="mb-tab" data-nav="articulation">
+      <span class="mb-ico">🗣️</span><span>發音</span>
+    </button>
+    <button type="button" class="mb-tab" data-nav="narrative">
+      <span class="mb-ico">📖</span><span>故事</span>
+    </button>
+    <button type="button" class="mb-tab" data-nav="pet">
+      <span class="mb-ico">🐾</span><span>寵物</span>
+    </button>
+    <button type="button" class="mb-tab" data-nav="board">
+      <span class="mb-ico">💬</span><span>留言板</span>
+    </button>
+  </nav>
+
+  <!-- Weekly Progress Detail Modal -->
+  <div id="weekly-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="weekly-modal-title">
+      <div class="modal-head">
+        <h2 id="weekly-modal-title">📅 這個星期的語言魔法進度</h2>
+        <button type="button" class="modal-close" data-close-modal="weekly-modal" aria-label="關閉">✕</button>
+      </div>
+      <div id="weekly-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Celebration Toast -->
+  <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
+
+  <script src="./js/illustrations.js"></script>
+  <script src="./js/default-data.js"></script>
+  <script src="./js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

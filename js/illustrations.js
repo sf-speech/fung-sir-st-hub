@@ -1,0 +1,594 @@
+/**
+ * 馮Sir魔法言語小天地 — 風格 2（日系療癒手繪動畫風）圖片與繪本引擎
+ * 支援：優先載入已生成之 Gemini AI 圖片（透過 FUNG_ASSET_OVERRIDES），並內建一致日系水粉風 SVG 後備與 10 款小學生寵物、輕西裝版馮Sir。
+ */
+window.FungArt = (function () {
+  const DEFAULT_ASSETS = {
+    fung_sir: './assets/images/fung_sir.jpg',
+    fung_sir_tip: './assets/images/fung_sir_tip.jpg',
+    fung_sir_celebrate: './assets/images/fung_sir_celebrate.jpg',
+    landmark_cafe: './assets/images/hk_scene_cafe.jpg',
+    pet_shiba: './assets/images/pet_shiba.jpg',
+    pet_cat: './assets/images/pet_cat.jpg',
+    pet_rabbit: './assets/images/pet_rabbit.jpg',
+    pet_hamster: './assets/images/pet_hamster.jpg',
+    pet_panda: './assets/images/pet_panda.jpg'
+  };
+
+  function getAssetUrl(key) {
+    const overrides = window.FUNG_ASSET_OVERRIDES || {};
+    if (Object.prototype.hasOwnProperty.call(overrides, key)) {
+      return overrides[key];
+    }
+    return DEFAULT_ASSETS[key] || null;
+  }
+
+  const WC_DEFS = `
+    <defs>
+      <filter id="wc-soft" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="2" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <radialGradient id="wash-sun" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#FEF3C7" stop-opacity="0.95"/>
+        <stop offset="70%" stop-color="#FDE68A" stop-opacity="0.48"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="wash-sky" cx="50%" cy="50%" r="55%">
+        <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.95"/>
+        <stop offset="70%" stop-color="#BAE6FD" stop-opacity="0.48"/>
+        <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#BAE6FD"/>
+        <stop offset="65%" stop-color="#E0F2FE"/>
+        <stop offset="100%" stop-color="#FEF9C3"/>
+      </linearGradient>
+      <linearGradient id="gold-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FDE047"/>
+        <stop offset="100%" stop-color="#F59E0B"/>
+      </linearGradient>
+      <linearGradient id="blazer-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#7DD3FC"/>
+        <stop offset="100%" stop-color="#3B82F6"/>
+      </linearGradient>
+    </defs>
+  `;
+
+  /**
+   * 馮Sir（輕西裝專業版 SVG：柔和天藍輕西裝外套、翻領、白色恤衫、小金星襟章、細框圓眼鏡、星星魔杖）
+   */
+  function getFungSirSVG(mood = 'happy') {
+    const mouthPath =
+      mood === 'celebrate'
+        ? 'M88 106 Q100 122 112 106 Z'
+        : mood === 'tip'
+        ? 'M92 109 Q100 115 108 109'
+        : 'M89 107 Q100 117 111 107';
+    const mouthFill = mood === 'celebrate' ? '#FB7185' : 'none';
+    const wandGroup =
+      mood === 'tip'
+        ? `<g transform="translate(148, 96) rotate(12)">
+             <line x1="0" y1="44" x2="0" y2="8" stroke="#92400E" stroke-width="4.5" stroke-linecap="round"/>
+             <path d="M0 -8 L5 2 L16 3 L7 10 L10 21 L0 15 L-10 21 L-7 10 L-16 3 L-5 2 Z" fill="url(#gold-grad)" stroke="#D97706" stroke-width="1.5"/>
+           </g>`
+        : `<g transform="translate(152, 84) rotate(18)">
+             <line x1="0" y1="56" x2="0" y2="8" stroke="#92400E" stroke-width="4.5" stroke-linecap="round"/>
+             <path d="M0 -9 L5 2 L17 4 L8 11 L11 22 L0 16 L-11 22 L-8 11 L-17 4 L-5 2 Z" fill="url(#gold-grad)" stroke="#D97706" stroke-width="1.5"/>
+             <circle cx="-18" cy="-8" r="3" fill="#FBBF24"/>
+             <circle cx="18" cy="-12" r="2.5" fill="#38BDF8"/>
+             <circle cx="12" cy="-24" r="3.5" fill="#FDE047"/>
+           </g>`;
+
+    return `
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="馮Sir輕西裝專業卡通插畫">
+        ${WC_DEFS}
+        <rect width="200" height="200" fill="#FFFFFF"/>
+        <circle cx="82" cy="86" r="72" fill="url(#wash-sky)"/>
+        <circle cx="132" cy="118" r="58" fill="url(#wash-sun)"/>
+
+        <!-- 輕西裝外套 + 俐落西裝翻領 + 白恤衫 -->
+        <path d="M44 190 C46 144 65 133 100 133 C135 133 154 144 156 190 Z" fill="#60A5FA" stroke="#1D4ED8" stroke-width="2.2"/>
+        <!-- 輕西裝左/右肩與袖線 -->
+        <path d="M62 152 L55 188 M138 152 L145 188" stroke="#2563EB" stroke-width="1.8" opacity="0.45"/>
+        <!-- 內搭白恤衫 V 領 -->
+        <path d="M84 134 L100 176 L116 134 Z" fill="#FFFFFF" stroke="#DBEAFE" stroke-width="1.5"/>
+        <path d="M84 134 L94 147 L100 139 L106 147 L116 134" fill="#F8FAFC" stroke="#3B82F6" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- 西裝翻領（Notched Lapels） -->
+        <path d="M84 134 L70 144 L76 156 L70 162 L97 176 Z" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M116 134 L130 144 L124 156 L130 162 L103 176 Z" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- 西裝口袋巾與小金星襟章 -->
+        <path d="M122 174 L137 174 L135 167 L125 167 Z" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.3"/>
+        <path d="M77 152 L79 156 L84 157 L80 160 L81 165 L77 162 L73 165 L74 160 L70 157 L75 156 Z" fill="#FBBF24" stroke="#D97706" stroke-width="0.9"/>
+        <circle cx="100" cy="182" r="2.8" fill="#1E40AF"/>
+
+        <!-- 頸與耳朵 -->
+        <rect x="91" y="121" width="18" height="17" rx="8" fill="#FDE1C6"/>
+        <circle cx="62" cy="92" r="9" fill="#FDE1C6" stroke="#D9A074" stroke-width="1.8"/>
+        <circle cx="138" cy="92" r="9" fill="#FDE1C6" stroke="#D9A074" stroke-width="1.8"/>
+
+        <!-- 臉型 -->
+        <ellipse cx="100" cy="88" rx="38" ry="40" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/>
+        <ellipse cx="76" cy="99" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.45"/>
+        <ellipse cx="124" cy="99" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.45"/>
+
+        <!-- 短髮（日系手繪清晰筆觸） -->
+        <path d="M61 84 C58 50 78 35 102 35 C126 35 143 51 139 84 C136 69 127 60 116 60 C106 60 100 54 92 60 C81 66 67 66 61 84 Z" fill="#4B3832" stroke="#3B2A25" stroke-width="2"/>
+        <path d="M74 47 Q95 39 116 48" fill="none" stroke="#6D534A" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+
+        <!-- 眉毛與明亮眼神 -->
+        <path d="M78 76 Q85 72 91 76 M109 76 Q115 72 122 76" fill="none" stroke="#4B3832" stroke-width="2.3" stroke-linecap="round"/>
+        ${
+          mood === 'celebrate'
+            ? `<path d="M79 88 Q85 82 91 88 M109 88 Q115 82 121 88" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>`
+            : `<circle cx="85" cy="88" r="4.3" fill="#1E293B"/><circle cx="86.6" cy="86.4" r="1.5" fill="#FFFFFF"/>
+               <circle cx="115" cy="88" r="4.3" fill="#1E293B"/><circle cx="116.6" cy="86.4" r="1.5" fill="#FFFFFF"/>`
+        }
+
+        <!-- 細框圓眼鏡 -->
+        <circle cx="85" cy="88" r="12" fill="rgba(255,255,255,0.22)" stroke="#334155" stroke-width="2.4"/>
+        <circle cx="115" cy="88" r="12" fill="rgba(255,255,255,0.22)" stroke="#334155" stroke-width="2.4"/>
+        <line x1="97" y1="88" x2="103" y2="88" stroke="#334155" stroke-width="2.4"/>
+        <line x1="63" y1="86" x2="73" y2="87" stroke="#334155" stroke-width="2"/>
+        <line x1="127" y1="87" x2="137" y2="86" stroke="#334155" stroke-width="2"/>
+
+        <path d="M99 95 Q101 99 98 100" fill="none" stroke="#D19A6E" stroke-width="2" stroke-linecap="round"/>
+        <path d="${mouthPath}" fill="${mouthFill}" stroke="#9A3412" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        ${wandGroup}
+        <circle cx="148" cy="142" r="10" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/>
+        <path d="M36 52 L39 58 L45 60 L39 62 L36 68 L33 62 L27 60 L33 58 Z" fill="#FBBF24"/>
+      </svg>
+    `;
+  }
+
+  /**
+   * 優先使用已生成之風格 2 Gemini AI 圖片；未生成表情自動使用輕西裝版日系手繪 SVG
+   */
+  function getFungSirMedia(mood = 'happy', className = 'art-img') {
+    const url = getAssetUrl(`fung_sir_${mood}`) || getAssetUrl('fung_sir');
+    if (url) {
+      return `<img src="${url}" alt="馮Sir日系療癒手繪插畫" class="${className}" style="width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${getFungSirSVG(mood)}</span>`;
+    }
+    return getFungSirSVG(mood);
+  }
+
+  /**
+   * 香港社區背景繪畫
+   */
+  function getLandmarkBackdropContent(landmarkId) {
+    switch (landmarkId) {
+      case 'cafe':
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="330" cy="56" r="32" fill="#FEF08A" opacity="0.85"/>
+          <rect x="30" y="95" width="340" height="165" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="3"/>
+          <path d="M24 108 L376 108 L364 140 L36 140 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/>
+          <path d="M74 108 L114 108 L110 140 L70 140 Z M154 108 L194 108 L194 140 L154 140 Z M234 108 L274 108 L278 140 L238 140 Z M314 108 L354 108 L360 140 L320 140 Z" fill="#FEF08A"/>
+          <rect x="64" y="160" width="130" height="72" rx="10" fill="#E0F2FE" stroke="#7DD3FC" stroke-width="2.5"/>
+          <ellipse cx="98" cy="216" rx="18" ry="10" fill="#D97706"/><ellipse cx="98" cy="212" rx="14" ry="7" fill="#FDE047"/>
+          <ellipse cx="144" cy="216" rx="18" ry="10" fill="#D97706"/><ellipse cx="144" cy="212" rx="14" ry="7" fill="#FDE047"/>
+          <rect x="0" y="255" width="400" height="45" fill="#BAE6FD"/>
+        `;
+      case 'tram':
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="72" cy="58" r="30" fill="#FEF08A" opacity="0.85"/>
+          <rect x="30" y="88" width="54" height="150" rx="8" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="2"/>
+          <rect x="96" y="64" width="62" height="174" rx="8" fill="#FEF9C3" stroke="#FDE68A" stroke-width="2"/>
+          <rect x="260" y="76" width="58" height="162" rx="8" fill="#E0F2FE" stroke="#BAE6FD" stroke-width="2"/>
+          <g transform="translate(112, 114)">
+            <rect x="0" y="0" width="176" height="118" rx="18" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>
+            <rect x="0" y="54" width="176" height="14" fill="#FDE047"/>
+            <rect x="16" y="14" width="38" height="32" rx="6" fill="#FFFFFF"/>
+            <rect x="68" y="14" width="40" height="32" rx="6" fill="#FFFFFF"/>
+            <rect x="122" y="14" width="38" height="32" rx="6" fill="#FFFFFF"/>
+            <rect x="16" y="76" width="38" height="30" rx="6" fill="#FFFFFF"/>
+            <rect x="68" y="76" width="40" height="30" rx="6" fill="#FFFFFF"/>
+            <rect x="122" y="76" width="38" height="30" rx="6" fill="#FFFFFF"/>
+            <circle cx="42" cy="120" r="11" fill="#334155"/><circle cx="134" cy="120" r="11" fill="#334155"/>
+          </g>
+          <rect x="0" y="236" width="400" height="64" fill="#CBD5E1"/>
+        `;
+      case 'ferry':
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="326" cy="58" r="28" fill="#FDE047"/>
+          <path d="M0 175 Q90 120 190 155 Q290 118 400 165 L400 200 L0 200 Z" fill="#BAE6FD" opacity="0.85"/>
+          <rect x="0" y="190" width="400" height="110" fill="#7DD3FC"/>
+          <g transform="translate(106, 152)">
+            <path d="M12 52 L176 52 L164 76 L24 76 Z" fill="#0284C7" stroke="#0369A1" stroke-width="2.5"/>
+            <rect x="24" y="24" width="140" height="28" rx="6" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/>
+            <rect x="36" y="31" width="22" height="14" rx="3" fill="#BAE6FD"/>
+            <rect x="68" y="31" width="22" height="14" rx="3" fill="#BAE6FD"/>
+            <rect x="100" y="31" width="22" height="14" rx="3" fill="#BAE6FD"/>
+            <rect x="132" y="31" width="22" height="14" rx="3" fill="#BAE6FD"/>
+            <rect x="84" y="6" width="20" height="18" rx="4" fill="#FBBF24"/>
+          </g>
+        `;
+      case 'peak':
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="88" cy="64" r="32" fill="#FEF08A"/>
+          <path d="M0 210 Q110 135 220 190 Q310 140 400 195 L400 300 L0 300 Z" fill="#86EFAC"/>
+          <path d="M134 152 L266 152 L248 186 L152 186 Z" fill="#FFFFFF" stroke="#38BDF8" stroke-width="3"/>
+          <rect x="166" y="186" width="68" height="24" fill="#BAE6FD"/>
+          <circle cx="68" cy="242" r="10" fill="#FDE047"/><circle cx="332" cy="248" r="11" fill="#FBBF24"/>
+        `;
+      case 'ferris':
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="68" cy="56" r="24" fill="#FEF08A"/>
+          <g transform="translate(200, 134)">
+            <circle cx="0" cy="0" r="78" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+            <circle cx="0" cy="0" r="64" fill="none" stroke="#BAE6FD" stroke-width="2.5"/>
+            <line x1="0" y1="-78" x2="0" y2="78" stroke="#FFFFFF" stroke-width="2"/>
+            <line x1="-78" y1="0" x2="78" y2="0" stroke="#FFFFFF" stroke-width="2"/>
+            <circle cx="0" cy="-78" r="10" fill="#FBBF24"/><circle cx="78" cy="0" r="10" fill="#38BDF8"/>
+            <circle cx="0" cy="78" r="10" fill="#FBBF24"/><circle cx="-78" cy="0" r="10" fill="#38BDF8"/>
+            <path d="M-38 112 L0 0 L38 112" fill="none" stroke="#0284C7" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="0" cy="0" r="10" fill="#F59E0B"/>
+          </g>
+          <rect x="0" y="242" width="400" height="58" fill="#7DD3FC"/>
+        `;
+      case 'school':
+      default:
+        return `
+          <rect width="400" height="300" fill="url(#sky-grad)"/>
+          <circle cx="332" cy="56" r="30" fill="#FEF08A" opacity="0.9"/>
+          <ellipse cx="90" cy="64" rx="34" ry="16" fill="#FFFFFF" opacity="0.9"/>
+          <rect x="76" y="112" width="248" height="132" rx="16" fill="#FFFBEB" stroke="#FBBF24" stroke-width="3"/>
+          <path d="M62 118 L200 58 L338 118 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="200" cy="96" r="14" fill="#FEF08A" stroke="#F59E0B" stroke-width="2"/>
+          <rect x="178" y="180" width="44" height="64" rx="10" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.5"/>
+          <rect x="104" y="144" width="44" height="38" rx="8" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+          <rect x="252" y="144" width="44" height="38" rx="8" fill="#E0F2FE" stroke="#38BDF8" stroke-width="2"/>
+          <rect x="0" y="242" width="400" height="58" fill="#BBF7D0"/>
+        `;
+    }
+  }
+
+  function getLandmarkThumbMedia(landmarkId) {
+    const url = getAssetUrl(`landmark_${landmarkId}`);
+    if (url) {
+      return `<img src="${url}" alt="香港魔法地標風景" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+    }
+    return `
+      <svg viewBox="0 0 400 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="香港魔法地標插畫">
+        ${WC_DEFS}
+        <g transform="translate(0, -24)">
+          ${getLandmarkBackdropContent(landmarkId)}
+        </g>
+        <path d="M356 26 L360 36 L370 38 L360 42 L356 52 L352 42 L342 38 L352 36 Z" fill="#FBBF24"/>
+      </svg>
+    `;
+  }
+
+  /**
+   * 10 種小學生最愛寵物畫作核心（置中於 x=200, y=195 左右，統一帶天藍小披風＋金星扣）
+   */
+  function getPetBodyGroup(petId, happyBoost = false) {
+    const eyes = (lx, rx, y, r = 5.2) =>
+      happyBoost
+        ? `<path d="M${lx - 6} ${y} Q${lx} ${y - 7} ${lx + 6} ${y} M${rx - 6} ${y} Q${rx} ${y - 7} ${rx + 6} ${y}" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round"/>`
+        : `<circle cx="${lx}" cy="${y}" r="${r}" fill="#1E293B"/><circle cx="${lx + 1.8}" cy="${y - 1.8}" r="${Math.max(1.5, r * 0.36)}" fill="#FFFFFF"/>
+           <circle cx="${rx}" cy="${y}" r="${r}" fill="#1E293B"/><circle cx="${rx + 1.8}" cy="${y - 1.8}" r="${Math.max(1.5, r * 0.36)}" fill="#FFFFFF"/>`;
+
+    const cape = `
+      <path d="M162 210 Q200 226 238 210 L246 234 Q200 248 154 234 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+      <path d="M200 218 L203 226 L211 227 L205 232 L207 240 L200 235 L193 240 L195 232 L189 227 L197 226 Z" fill="#FDE047"/>
+    `;
+
+    switch (petId) {
+      case 'dolphin': // 海豚
+        return `
+          <g>
+            <path d="M236 238 Q272 228 266 200 Q254 206 244 218" fill="#60A5FA" stroke="#0284C7" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M148 196 Q130 184 138 206" fill="#60A5FA" stroke="#0284C7" stroke-width="2.2"/>
+            <path d="M252 196 Q270 184 262 206" fill="#60A5FA" stroke="#0284C7" stroke-width="2.2"/>
+            <path d="M196 132 Q210 112 222 136" fill="#38BDF8" stroke="#0284C7" stroke-width="2.2"/>
+            <ellipse cx="200" cy="238" rx="40" ry="34" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.4"/>
+            <ellipse cx="200" cy="242" rx="25" ry="23" fill="#F0F9FF"/>
+            ${cape}
+            <ellipse cx="200" cy="176" rx="46" ry="42" fill="#7DD3FC" stroke="#0284C7" stroke-width="2.4"/>
+            <ellipse cx="200" cy="188" rx="34" ry="26" fill="#F0F9FF"/>
+            <ellipse cx="168" cy="186" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="232" cy="186" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            ${eyes(181, 219, 174)}
+            <path d="M189 190 Q200 201 211 190" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-linecap="round"/>
+          </g>`;
+      case 'cat': // 小貓
+        return `
+          <g>
+            <path d="M242 246 Q276 232 268 196" fill="none" stroke="#FB923C" stroke-width="11" stroke-linecap="round"/>
+            <ellipse cx="200" cy="238" rx="42" ry="34" fill="#FDBA74" stroke="#EA580C" stroke-width="2.4"/>
+            <ellipse cx="200" cy="244" rx="25" ry="22" fill="#FFF7ED"/>
+            ${cape}
+            <path d="M158 156 L146 114 L184 138 Z" fill="#FDBA74" stroke="#EA580C" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M161 149 L153 126 L174 139 Z" fill="#FECDD3"/>
+            <path d="M242 156 L254 114 L216 138 Z" fill="#FDBA74" stroke="#EA580C" stroke-width="2.4" stroke-linejoin="round"/>
+            <path d="M239 149 L247 126 L226 139 Z" fill="#FECDD3"/>
+            <ellipse cx="200" cy="174" rx="47" ry="41" fill="#FDBA74" stroke="#EA580C" stroke-width="2.4"/>
+            <ellipse cx="200" cy="187" rx="34" ry="24" fill="#FFF7ED"/>
+            <path d="M196 135 L200 146 L204 135 M184 138 L188 148 M216 138 L212 148" stroke="#EA580C" stroke-width="2.4" stroke-linecap="round"/>
+            <ellipse cx="168" cy="188" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="232" cy="188" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            ${eyes(181, 219, 174)}
+            <polygon points="196,184 204,184 200,189" fill="#FB7185"/>
+            <path d="M190 193 Q195 200 200 193 Q205 200 210 193" fill="none" stroke="#9A3412" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M158 182 L140 179 M158 189 L140 192 M242 182 L260 179 M242 189 L260 192" stroke="#9A3412" stroke-width="1.8" stroke-linecap="round"/>
+          </g>`;
+      case 'rabbit': // 白兔
+        return `
+          <g>
+            <circle cx="242" cy="248" r="13" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+            <ellipse cx="200" cy="238" rx="42" ry="34" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.3"/>
+            ${cape}
+            <ellipse cx="176" cy="110" rx="13" ry="38" transform="rotate(-10 176 110)" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.3"/>
+            <ellipse cx="176" cy="112" rx="7" ry="26" transform="rotate(-10 176 112)" fill="#FECDD3"/>
+            <ellipse cx="224" cy="110" rx="13" ry="38" transform="rotate(10 224 110)" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.3"/>
+            <ellipse cx="224" cy="112" rx="7" ry="26" transform="rotate(10 224 112)" fill="#FECDD3"/>
+            <ellipse cx="200" cy="176" rx="46" ry="40" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2.3"/>
+            <ellipse cx="170" cy="188" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.65"/>
+            <ellipse cx="230" cy="188" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.65"/>
+            ${eyes(181, 219, 174)}
+            <ellipse cx="200" cy="184" rx="4.5" ry="3.2" fill="#FB7185"/>
+            <path d="M191 192 Q196 198 200 192 Q204 198 209 192" fill="none" stroke="#64748B" stroke-width="2.2" stroke-linecap="round"/>
+          </g>`;
+      case 'hamster': // 倉鼠
+        return `
+          <g>
+            <ellipse cx="200" cy="236" rx="46" ry="35" fill="#FDE68A" stroke="#D97706" stroke-width="2.3"/>
+            <ellipse cx="200" cy="242" rx="29" ry="23" fill="#FFFBEB"/>
+            ${cape}
+            <circle cx="162" cy="142" r="14" fill="#FBBF24" stroke="#D97706" stroke-width="2.3"/>
+            <circle cx="162" cy="142" r="7" fill="#FECDD3"/>
+            <circle cx="238" cy="142" r="14" fill="#FBBF24" stroke="#D97706" stroke-width="2.3"/>
+            <circle cx="238" cy="142" r="7" fill="#FECDD3"/>
+            <ellipse cx="200" cy="176" rx="50" ry="42" fill="#FDE68A" stroke="#D97706" stroke-width="2.3"/>
+            <ellipse cx="168" cy="190" rx="13" ry="10" fill="#FECDD3" opacity="0.8"/>
+            <ellipse cx="232" cy="190" rx="13" ry="10" fill="#FECDD3" opacity="0.8"/>
+            <ellipse cx="200" cy="189" rx="22" ry="16" fill="#FFFBEB"/>
+            ${eyes(182, 218, 173)}
+            <ellipse cx="200" cy="183" rx="4" ry="3" fill="#FB7185"/>
+            <path d="M192 190 Q196 196 200 190 Q204 196 208 190" fill="none" stroke="#92400E" stroke-width="2.2" stroke-linecap="round"/>
+          </g>`;
+      case 'panda': // 熊貓
+        return `
+          <g>
+            <ellipse cx="200" cy="238" rx="44" ry="34" fill="#FFFFFF" stroke="#334155" stroke-width="2.5"/>
+            <ellipse cx="166" cy="264" rx="14" ry="10" fill="#334155"/>
+            <ellipse cx="234" cy="264" rx="14" ry="10" fill="#334155"/>
+            ${cape}
+            <circle cx="160" cy="140" r="16" fill="#334155"/>
+            <circle cx="240" cy="140" r="16" fill="#334155"/>
+            <ellipse cx="200" cy="176" rx="48" ry="42" fill="#FFFFFF" stroke="#334155" stroke-width="2.5"/>
+            <ellipse cx="179" cy="176" rx="13" ry="11" transform="rotate(-18 179 176)" fill="#334155"/>
+            <ellipse cx="221" cy="176" rx="13" ry="11" transform="rotate(18 221 176)" fill="#334155"/>
+            ${
+              happyBoost
+                ? `<path d="M173 176 Q179 169 185 176 M215 176 Q221 169 227 176" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>`
+                : `<circle cx="179" cy="176" r="4" fill="#FFFFFF"/><circle cx="180" cy="175" r="1.6" fill="#1E293B"/>
+                   <circle cx="221" cy="176" r="4" fill="#FFFFFF"/><circle cx="222" cy="175" r="1.6" fill="#1E293B"/>`
+            }
+            <ellipse cx="167" cy="192" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="233" cy="192" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="200" cy="187" rx="6" ry="4" fill="#334155"/>
+            <path d="M190 195 Q195 201 200 195 Q205 201 210 195" fill="none" stroke="#334155" stroke-width="2.3" stroke-linecap="round"/>
+          </g>`;
+      case 'penguin': // 企鵝
+        return `
+          <g>
+            <ellipse cx="174" cy="268" rx="14" ry="8" fill="#F59E0B" stroke="#D97706" stroke-width="2"/>
+            <ellipse cx="226" cy="268" rx="14" ry="8" fill="#F59E0B" stroke="#D97706" stroke-width="2"/>
+            <ellipse cx="152" cy="222" rx="12" ry="26" transform="rotate(18 152 222)" fill="#475569" stroke="#334155" stroke-width="2"/>
+            <ellipse cx="248" cy="222" rx="12" ry="26" transform="rotate(-18 248 222)" fill="#475569" stroke="#334155" stroke-width="2"/>
+            <ellipse cx="200" cy="234" rx="44" ry="38" fill="#475569" stroke="#334155" stroke-width="2.4"/>
+            <ellipse cx="200" cy="238" rx="30" ry="30" fill="#FFFFFF"/>
+            ${cape}
+            <ellipse cx="200" cy="174" rx="45" ry="41" fill="#475569" stroke="#334155" stroke-width="2.4"/>
+            <path d="M166 176 Q184 152 200 166 Q216 152 234 176 Q234 210 200 210 Q166 210 166 176 Z" fill="#FFFFFF"/>
+            <ellipse cx="172" cy="188" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.65"/>
+            <ellipse cx="228" cy="188" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.65"/>
+            ${eyes(182, 218, 174)}
+            <polygon points="192,184 208,184 200,195" fill="#FBBF24" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+          </g>`;
+      case 'corgi': // 哥基
+        return `
+          <g>
+            <ellipse cx="200" cy="240" rx="45" ry="32" fill="#F59E0B" stroke="#B45309" stroke-width="2.4"/>
+            <ellipse cx="200" cy="245" rx="28" ry="21" fill="#FFFFFF"/>
+            <ellipse cx="172" cy="267" rx="13" ry="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+            <ellipse cx="228" cy="267" rx="13" ry="8" fill="#FFFFFF" stroke="#B45309" stroke-width="2"/>
+            ${cape}
+            <ellipse cx="164" cy="134" rx="15" ry="26" transform="rotate(-18 164 134)" fill="#F59E0B" stroke="#B45309" stroke-width="2.4"/>
+            <ellipse cx="164" cy="136" rx="8" ry="17" transform="rotate(-18 164 136)" fill="#FECDD3"/>
+            <ellipse cx="236" cy="134" rx="15" ry="26" transform="rotate(18 236 134)" fill="#F59E0B" stroke="#B45309" stroke-width="2.4"/>
+            <ellipse cx="236" cy="136" rx="8" ry="17" transform="rotate(18 236 136)" fill="#FECDD3"/>
+            <ellipse cx="200" cy="176" rx="48" ry="41" fill="#F59E0B" stroke="#B45309" stroke-width="2.4"/>
+            <path d="M192 142 L208 142 L212 178 Q232 176 242 192 Q232 214 200 214 Q168 214 158 192 Q168 176 188 178 Z" fill="#FFFFFF"/>
+            <ellipse cx="169" cy="190" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="231" cy="190" rx="6.5" ry="4" fill="#FDA4AF" opacity="0.6"/>
+            ${eyes(181, 219, 175)}
+            <ellipse cx="200" cy="186" rx="5.5" ry="4" fill="#334155"/>
+            <path d="M190 194 Q200 205 210 194" fill="#FB7185" stroke="#9A3412" stroke-width="2"/>
+          </g>`;
+      case 'owl': // 貓頭鷹
+        return `
+          <g>
+            <ellipse cx="152" cy="226" rx="14" ry="26" transform="rotate(14 152 226)" fill="#B45309" stroke="#78350F" stroke-width="2.2"/>
+            <ellipse cx="248" cy="226" rx="14" ry="26" transform="rotate(-14 248 226)" fill="#B45309" stroke="#78350F" stroke-width="2.2"/>
+            <ellipse cx="200" cy="232" rx="44" ry="38" fill="#D97706" stroke="#78350F" stroke-width="2.4"/>
+            <ellipse cx="200" cy="238" rx="30" ry="26" fill="#FEF3C7"/>
+            ${cape}
+            <path d="M162 142 L152 122 L176 134 Z M238 142 L248 122 L224 134 Z" fill="#B45309" stroke="#78350F" stroke-width="2"/>
+            <ellipse cx="200" cy="174" rx="47" ry="41" fill="#D97706" stroke="#78350F" stroke-width="2.4"/>
+            <circle cx="180" cy="174" r="18" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+            <circle cx="220" cy="174" r="18" fill="#FFFBEB" stroke="#B45309" stroke-width="2"/>
+            ${eyes(180, 220, 174, 5.5)}
+            <polygon points="193,182 207,182 200,193" fill="#FBBF24" stroke="#92400E" stroke-width="1.8" stroke-linejoin="round"/>
+          </g>`;
+      case 'turtle': // 小海龜
+        return `
+          <g>
+            <ellipse cx="152" cy="224" rx="16" ry="11" transform="rotate(-24 152 224)" fill="#4ADE80" stroke="#15803D" stroke-width="2.2"/>
+            <ellipse cx="248" cy="224" rx="16" ry="11" transform="rotate(24 248 224)" fill="#4ADE80" stroke="#15803D" stroke-width="2.2"/>
+            <ellipse cx="200" cy="238" rx="44" ry="34" fill="#FDE047" stroke="#15803D" stroke-width="2.4"/>
+            <path d="M164 236 Q200 206 236 236" fill="#22C55E" opacity="0.25"/>
+            ${cape}
+            <ellipse cx="200" cy="176" rx="46" ry="40" fill="#86EFAC" stroke="#15803D" stroke-width="2.4"/>
+            <ellipse cx="169" cy="188" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.6"/>
+            <ellipse cx="231" cy="188" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.6"/>
+            ${eyes(181, 219, 174)}
+            <path d="M189 190 Q200 200 211 190" fill="none" stroke="#166534" stroke-width="2.5" stroke-linecap="round"/>
+          </g>`;
+      case 'shiba': // 柴犬（預設經典）
+      default:
+        return `
+          <g>
+            <path d="M244 236 Q274 224 268 196 Q256 188 246 206" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="200" cy="238" rx="44" ry="34" fill="#FCD34D" stroke="#D97706" stroke-width="2.5"/>
+            <ellipse cx="200" cy="244" rx="28" ry="22" fill="#FFFBEB"/>
+            <ellipse cx="174" cy="266" rx="13" ry="9" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+            <ellipse cx="226" cy="266" rx="13" ry="9" fill="#FFFBEB" stroke="#D97706" stroke-width="2"/>
+            ${cape}
+            <path d="M158 156 L146 116 L182 138 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M161 150 L153 126 L174 140 Z" fill="#FEF3C7"/>
+            <path d="M242 156 L254 116 L218 138 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M239 150 L247 126 L226 140 Z" fill="#FEF3C7"/>
+            <ellipse cx="200" cy="174" rx="48" ry="42" fill="#FCD34D" stroke="#D97706" stroke-width="2.5"/>
+            <path d="M156 184 Q176 168 200 184 Q224 168 244 184 Q238 214 200 214 Q162 214 156 184 Z" fill="#FFFBEB"/>
+            <ellipse cx="182" cy="160" rx="5" ry="3.5" fill="#FFFBEB"/><ellipse cx="218" cy="160" rx="5" ry="3.5" fill="#FFFBEB"/>
+            <ellipse cx="168" cy="190" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.55"/><ellipse cx="232" cy="190" rx="7" ry="4.5" fill="#FDA4AF" opacity="0.55"/>
+            ${eyes(181, 219, 176)}
+            <ellipse cx="200" cy="186" rx="5.5" ry="4" fill="#334155"/>
+            <path d="M190 194 Q195 201 200 194 Q205 201 210 194" fill="none" stroke="#78350F" stroke-width="2.5" stroke-linecap="round"/>
+          </g>`;
+    }
+  }
+
+  function getHatGroup(hatId) {
+    if (hatId === 'wizard') {
+      return `<g transform="translate(200, 128)"><ellipse cx="0" cy="2" rx="44" ry="11" fill="#0284C7"/><path d="M-28 2 L2 -54 L30 2 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5" stroke-linejoin="round"/><path d="M0 -34 L4 -25 L13 -24 L6 -18 L8 -9 L0 -14 L-8 -9 L-6 -18 L-13 -24 L-4 -25 Z" fill="#FDE047"/></g>`;
+    }
+    if (hatId === 'crown') {
+      return `<g transform="translate(200, 122)"><path d="M-26 6 L-30 -24 L-10 -8 L0 -30 L10 -8 L30 -24 L26 6 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2.5" stroke-linejoin="round"/><circle cx="0" cy="-10" r="4.5" fill="#38BDF8"/></g>`;
+    }
+    if (hatId === 'tram') {
+      return `<g transform="translate(200, 126)"><ellipse cx="0" cy="4" rx="38" ry="8" fill="#0369A1"/><rect x="-26" y="-22" width="52" height="24" rx="10" fill="#0284C7" stroke="#0369A1" stroke-width="2"/><rect x="-26" y="-5" width="52" height="6" fill="#FDE047"/><circle cx="0" cy="-12" r="5" fill="#FBBF24"/></g>`;
+    }
+    if (hatId === 'eggtart') {
+      return `<g transform="translate(200, 124)"><path d="M-28 4 L-20 -18 L20 -18 L28 4 Z" fill="#D97706" stroke="#B45309" stroke-width="2"/><ellipse cx="0" cy="-16" rx="22" ry="9" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/></g>`;
+    }
+    if (hatId === 'bow') {
+      return `<g transform="translate(226, 130) rotate(18)"><path d="M0 0 L-22 -14 L-22 14 Z M0 0 L22 -14 L22 14 Z" fill="#FB7185" stroke="#E11D48" stroke-width="2"/><circle cx="0" cy="0" r="6" fill="#FDE047" stroke="#E11D48" stroke-width="2"/></g>`;
+    }
+    return '';
+  }
+
+  /**
+   * 獨立寵物大頭像（用於登入彈出卡片與 10 寵物選擇格）
+   */
+  function getPetAvatarSVG(petId = 'shiba') {
+    const url = getAssetUrl(`pet_${petId}`);
+    const fallbackSvg = `
+      <svg viewBox="118 76 164 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="魔法寵物頭像">
+        ${WC_DEFS}
+        <rect x="118" y="76" width="164" height="198" fill="#FFFFFF"/>
+        <circle cx="200" cy="186" r="76" fill="url(#wash-sky)"/>
+        <circle cx="200" cy="196" r="60" fill="url(#wash-sun)"/>
+        ${getPetBodyGroup(petId, false)}
+      </svg>
+    `;
+    if (url) {
+      return `<img src="${url}" alt="寵物頭像" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
+    }
+    return fallbackSvg;
+  }
+
+  /**
+   * 完整寵物舞台：已選 10 寵物之一 ＋ 6 款帽 ＋ 6 個香港社區背景
+   */
+  function getMagicPetSVG({ petId = 'shiba', hatId = 'none', bgId = 'school', happyBoost = false } = {}) {
+    return `
+      <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="我的魔法寵物在香港社區">
+        ${WC_DEFS}
+        ${getLandmarkBackdropContent(bgId)}
+        <ellipse cx="200" cy="272" rx="68" ry="15" fill="rgba(15,23,42,0.12)"/>
+        ${getPetBodyGroup(petId, happyBoost)}
+        ${getHatGroup(hatId)}
+      </svg>
+    `;
+  }
+
+  const HAT_ICONS = { wizard: '🧙', eggtart: '🥧', tram: '🚋', bow: '🎀', crown: '👑' };
+
+  function getPetStageMedia({ petId = 'shiba', hatId = 'none', bgId = 'school', happyBoost = false } = {}) {
+    const petUrl = getAssetUrl(`pet_${petId}`);
+    if (petUrl) {
+      const hatBadge =
+        hatId && hatId !== 'none' && HAT_ICONS[hatId]
+          ? `<span class="pet-stage-hat-badge" aria-label="配戴帽飾">${HAT_ICONS[hatId]}</span>`
+          : '';
+      return `
+        <div class="pet-stage-layered">
+          <div class="pet-stage-bg">${getLandmarkThumbMedia(bgId)}</div>
+          <div class="pet-stage-medallion ${happyBoost ? 'is-happy' : ''}">
+            <img src="${petUrl}" alt="我的日系魔法寵物" onerror="this.style.display='none';" />
+            ${hatBadge}
+          </div>
+        </div>
+      `;
+    }
+    return getMagicPetSVG({ petId, hatId, bgId, happyBoost });
+  }
+
+  /**
+   * 故事敍事水彩圖卡（純白紙邊 + 暖黃天藍日系水粉風，無文字！）
+   */
+  function getStoryPanelSVG(panelKey) {
+    const url = getAssetUrl(`story_${panelKey}`);
+    if (url) {
+      return `<img src="${url}" alt="故事繪本圖卡" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+    }
+    const scenes = {
+      'tart-1': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="70" cy="60" r="56" fill="url(#wash-sky)"/><circle cx="255" cy="70" r="60" fill="url(#wash-sun)"/><rect x="160" y="54" width="136" height="128" rx="14" fill="#E0F2FE" stroke="#38BDF8" stroke-width="3"/><path d="M152 60 L304 60 L294 86 L162 86 Z" fill="#FBBF24" stroke="#D97706" stroke-width="2"/><rect x="176" y="138" width="104" height="10" rx="4" fill="#94A3B8"/><ellipse cx="198" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="198" cy="130" rx="10" ry="5" fill="#FDE047"/><ellipse cx="228" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="228" cy="130" rx="10" ry="5" fill="#FDE047"/><ellipse cx="258" cy="133" rx="14" ry="8" fill="#D97706"/><ellipse cx="258" cy="130" rx="10" ry="5" fill="#FDE047"/><rect x="54" y="132" width="24" height="36" rx="8" fill="#F59E0B"/><rect x="70" y="128" width="38" height="52" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="90" cy="100" r="24" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M66 96 C66 72 114 72 114 96 C106 84 74 84 66 96 Z" fill="#4B3832"/><circle cx="84" cy="100" r="3" fill="#1E293B"/><circle cx="98" cy="100" r="3" fill="#1E293B"/><path d="M85 110 Q91 116 97 110" fill="none" stroke="#9A3412" stroke-width="2.2" stroke-linecap="round"/><rect x="0" y="196" width="320" height="44" fill="#E0F2FE"/>`,
+      'tart-2': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="165" cy="95" r="85" fill="url(#wash-sun)"/><path d="M36 114 Q110 74 176 92 T284 56" fill="none" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 8"/><g transform="translate(216, 66) rotate(-14)"><circle cx="0" cy="0" r="32" fill="#FEF08A" opacity="0.7"/><ellipse cx="0" cy="6" rx="22" ry="12" fill="#D97706"/><ellipse cx="0" cy="2" rx="17" ry="8" fill="#FDE047"/></g><rect x="74" y="138" width="42" height="54" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="96" cy="108" r="24" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M72 104 C72 80 120 80 120 104 Z" fill="#4B3832"/><circle cx="90" cy="106" r="3.5" fill="#1E293B"/><circle cx="104" cy="106" r="3.5" fill="#1E293B"/><ellipse cx="97" cy="119" rx="5.5" ry="6.5" fill="#FB7185"/><rect x="0" y="198" width="320" height="42" fill="#FEF3C7"/>`,
+      'tart-3': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="160" cy="110" r="88" fill="url(#wash-sky)"/><g transform="translate(88, 108)"><rect x="0" y="24" width="38" height="48" rx="14" fill="#38BDF8" stroke="#0284C7" stroke-width="2.5"/><circle cx="20" cy="-2" r="22" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M-2 -6 C-2 -28 42 -28 42 -6 Z" fill="#4B3832"/><circle cx="15" cy="-2" r="3" fill="#1E293B"/><circle cx="27" cy="-2" r="3" fill="#1E293B"/><circle cx="-18" cy="-26" r="11" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><line x1="36" y1="30" x2="108" y2="-18" stroke="#92400E" stroke-width="5" stroke-linecap="round"/><ellipse cx="122" cy="-28" rx="24" ry="18" fill="#BAE6FD" stroke="#0284C7" stroke-width="3"/><ellipse cx="122" cy="-26" rx="14" ry="8" fill="#D97706"/><ellipse cx="122" cy="-29" rx="10" ry="5" fill="#FDE047"/></g><rect x="0" y="200" width="320" height="40" fill="#E0F2FE"/>`,
+      'tart-4': `<rect width="320" height="240" fill="#FFFDF7"/><circle cx="160" cy="104" r="92" fill="url(#wash-sun)"/><ellipse cx="160" cy="176" rx="74" ry="22" fill="#BAE6FD" stroke="#0284C7" stroke-width="2.5"/><ellipse cx="160" cy="170" rx="18" ry="10" fill="#D97706"/><ellipse cx="160" cy="167" rx="13" ry="6" fill="#FDE047"/><rect x="64" y="132" width="38" height="48" rx="12" fill="#38BDF8"/><circle cx="84" cy="106" r="22" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M62 102 C62 80 106 80 106 102 Z" fill="#4B3832"/><rect x="216" y="126" width="42" height="54" rx="12" fill="#FFFFFF" stroke="#0284C7" stroke-width="2.5"/><circle cx="236" cy="98" r="23" fill="#FFE6CE" stroke="#D9A074" stroke-width="2"/><path d="M214 94 C214 74 258 74 258 94 Z" fill="#64748B"/><path d="M160 44 L164 54 L175 56 L166 62 L169 72 L160 66 L151 72 L154 62 L145 56 L156 54 Z" fill="#FBBF24"/>`,
+      'ferry-1': `<rect width="320" height="240" fill="url(#sky-grad)"/><circle cx="268" cy="48" r="24" fill="#FEF08A"/><rect x="0" y="168" width="320" height="72" fill="#7DD3FC"/><path d="M180 162 L302 162 L292 184 L190 184 Z" fill="#0284C7"/><rect x="192" y="138" width="98" height="24" rx="5" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/><rect x="44" y="114" width="38" height="62" rx="14" fill="#38BDF8"/><circle cx="63" cy="90" r="20" fill="#FFE6CE"/><path d="M43 88 C43 66 83 66 83 88 Z" fill="#4B3832"/><rect x="96" y="132" width="30" height="44" rx="12" fill="#FBBF24"/><circle cx="111" cy="112" r="17" fill="#FFE6CE"/><circle cx="92" cy="108" r="8" fill="#4B3832"/><circle cx="130" cy="108" r="8" fill="#4B3832"/><path d="M94 110 C94 90 128 90 128 110 Z" fill="#4B3832"/>`,
+      'ferry-2': `<rect width="320" height="240" fill="#E0F2FE"/><ellipse cx="160" cy="48" rx="76" ry="26" fill="#94A3B8"/><path d="M92 88 L86 106 M132 88 L126 106 M172 88 L166 106 M212 88 L206 106" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/><rect x="136" y="148" width="44" height="54" rx="14" fill="#FBBF24"/><circle cx="158" cy="120" r="24" fill="#FFE6CE"/><circle cx="132" cy="116" r="10" fill="#4B3832"/><circle cx="184" cy="116" r="10" fill="#4B3832"/><path d="M134 118 C134 94 182 94 182 118 Z" fill="#4B3832"/><circle cx="242" cy="118" r="30" fill="#FFFFFF" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 4"/><path d="M222 118 Q242 96 262 118 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/>`,
+      'ferry-3': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="180" y="64" width="110" height="130" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/><rect x="196" y="88" width="78" height="58" rx="8" fill="#FFFFFF"/><circle cx="235" cy="118" r="18" fill="#FFE6CE"/><rect x="218" y="94" width="34" height="12" rx="4" fill="#0284C7"/><rect x="68" y="136" width="38" height="54" rx="12" fill="#FBBF24"/><circle cx="88" cy="110" r="22" fill="#FFE6CE"/><path d="M66 108 C66 86 110 86 110 108 Z" fill="#4B3832"/><circle cx="136" cy="80" r="14" fill="#FDE047" stroke="#F59E0B" stroke-width="2"/><rect x="0" y="194" width="320" height="46" fill="#BAE6FD"/>`,
+      'ferry-4': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="30" y="150" width="96" height="14" rx="4" fill="#D97706"/><line x1="210" y1="126" x2="310" y2="126" stroke="#0284C7" stroke-width="5"/><path d="M90 132 Q160 102 232 114" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="8 6"/><g transform="translate(248, 108) rotate(28)"><path d="M-28 0 Q0 -26 28 0 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/><path d="M0 0 L0 26" stroke="#0284C7" stroke-width="3"/></g><rect x="128" y="138" width="34" height="48" rx="12" fill="#FBBF24"/><circle cx="148" cy="116" r="19" fill="#FFE6CE"/><path d="M129 114 C129 94 167 94 167 114 Z" fill="#4B3832"/><rect x="0" y="196" width="320" height="44" fill="#7DD3FC"/>`,
+      'ferry-5': `<rect width="320" height="240" fill="#FFFDF7"/><rect x="54" y="122" width="44" height="66" rx="14" fill="#0284C7"/><circle cx="76" cy="96" r="22" fill="#FFE6CE"/><rect x="54" y="68" width="44" height="14" rx="5" fill="#0369A1"/><line x1="94" y1="142" x2="224" y2="106" stroke="#B45309" stroke-width="5" stroke-linecap="round"/><g transform="translate(242, 92) rotate(12)"><path d="M-28 0 Q0 -26 28 0 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/><path d="M0 0 L0 26" stroke="#0284C7" stroke-width="3"/></g><rect x="0" y="192" width="320" height="48" fill="#BAE6FD"/>`,
+      'ferry-6': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M36 168 A124 124 0 0 1 284 168" fill="none" stroke="#FDE047" stroke-width="8" opacity="0.7"/><path d="M48 168 A112 112 0 0 1 272 168" fill="none" stroke="#38BDF8" stroke-width="8" opacity="0.6"/><path d="M108 118 Q160 72 212 118 Z" fill="#FDE047" stroke="#F59E0B" stroke-width="3"/><line x1="160" y1="118" x2="160" y2="176" stroke="#0284C7" stroke-width="3.5"/><rect x="140" y="156" width="40" height="50" rx="14" fill="#FBBF24"/><circle cx="160" cy="136" r="20" fill="#FFE6CE"/><path d="M140 134 C140 114 180 114 180 134 Z" fill="#4B3832"/><rect x="0" y="202" width="320" height="38" fill="#7DD3FC"/>`
+    };
+    return `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="故事繪本插畫">${WC_DEFS}${scenes[panelKey] || ''}</svg>`;
+  }
+
+  function getWordArtSVG(emoji = '✨', accent = 'sky') {
+    const wash = accent === 'sun' ? 'url(#wash-sun)' : 'url(#wash-sky)';
+    const ring = accent === 'sun' ? '#FDE68A' : '#BAE6FD';
+    return `
+      <svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="詞彙魔法圖卡">
+        ${WC_DEFS}
+        <rect width="180" height="180" rx="20" fill="#FFFFFF"/>
+        <circle cx="90" cy="92" r="74" fill="${wash}"/>
+        <circle cx="90" cy="92" r="56" fill="#FFFFFF" stroke="${ring}" stroke-width="3" stroke-dasharray="7 5"/>
+        <text x="90" y="114" text-anchor="middle" font-size="68">${emoji}</text>
+        <path d="M36 36 L39 43 L46 45 L39 47 L36 54 L33 47 L26 45 L33 43 Z" fill="#FBBF24"/>
+      </svg>
+    `;
+  }
+
+  return {
+    getFungSirSVG,
+    getFungSirMedia,
+    getLandmarkThumbMedia,
+    getPetAvatarSVG,
+    getMagicPetSVG,
+    getPetStageMedia,
+    getStoryPanelSVG,
+    getWordArtSVG
+  };
+})();

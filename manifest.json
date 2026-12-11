@@ -1,0 +1,23 @@
+{
+  "name": "馮Sir魔法言語小天地",
+  "short_name": "馮Sir言語屋",
+  "description": "香港校本小學言語治療家居訓練與家長一站式平台（發音魔法屋、故事小導演、香港魔法社區養成）",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#38BDF8",
+  "orientation": "any",
+  "lang": "zh-Hant-HK",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%23E0F2FE'/%3E%3Ccircle cx='96' cy='96' r='74' fill='%23FEF3C7'/%3E%3Cpath d='M96 36l14 34 36 4-28 24 8 36-30-18-30 18 8-36-28-24 36-4z' fill='%23F59E0B' stroke='%23D97706' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23E0F2FE'/%3E%3Ccircle cx='256' cy='256' r='198' fill='%23FEF3C7'/%3E%3Cpath d='M256 96l38 92 98 10-74 64 22 96-84-50-84 50 22-96-74-64 98-10z' fill='%23F59E0B' stroke='%23D97706' stroke-width='10' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

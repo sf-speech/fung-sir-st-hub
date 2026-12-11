@@ -1,0 +1,83 @@
+# 馮Sir魔法言語小天地 — 風格 2（日系療癒手繪動畫風）分批生圖指南
+
+本專案已鎖定 **風格 2：日系療癒手繪動畫風（Warm Japanese Studio Ghibli inspired children's picture book gouache illustration style）**，並將馮Sir造型升級為**輕西裝外套（Smart-Casual Blazer）**以增加香港駐校專業言語治療師形象。
+
+由於內建 Gemini AI 生圖模型每時段有配額限制（約每 4.5 小時重置一次，每輪可生成約 8 張圖片），以下為你預先編排好 **4 個批次** 的標準化生圖指令與對應檔案路徑。每次配額重置後，只需貼上該批指令生成並放入 `assets/images/`，網站就會自動優先顯示真實 Gemini AI 插畫！
+
+---
+
+## 一、鎖定畫風聖經（Style 2 Master Directive）
+
+每次生成任何圖片時，**必須於提示詞結尾加上完全一致嘅風格咒語與無文字限制**：
+
+```text
+Warm Japanese Studio Ghibli inspired children's picture book gouache illustration style, soft hand-painted matte gouache brushwork, expressive bright warm eyes, luminous sunlit sky blue and warm golden yellow palette, whimsical magical charm for primary school children aged 6 to 12. Strictly no text, no letters, no Chinese characters, no numbers, no shop signboards, no speech bubbles, no watermark.
+```
+
+### 專業版「馮Sir」固定角色外觀（輕西裝外套升級版）
+```text
+Friendly young Hong Kong male primary school speech therapist cartoon character, neat short dark brown hair, thin round dark-rimmed glasses, warm encouraging gentle smile, wearing a tailored light sky-blue / soft slate-blue smart-casual blazer jacket over a crisp white collared shirt with a tiny golden star lapel pin, holding a small delicate wooden magic wand with a glowing warm golden yellow star tip, pure clean solid white background, centered composition.
+```
+
+---
+
+## 二、目前已完成安裝之實圖（已自動接入網站）
+
+| 檔案路徑 | 內容 | 用途 |
+| :--- | :--- | :--- |
+| `assets/images/fung_sir.jpg` | 風格 2 馮Sir（初版開襟衫） | 登入頁、首頁「馮Sir的話」、口肌提示（Batch 1 將以輕西裝版直接覆蓋升級） |
+| `assets/images/hk_scene_cafe.jpg` | 風格 2 小柴犬星仔 × 香港茶餐廳與叮叮車 | 香港魔法社區地圖「旺角魔法茶餐廳」實景圖 |
+
+---
+
+## 三、分批跨時段生成排程（每批 8 張，對齊配額上限）
+
+### 📦 Batch 1（✅ 已完成並套用至網站：馮Sir輕西裝 3 款表情 ＋ 頭 5 隻小學生寵物）
+1. `assets/images/fung_sir.jpg` (`1:1`) — 馮Sir 輕西裝微笑標準頭像（覆蓋升級）
+   > Friendly young Hong Kong male primary school speech therapist cartoon character portrait, neat short dark brown hair, thin round dark-rimmed glasses, warm encouraging gentle smile, wearing a tailored light sky-blue smart-casual blazer jacket over a crisp white collared shirt with a tiny golden star lapel pin, holding a small delicate wooden magic wand with a glowing warm golden yellow star tip, pure clean solid white background, centered composition. + [Style 2 Directive]
+2. `assets/images/fung_sir_tip.jpg` (`1:1`) — 馮Sir 輕西裝「口肌指導／舉手指點」表情
+   > Same friendly young Hong Kong male speech therapist in tailored light sky-blue smart-casual blazer over crisp white shirt, round glasses, gesturing gently near his smiling mouth as if demonstrating clear pronunciation with a warm encouraging expression, pure solid white background. + [Style 2 Directive]
+3. `assets/images/fung_sir_celebrate.jpg` (`1:1`) — 馮Sir 輕西裝「揮動魔法棒慶祝」表情
+   > Same friendly young Hong Kong male speech therapist in tailored light sky-blue smart-casual blazer over crisp white shirt, round glasses, beaming joyful laugh, raising his glowing golden star wooden wand with festive golden sparkles, pure solid white background. + [Style 2 Directive]
+4. `assets/images/pet_shiba.jpg` (`1:1`) — 柴犬（純白底、天藍小披風＋金星扣）
+5. `assets/images/pet_cat.jpg` (`1:1`) — 軟萌橘白小貓（純白底、天藍小披風＋金星扣）
+6. `assets/images/pet_rabbit.jpg` (`1:1`) — 雪白兔仔（純白底、天藍小披風＋金星扣）
+7. `assets/images/pet_hamster.jpg` (`1:1`) — 圓滾金黃小倉鼠（純白底、天藍小披風＋金星扣）
+8. `assets/images/pet_panda.jpg` (`1:1`) — 港產可愛大熊貓（純白底、天藍小披風＋金星扣）
+
+---
+
+### 📦 Batch 2（其餘 5 隻寵物 ＋ 3 個香港魔法地標）
+1. `assets/images/pet_dolphin.jpg` (`1:1`) — 微笑粉藍小海豚（純白底、戴天藍小披風＋金星領結）
+2. `assets/images/pet_penguin.jpg` (`1:1`) — 可愛小企鵝（純白底、天藍小披風＋金星扣）
+3. `assets/images/pet_corgi.jpg` (`1:1`) — 短腿微笑哥基犬（純白底、天藍小披風＋金星扣）
+4. `assets/images/pet_owl.jpg` (`1:1`) — 戴小圓鏡嘅暖黃魔法貓頭鷹（純白底、天藍小披風）
+5. `assets/images/pet_turtle.jpg` (`1:1`) — 微笑探險小海龜（純白底、天藍小披風）
+6. `assets/images/hk_scene_school.jpg` (`4:3`) — 陽光灑落嘅香港魔法小學課室與校舍花園（無任何招牌字）
+7. `assets/images/hk_scene_tram.jpg` (`4:3`) — 灣仔陽光街景、可愛天藍雙層叮叮車與暖黃小燈籠（無文字）
+8. `assets/images/hk_scene_ferry.jpg` (`4:3`) — 尖沙咀碼頭與維港天星小輪、閃耀金色小星星海風（無文字）
+
+---
+
+### 📦 Batch 3（其餘 2 個香港地標 ＋ 4格故事 + 6格故事首 2 格）
+1. `assets/images/hk_scene_peak.jpg` (`4:3`) — 太平山頂魔法花園與山下維港全景（無文字）
+2. `assets/images/hk_scene_ferris.jpg` (`4:3`) — 中環海濱金色星願摩天輪與藍天白雲（無文字）
+3. `assets/images/story_tart_1.jpg` (`4:3`) — 《飛天蛋撻》1：背書包小男生行入香港茶餐廳望住金黃蛋撻
+4. `assets/images/story_tart_2.jpg` (`4:3`) — 《飛天蛋撻》2：金色魔法微風吹起蛋撻飛上半空，小男生驚訝表情
+5. `assets/images/story_tart_3.jpg` (`4:3`) — 《飛天蛋撻》3：小男生舉起藍色小網安全接住飛天蛋撻
+6. `assets/images/story_tart_4.jpg` (`4:3`) — 《飛天蛋撻》4：小男生同茶餐廳叔叔坐喺圓檯開心分享蛋撻
+7. `assets/images/story_ferry_1.jpg` (`4:3`) — 《魔法雨傘》1：紮孖辮黃衫小女生同媽媽行去天星碼頭
+8. `assets/images/story_ferry_2.jpg` (`4:3`) — 《魔法雨傘》2：突然落起藍色小雨，小女生發現唔見咗黃色星星遮而好擔心
+
+---
+
+### 📦 Batch 4+（故事餘下 4 格 ＋ 發音魔法屋 24 張詞卡圖）
+1. `assets/images/story_ferry_3.jpg` (`4:3`) — 《魔法雨傘》3：小女生禮貌行去碼頭售票亭問船長伯伯
+2. `assets/images/story_ferry_4.jpg` (`4:3`) — 《魔法雨傘》4：搵到把遮時海風吹到把遮飛去海邊欄杆
+3. `assets/images/story_ferry_5.jpg` (`4:3`) — 《魔法雨傘》5：船長伯伯用長木釣鉤幫手勾返把黃色魔法遮
+4. `assets/images/story_ferry_6.jpg` (`4:3`) — 《魔法雨傘》6：雨過天晴見到彩虹，小女生開心撐遮安全上船
+5. 其餘時段按發音音組每次 6 張生成詞卡圖（純白底單一清晰物象＋微光星塵）：
+   - `/g-` 家家音：`公雞`、`小狗`、`蛋糕`、`蘋果`、`眼鏡`、`公園`
+   - `/z-` 吱吱音：`小豬`、`香蕉`、`紙巾`、`時鐘`、`果汁`、`雀仔`
+   - `/d-` 打打音：`蛋撻`、`叮叮車`、`單車`、`電腦`、`蝴蝶`、`豆漿`
+   - `/-n` 鼻哥音：`飯碗`、`太平山`、`眼睛`、`電話`、`渡輪`、`麵包`
