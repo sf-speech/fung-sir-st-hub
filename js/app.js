@@ -213,6 +213,31 @@
   let orderChecked = false;
   let narrativeChecklist = {};
 
+  // Complex Sentences Architect runtime state
+  let csConnId = 'cs-because';
+  let csStep = 'step1';
+  let csShowTrace = false;
+  let csInkMap = {};
+  let csInkDataUrls = {};
+  let csOrthoIdx = 0;
+  let csOrthoPicked = null;
+  let csOrthoCorrectCount = 0;
+  let csSceneIdx = 0;
+  let csSelfCheck = {};
+  let csShowModelSentence = false;
+  let csFadeLevel = 'A';
+  let csDuelIdx = 0;
+  let csDuelPicked = null;
+  let csDuelScore = 0;
+  let csJudgeScope = 'current';
+  let csJudgeIdx = 0;
+  let csJudgePicked = null;
+  let csJudgeScore = 0;
+  let csBuildIdx = 0;
+  let csBuildSelected = [];
+  let csBuildPoolOrder = [];
+  let csBuildResult = null;
+
   // Audio playback & Local Recorder state (100% on-device privacy)
   let activeAudioPlayer = null;
   let mediaRecorder = null;
@@ -496,6 +521,9 @@
     if (baseId === 'narrative') {
       return { label: '故事小導演敍事', type: 'narrative', baseId, levelKey };
     }
+    if (baseId === 'complex') {
+      return { label: '複句建築師練習', type: 'complex', baseId, levelKey };
+    }
     const artGrp = state.articulationGroups.find((g) => g.id === baseId);
     if (artGrp) {
       const lv = levelKey ? artGrp.levels.find((l) => l.key === levelKey) : null;
@@ -515,10 +543,23 @@
         levelKey: null
       };
     }
+    const cData = getComplexData();
+    const complexConn = (cData.CONNECTIVES || []).find((c) => c.id === baseId);
+    if (complexConn) {
+      const st = levelKey ? (cData.STEPS || []).find((sp) => sp.key === levelKey) : null;
+      const suffix = st ? ` · ${st.shortLabel}` : levelKey === 'life' ? ' · 生活打卡' : '';
+      return {
+        label: `複句 ${complexConn.shortName}${suffix}`,
+        type: 'complex',
+        baseId: complexConn.id,
+        levelKey: st ? st.key : null
+      };
+    }
     return { label: targetRaw, type: 'other', baseId, levelKey };
   }
 
   function getMissionState(stu) {
+    const allComplexIds = new Set((getComplexData().CONNECTIVES || []).map((c) => c.id));
     if (!stu) {
       return {
         hasMission: false,
@@ -528,8 +569,10 @@
         isRestricted: false,
         needsArticulation: true,
         needsNarrative: true,
+        needsComplex: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
-        allowedStories: new Set(state.stories.map((s) => s.id))
+        allowedStories: new Set(state.stories.map((s) => s.id)),
+        allowedComplexIds: allComplexIds
       };
     }
     ensureStudentWeekFresh(stu);
@@ -552,15 +595,19 @@
         isRestricted: false,
         needsArticulation: true,
         needsNarrative: true,
+        needsComplex: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
-        allowedStories: new Set(state.stories.map((s) => s.id))
+        allowedStories: new Set(state.stories.map((s) => s.id)),
+        allowedComplexIds: allComplexIds
       };
     }
 
     const allowedArtGroups = new Set();
     const allowedStories = new Set();
+    const allowedComplexIds = new Set();
     let needsArticulation = false;
     let needsNarrative = false;
+    let needsComplex = false;
 
     assigned.forEach((raw) => {
       const info = describeTarget(raw);
@@ -578,6 +625,13 @@
         } else {
           allowedStories.add(info.baseId);
         }
+      } else if (info.type === 'complex') {
+        needsComplex = true;
+        if (info.baseId === 'complex') {
+          allComplexIds.forEach((cid) => allowedComplexIds.add(cid));
+        } else {
+          allowedComplexIds.add(info.baseId);
+        }
       }
     });
 
@@ -589,8 +643,10 @@
       isRestricted: true,
       needsArticulation,
       needsNarrative,
+      needsComplex,
       allowedArtGroups,
-      allowedStories
+      allowedStories,
+      allowedComplexIds
     };
   }
 
@@ -609,7 +665,10 @@
         (activityType === 'articulation' &&
           (parsed.baseId === 'articulation' ||
             (parsed.baseId === targetId && (!parsed.levelKey || parsed.levelKey === levelKey)))) ||
-        (activityType === 'narrative' && (parsed.baseId === 'narrative' || parsed.baseId === targetId));
+        (activityType === 'narrative' && (parsed.baseId === 'narrative' || parsed.baseId === targetId)) ||
+        (activityType === 'complex' &&
+          (parsed.baseId === 'complex' ||
+            (parsed.baseId === targetId && (!parsed.levelKey || parsed.levelKey === levelKey))));
       if (match && !stu.weeklyCompletedTargets.includes(raw)) {
         stu.weeklyCompletedTargets.push(raw);
         touched = true;
@@ -648,6 +707,7 @@
       const guard = el.dataset.missionGuard;
       if (guard === 'articulation') el.hidden = stu ? !mission.needsArticulation : false;
       else if (guard === 'narrative') el.hidden = stu ? !mission.needsNarrative : false;
+      else if (guard === 'complex') el.hidden = stu ? !mission.needsComplex : false;
     });
 
     if (stu) {
@@ -676,7 +736,7 @@
 
     document.querySelectorAll('.nav-tab, .mb-tab').forEach((btn) => {
       const navKey = btn.dataset.nav;
-      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative') && navKey === 'tasks';
+      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex') && navKey === 'tasks';
       btn.classList.toggle('is-active', navKey === currentTab || isTaskChild);
     });
   }
@@ -713,6 +773,17 @@
     if (mission.isRestricted && mission.allowedStories.size > 0 && !mission.allowedStories.has(narrativeStoryId)) {
       narrativeStoryId = [...mission.allowedStories][0];
       initNarrativeStory(narrativeStoryId);
+    }
+    if (mission.isRestricted && mission.allowedComplexIds && mission.allowedComplexIds.size > 0) {
+      const targetCid = mission.allowedComplexIds.has(csConnId) ? csConnId : [...mission.allowedComplexIds][0];
+      resetComplexRuntimeForConnective(targetCid);
+      const firstAssignedComplex = mission.assigned
+        .map(parseAssignedTarget)
+        .find((p) => p && p.baseId === targetCid);
+      if (firstAssignedComplex && firstAssignedComplex.levelKey) {
+        csStep = firstAssignedComplex.levelKey;
+        if (csStep === 'step6c') initComplexBuildQuestion(getActiveConnective());
+      }
     }
 
     navigate('home');
@@ -758,6 +829,15 @@
       const m = getMissionState(stu);
       if (m.isRestricted && !m.allowedStories.has(narrativeStoryId) && m.allowedStories.size > 0) {
         initNarrativeStory([...m.allowedStories][0]);
+      }
+    }
+    if (stu && tab === 'complex') {
+      const m = getMissionState(stu);
+      if (m.isRestricted && m.needsComplex && !m.allowedComplexIds.has(csConnId) && m.allowedComplexIds.size > 0) {
+        resetComplexRuntimeForConnective([...m.allowedComplexIds][0]);
+      }
+      if (csStep === 'step6c' && csBuildPoolOrder.length === 0) {
+        initComplexBuildQuestion(getActiveConnective());
       }
     }
     currentTab = tab;
@@ -950,6 +1030,13 @@
             </button>
           `;
         }
+        if (info.type === 'complex') {
+          return `
+            <button type="button" class="btn ${done ? 'btn-mint' : 'btn-primary'} btn-sm" data-launch-complex="${escapeHtml(info.baseId)}" data-launch-step="${escapeHtml(info.levelKey || '')}">
+              ${done ? ico('check-circle') : ico('puzzle')} ${escapeHtml(info.label)}${done ? '（已完成）' : ` ${ico('arrow-right')}`}
+            </button>
+          `;
+        }
         return `<span class="portal-tag tag-sun">${escapeHtml(info.label)}</span>`;
       })
       .join('');
@@ -1097,6 +1184,9 @@
       } else if (nextInfo.type === 'narrative') {
         heroCtaAttrs = `data-launch-story="${escapeHtml(nextInfo.baseId)}"`;
         heroCtaLabel = `${ico('play')} 開始本週任務：${escapeHtml(nextInfo.label)}`;
+      } else if (nextInfo.type === 'complex') {
+        heroCtaAttrs = `data-launch-complex="${escapeHtml(nextInfo.baseId)}" data-launch-step="${escapeHtml(nextInfo.levelKey || '')}"`;
+        heroCtaLabel = `${ico('play')} 開始本週任務：${escapeHtml(nextInfo.label)}`;
       }
     }
 
@@ -1200,6 +1290,16 @@
             <span class="dash-cta">開始排故事 (+5⭐) ${ico('arrow-right')}</span>
           </button>
 
+          <button type="button" class="dash-tile dash-tile-lavender" data-nav="complex" ${mission.isRestricted && !mission.needsComplex ? 'hidden' : ''}>
+            <div class="dash-tile-top">
+              <span class="dash-icon-box">${ico('puzzle')}</span>
+              <span class="portal-tag tag-sun">6 組連接詞 · 6 步進階</span>
+            </div>
+            <h3 class="dash-title">複句建築師</h3>
+            <p class="dash-desc">「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…」、「只要…就…」認寫造與邏輯裁判。</p>
+            <span class="dash-cta">建造複句 (+4⭐) ${ico('arrow-right')}</span>
+          </button>
+
           <button type="button" class="dash-tile dash-tile-teal" data-nav="map">
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('train')}</span>
@@ -1268,7 +1368,7 @@
       { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
       { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '6 個分級故事', reward: '+5⭐', desc: '運用時、地、人、起因、計劃、經過、結果、感受 8 大故事元素，完成 4 格／6 格排圖與本機錄音。', missionType: 'narrative' },
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
-      { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', tone: 'lavender', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '練習運用「雖然…但是…」、「因為…所以…」、「如果…就…」等關聯詞建構流暢長句表達。' },
+      { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
       { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
       { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
@@ -1285,7 +1385,8 @@
           isLive &&
           mission.isRestricted &&
           ((t.missionType === 'articulation' && !mission.needsArticulation) ||
-            (t.missionType === 'narrative' && !mission.needsNarrative));
+            (t.missionType === 'narrative' && !mission.needsNarrative) ||
+            (t.missionType === 'complex' && !mission.needsComplex));
 
         if (!isLive) {
           return `
@@ -2044,6 +2145,602 @@
     `;
   }
 
+  // ---------- VIEW 3B: COMPLEX SENTENCES ARCHITECT (複句建築師 — 6 Core Connectives × 6-Step Ladder) ----------
+  function getComplexData() {
+    return window.FUNG_COMPLEX_DATA || { STEPS: [], CONNECTIVES: [], CONTRAST_DUEL: [], LOGIC_JUDGE: [], getScenePanelSVG: () => '' };
+  }
+
+  function getActiveConnective() {
+    const conns = getComplexData().CONNECTIVES || [];
+    return conns.find((c) => c.id === csConnId) || conns[0];
+  }
+
+  function initComplexBuildQuestion(conn) {
+    const builds = (conn && conn.buildItems) || [];
+    const item = builds[csBuildIdx] || builds[0];
+    if (!item || !Array.isArray(item.blocks)) {
+      csBuildPoolOrder = [];
+      csBuildSelected = [];
+      csBuildResult = null;
+      return;
+    }
+    const order = item.blocks.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+    if (order.length > 1 && order.every((v, idx) => v === idx)) {
+      const tmp = order[0];
+      order[0] = order[1];
+      order[1] = tmp;
+    }
+    csBuildPoolOrder = order;
+    csBuildSelected = [];
+    csBuildResult = null;
+  }
+
+  function resetComplexRuntimeForConnective(newConnId) {
+    csConnId = newConnId;
+    csOrthoIdx = 0;
+    csOrthoPicked = null;
+    csOrthoCorrectCount = 0;
+    csSceneIdx = 0;
+    csSelfCheck = {};
+    csShowModelSentence = false;
+    csDuelPicked = null;
+    csJudgeIdx = 0;
+    csJudgePicked = null;
+    csJudgeScore = 0;
+    csBuildIdx = 0;
+    initComplexBuildQuestion(getActiveConnective());
+  }
+
+  function recordComplexProgress(stu, connId, stepKey, scoreSummary, starsEarned, statPatch = {}) {
+    if (!stu) return;
+    ensureStudentWeekFresh(stu);
+    if (!stu.artLevelProgress) stu.artLevelProgress = {};
+    if (!stu.artLevelProgress._complexStats) stu.artLevelProgress._complexStats = {};
+    if (!stu.artLevelProgress._complexStats[connId]) stu.artLevelProgress._complexStats[connId] = {};
+    const slot = stu.artLevelProgress._complexStats[connId];
+    Object.keys(statPatch || {}).forEach((k) => {
+      slot[k] = (Number(slot[k]) || 0) + Number(statPatch[k] || 0);
+    });
+    recordCompletedSession(stu);
+    markMissionActivityCompleted(stu, 'complex', connId, stepKey);
+    const conn = (getComplexData().CONNECTIVES || []).find((c) => c.id === connId);
+    const label = conn ? conn.shortName : '複句練習';
+    addStars(starsEarned, `完成「${label}」魔法任務！`);
+    syncCurrentStudentToCloud({
+      activityType: 'complex',
+      targetId: connId,
+      levelKey: stepKey,
+      scoreSummary,
+      starsEarned
+    });
+  }
+
+  function highlightLogicConnectives(sentence, connId) {
+    let html = escapeHtml(sentence || '');
+    const pairs = ['因為', '所以', '一邊', '如果', '雖然', '但是', '為了', '只要'];
+    pairs.forEach((kw) => {
+      html = html.split(kw).join(`<mark class="cs-conn-mark">${kw}</mark>`);
+    });
+    if (connId === 'cs-if' || connId === 'cs-aslongas') {
+      html = html.replace(/，([^，。]{0,12}?)(就)/, '，$1<mark class="cs-conn-mark">$2</mark>');
+    }
+    return html;
+  }
+
+  function renderComplexSentences() {
+    const stu = getCurrentStudent();
+    const mission = getMissionState(stu);
+    const cData = getComplexData();
+    const conns = cData.CONNECTIVES || [];
+    const steps = cData.STEPS || [];
+    const conn = getActiveConnective();
+    if (!conn) return '<section class="card"><p>複句題庫載入中…</p></section>';
+
+    const allowedConns = conns.filter((c) => !mission.isRestricted || !mission.needsComplex || mission.allowedComplexIds.has(c.id));
+    const connPillsHTML = (allowedConns.length > 0 ? allowedConns : conns)
+      .map(
+        (c) => `
+        <button type="button" class="cs-conn-pill ${c.id === conn.id ? 'is-active' : ''}" data-cs-conn="${escapeHtml(c.id)}">
+          <span>${c.logicSymbol}</span>
+          <span>${escapeHtml(c.shortName)}</span>
+        </button>`
+      )
+      .join('');
+
+    const stepBarHTML = steps
+      .map(
+        (sp) => `
+        <button type="button" class="cs-step-tab ${sp.key === csStep ? 'is-active' : ''}" data-cs-step="${escapeHtml(sp.key)}">
+          ${escapeHtml(sp.shortLabel)}
+        </button>`
+      )
+      .join('');
+
+    const hasRec = Boolean(lastRecordingUrl && recordingTarget === 'complex');
+    let bodyHTML = '';
+
+    if (csStep === 'step1') {
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div class="cs-word-display">
+            <span class="portal-tag tag-sky">${conn.logicSymbol} ${escapeHtml(conn.category)}</span>
+            <div class="cs-big-conn">${escapeHtml(conn.name)}</div>
+            <div style="font-size:0.95rem;font-weight:700;color:var(--sky-700);">粵拼：${escapeHtml(conn.jyutping)}</div>
+          </div>
+
+          <div class="cs-logic-rule-box">
+            <div><strong>💡 先問一問自己：這組連接詞怎樣讀？</strong> 試大聲讀一次，再按「聽馮Sir示範」核對！</div>
+            <div style="margin-top:6px;"><strong>🧠 邏輯魔法口訣：</strong>${escapeHtml(conn.logicRule)}</div>
+            <div style="margin-top:4px;color:var(--ink-600);font-size:0.86rem;"><strong>🗣️ 口語 ↔ 書面語橋樑：</strong>${escapeHtml(conn.spokenBridge)}</div>
+          </div>
+
+          <div class="action-row" style="justify-content:center;margin-bottom:16px;">
+            <button type="button" class="btn btn-primary btn-sm" data-speak-text="${escapeHtml(conn.speakDemo)}">${ico('volume')} 🔊 聽馮Sir示範</button>
+            <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(conn.name.replace(/……|，/g, '，'))}">🐢 慢速聽清楚</button>
+            <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-outline'} btn-sm" id="btn-cs-rec">
+              ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 試讀錄音`}
+            </button>
+            ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
+          </div>
+
+          <div style="text-align:center;">
+            <button type="button" class="btn btn-sun" id="btn-cs-step1-done">
+              ✅ 我學會讀了！前往 ② 田字格練寫 ${ico('arrow-right')}
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (csStep === 'step2') {
+      const colsHTML = (conn.writeChars || [])
+        .map((ch, idx) => {
+          const drawn = Boolean(csInkMap[`${conn.id}-${idx}`]);
+          return `
+            <div class="cs-tianzi-col">
+              <div class="tianzi-model-box" aria-label="示範字 ${escapeHtml(ch)}">
+                <span>${escapeHtml(ch)}</span>
+                <button type="button" class="tianzi-model-speak" data-speak-text="${escapeHtml(ch)}字">${ico('volume')} 讀</button>
+              </div>
+              <div class="tianzi-canvas-wrap">
+                <div class="tianzi-trace-ghost" aria-hidden="true">${escapeHtml(ch)}</div>
+                <canvas class="tianzi-canvas" data-char-idx="${idx}" aria-label="書寫 ${escapeHtml(ch)} 的田字格"></canvas>
+              </div>
+              <div class="tianzi-foot">
+                <span id="cs-ink-status-${idx}" style="color:${drawn ? '#15803d' : '#64748b'};">${drawn ? '✓ 已書寫' : '待書寫'}</span>
+                <button type="button" class="btn-text-subtle" data-cs-clear-box="${idx}" style="padding:2px 6px;">🧹 重寫</button>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div class="cs-write-toolbar">
+            <div>
+              <strong style="font-size:1rem;color:var(--ink-900);">✍️ 看著上面示範字，在下面田字格親手試寫：</strong>
+              <p style="margin:2px 0 0;font-size:0.84rem;color:var(--ink-500);">用手指或觸控筆逐筆書寫；初學或需要描紅協助時，可開啟淡灰提示底線！</p>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn btn-soft btn-sm" id="btn-cs-toggle-trace">
+                ${csShowTrace ? '👁️ 淡灰描紅提示：開啟中' : '👁️ 淡灰描紅提示：關閉（純仿寫）'}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-cs-clear-all-ink">🧹 全部重寫</button>
+            </div>
+          </div>
+
+          <div id="cs-write-grid" class="cs-tianzi-grid ${csShowTrace ? 'show-trace' : ''}">
+            ${colsHTML}
+          </div>
+
+          <div style="text-align:center;">
+            <button type="button" class="btn btn-primary" id="btn-cs-step2-done">
+              ✅ 我寫完了 (+2⭐)！前往 ③ 4選1 形近字辨識 ${ico('arrow-right')}
+            </button>
+          </div>
+        </div>
+      `;
+    } else if (csStep === 'step3') {
+      const qs = conn.orthographyQuestions || [];
+      if (csOrthoIdx >= qs.length) csOrthoIdx = 0;
+      const q = qs[csOrthoIdx] || qs[0];
+      const pct = Math.round(((csOrthoIdx + 1) / qs.length) * 100);
+      const answered = csOrthoPicked !== null;
+      const isRight = answered && csOrthoPicked === q.answerIndex;
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="portal-tag tag-sky">字形鷹眼 4 選 1 · 第 ${csOrthoIdx + 1} / ${qs.length} 題</span>
+            <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(q.speakText || q.prompt)}">${ico('volume')} 聽題目</button>
+          </div>
+          <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
+
+          <h3 style="margin:0 0 8px;font-size:1.15rem;color:var(--ink-900);">${escapeHtml(q.prompt)}</h3>
+
+          <div class="cs-ortho-grid">
+            ${(q.options || [])
+              .map((opt, idx) => {
+                let cls = '';
+                if (answered) {
+                  if (idx === q.answerIndex) cls = 'is-correct';
+                  else if (idx === csOrthoPicked) cls = 'is-wrong';
+                }
+                return `<button type="button" class="cs-ortho-opt ${cls}" data-cs-ortho-opt="${idx}" ${answered ? 'disabled' : ''}>${escapeHtml(opt)}</button>`;
+              })
+              .join('')}
+          </div>
+
+          ${
+            answered
+              ? `
+              <div class="privacy-callout" style="margin-bottom:14px;background:${isRight ? '#ecfdf5' : '#fff1f2'};border-color:${isRight ? '#86efac' : '#fecdd3'};color:${isRight ? '#15803d' : '#be123c'};">
+                <strong>${isRight ? '✅ 答對了！火眼金睛！' : `💡 正確寫法是「${escapeHtml(q.options[q.answerIndex])}」！`}</strong><br />
+                ${escapeHtml(q.tip || '')}
+              </div>
+              <div style="text-align:center;">
+                <button type="button" class="btn btn-primary" id="btn-cs-ortho-next">
+                  ${csOrthoIdx + 1 < qs.length ? `下一題 ${ico('arrow-right')}` : `🎉 完成 4選1 挑戰 (+3⭐)！前往 ④ 兩格圖造句 ${ico('arrow-right')}`}
+                </button>
+              </div>
+            `
+              : ''
+          }
+        </div>
+      `;
+    } else if (csStep === 'step4' || csStep === 'step5') {
+      const scenes = conn.scenes || [];
+      if (csSceneIdx >= scenes.length) csSceneIdx = 0;
+      const scene = scenes[csSceneIdx] || scenes[0];
+      const isFade = csStep === 'step5';
+      const showPartials = !isFade || csFadeLevel === 'A';
+      const showCues = !isFade;
+      const isSinglePanelC = isFade && csFadeLevel === 'C';
+
+      const sceneTabs = scenes
+        .map(
+          (sc, idx) => `<button type="button" class="btn btn-sm ${idx === csSceneIdx ? 'btn-primary' : 'btn-outline'}" data-cs-scene="${idx}">情境 ${idx + 1}：${escapeHtml(sc.title)}</button>`
+        )
+        .join('');
+
+      const fadeBarHTML = !isFade
+        ? ''
+        : `
+          <div class="cs-fade-tabs" role="tablist" aria-label="Fade Out Cue 提示強度切換">
+            <button type="button" class="cs-fade-tab ${csFadeLevel === 'A' ? 'is-active' : ''}" data-cs-fade="A">Fade A · 半隱藏字框（因＿，所＿）</button>
+            <button type="button" class="cs-fade-tab ${csFadeLevel === 'B' ? 'is-active' : ''}" data-cs-fade="B">Fade B · 純兩格圖（零文字提示）</button>
+            <button type="button" class="cs-fade-tab ${csFadeLevel === 'C' ? 'is-active' : ''}" data-cs-fade="C">Fade C · 單圖自由聯想（最高難度）</button>
+          </div>
+        `;
+
+      const leftPartWord = showCues ? conn.templateParts[0] : showPartials ? conn.fadePartial[0] : '';
+      const rightPartWord = showCues ? conn.templateParts[2] : showPartials ? conn.fadePartial[2] : '';
+
+      const checksToShow = !isFade
+        ? conn.checkItems || []
+        : [
+            `我有自己主動用出「${conn.name}」`,
+            isSinglePanelC ? '我自行推想出合理的後續情節' : '我有講齊兩格圖畫的意思',
+            '整句語氣自然流暢'
+          ];
+      const checkPrefix = isFade ? 'fchk' : 'chk';
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <span class="portal-tag ${isFade ? 'tag-sun' : 'tag-sky'}">
+              ${isFade ? `Fade Out Cue · 階段 ${csFadeLevel}` : 'Full Cue · 兩格圖連骨架提示造句'}
+            </span>
+            <div class="action-row">${sceneTabs}</div>
+          </div>
+
+          ${fadeBarHTML}
+
+          <div class="cs-two-panel-grid">
+            <div class="cs-panel-card">
+              <div class="cs-panel-art">${cData.getScenePanelSVG(scene.leftArtKey)}</div>
+              ${
+                showCues
+                  ? `<div class="cs-panel-cue"><mark class="cs-conn-mark">${escapeHtml(leftPartWord)}</mark> ${escapeHtml(scene.leftCue)}</div>`
+                  : showPartials
+                  ? `<div class="cs-panel-cue"><mark class="cs-conn-mark">${escapeHtml(leftPartWord)}</mark> ……</div>`
+                  : `<div class="cs-panel-cue" style="background:#f8fafc;border-color:#cbd5e1;color:var(--ink-500);">① 先看左圖想前半句</div>`
+              }
+            </div>
+
+            <div class="cs-bridge-pill">
+              <div style="font-size:1.35rem;">${conn.logicSymbol}</div>
+              <div>${showCues ? escapeHtml(conn.shortName) : isFade && csFadeLevel === 'A' ? '半提示' : '自己講'}</div>
+            </div>
+
+            <div class="cs-panel-card">
+              ${
+                isSinglePanelC
+                  ? `
+                  <div class="cs-fade-mystery">
+                    <div style="font-size:2rem;margin-bottom:6px;">❓</div>
+                    <div>${escapeHtml(scene.fadeCPrompt)}</div>
+                    <button type="button" class="speak-inline-btn" style="margin-top:8px;" data-speak-text="${escapeHtml(scene.fadeCPrompt)}">${ico('volume')} 聽提示</button>
+                  </div>
+                `
+                  : `
+                  <div class="cs-panel-art">${cData.getScenePanelSVG(scene.rightArtKey)}</div>
+                  ${
+                    showCues
+                      ? `<div class="cs-panel-cue">${rightPartWord ? `<mark class="cs-conn-mark">${escapeHtml(rightPartWord)}</mark> ` : '，'}${escapeHtml(scene.rightCue)}</div>`
+                      : showPartials
+                      ? `<div class="cs-panel-cue">${rightPartWord ? `<mark class="cs-conn-mark">${escapeHtml(rightPartWord)}</mark> ` : '，'}……</div>`
+                      : `<div class="cs-panel-cue" style="background:#f8fafc;border-color:#cbd5e1;color:var(--ink-500);">② 自己用目標連接詞接下去！</div>`
+                  }
+                `
+              }
+            </div>
+          </div>
+
+          <div class="action-row" style="justify-content:center;margin-bottom:14px;">
+            <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-cs-rec">
+              ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 🎙️ 錄下我造的句子`}
+            </button>
+            ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
+            <button type="button" class="btn btn-soft btn-sm" id="btn-cs-toggle-model">
+              💡 ${csShowModelSentence ? '收起參考示範句' : '查看／聽馮Sir參考句'}
+            </button>
+          </div>
+
+          ${
+            csShowModelSentence
+              ? `<div class="privacy-callout" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                  <span><strong>💡 馮Sir參考例句：</strong>${escapeHtml(scene.modelSentence)}</span>
+                  <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(scene.modelSentence)}">${ico('volume')} 聽示範</button>
+                </div>`
+              : ''
+          }
+
+          <div class="cs-logic-rule-box">
+            <strong style="display:block;margin-bottom:8px;">✅ 完成造句 Self-Check 自我核對清單（說完後請逐項剔選）：</strong>
+            <div style="display:grid;gap:7px;">
+              ${checksToShow
+                .map((txt, idx) => {
+                  const key = `${checkPrefix}-${idx}`;
+                  return `
+                  <label class="remember-device-row" style="margin:0;">
+                    <input type="checkbox" data-cs-check="${key}" ${csSelfCheck[key] ? 'checked' : ''} />
+                    <span>${escapeHtml(txt)}</span>
+                  </label>`;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div style="text-align:center;">
+            ${
+              !isFade
+                ? `<button type="button" class="btn btn-sun" id="btn-cs-step4-done">🎉 完成兩格圖造句 (+4⭐)！前往 ⑤ Fade Out Cue ${ico('arrow-right')}</button>`
+                : `<button type="button" class="btn btn-sun" id="btn-cs-step5-done">🏆 完成 Fade ${csFadeLevel} 造句 (+4⭐) ${csFadeLevel === 'C' ? '並進入 ⑥A 大對決' : '並減少下一層提示'} ${ico('arrow-right')}</button>`
+            }
+          </div>
+        </div>
+      `;
+    } else if (csStep === 'step6a') {
+      const duels = cData.CONTRAST_DUEL || [];
+      if (csDuelIdx >= duels.length) csDuelIdx = 0;
+      const d = duels[csDuelIdx] || duels[0];
+      const answered = csDuelPicked !== null;
+      const isRight = answered && csDuelPicked === d.answerId;
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="portal-tag tag-sun">⚔️ 連接詞對比大對決 · 第 ${csDuelIdx + 1} / ${duels.length} 題（累計答對 ${csDuelScore} 題）</span>
+            <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(d.leftClause)}。${escapeHtml(d.rightClause)}。請問應該用邊一組連接詞？">${ico('volume')} 聽題目</button>
+          </div>
+
+          <p style="margin:0 0 10px;color:var(--ink-700);font-size:0.9rem;">看看左右兩格發生了什麼事，選出邏輯最準確的一組魔法橋樑連接起來！</p>
+
+          <div class="cs-two-panel-grid">
+            <div class="cs-panel-card">
+              <div class="cs-panel-art">${cData.getScenePanelSVG(d.leftArtKey)}</div>
+              <div class="cs-panel-cue">${escapeHtml(d.leftClause)}</div>
+            </div>
+            <div class="cs-bridge-pill">❓ 選哪一組？</div>
+            <div class="cs-panel-card">
+              <div class="cs-panel-art">${cData.getScenePanelSVG(d.rightArtKey)}</div>
+              <div class="cs-panel-cue">${escapeHtml(d.rightClause)}</div>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:16px 0;">
+            ${(d.options || [])
+              .map((optId) => {
+                const cObj = conns.find((x) => x.id === optId);
+                let btnCls = 'btn-outline';
+                if (answered) {
+                  if (optId === d.answerId) btnCls = 'btn-mint';
+                  else if (optId === csDuelPicked) btnCls = 'btn-danger';
+                }
+                return `<button type="button" class="btn ${btnCls}" data-cs-duel-opt="${escapeHtml(optId)}" ${answered ? 'disabled' : ''}>
+                  ${cObj ? `${cObj.logicSymbol} ${escapeHtml(cObj.name)}` : escapeHtml(optId)}
+                </button>`;
+              })
+              .join('')}
+          </div>
+
+          ${
+            answered
+              ? `
+              <div class="privacy-callout" style="margin-bottom:14px;background:${isRight ? '#ecfdf5' : '#fff1f2'};border-color:${isRight ? '#86efac' : '#fecdd3'};color:${isRight ? '#15803d' : '#be123c'};">
+                <strong>${isRight ? '✅ 邏輯十分敏銳！' : '💡 原來這組才最合適！'}</strong><br />
+                ${escapeHtml(d.explain)}
+              </div>
+              <div style="text-align:center;">
+                <button type="button" class="btn btn-primary" id="btn-cs-duel-next">
+                  ${csDuelIdx + 1 < duels.length ? `下一題 ${ico('arrow-right')}` : `🎉 完成大對決 (+4⭐)！前往 ⑥B 邏輯裁判 ${ico('arrow-right')}`}
+                </button>
+              </div>
+            `
+              : ''
+          }
+        </div>
+      `;
+    } else if (csStep === 'step6b') {
+      const allJudge = cData.LOGIC_JUDGE || [];
+      const items = csJudgeScope === 'all' ? allJudge : allJudge.filter((j) => j.connectiveId === conn.id);
+      if (csJudgeIdx >= items.length) csJudgeIdx = 0;
+      const item = items[csJudgeIdx] || items[0];
+      const answered = csJudgePicked !== null;
+      const isRight = answered && csJudgePicked === item.isLogical;
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <span class="portal-tag tag-sky">⚖️ ⑥B 前後句邏輯小裁判 · 第 ${csJudgeIdx + 1} / ${items.length} 題（答對 ${csJudgeScore} 題）</span>
+            <div class="action-row">
+              <button type="button" class="btn btn-sm ${csJudgeScope === 'current' ? 'btn-primary' : 'btn-outline'}" data-cs-judge-scope="current">只練「${escapeHtml(conn.shortName)}」(3題)</button>
+              <button type="button" class="btn btn-sm ${csJudgeScope === 'all' ? 'btn-primary' : 'btn-outline'}" data-cs-judge-scope="all">全 6 組大挑戰 (18題)</button>
+            </div>
+          </div>
+
+          <p style="margin:0 0 8px;font-size:0.9rem;color:var(--ink-700);">
+            以下句子中的<strong>連接詞字眼本身完全正確</strong>！請你做小裁判，判斷<strong>「前半句」與「後半句」合起來的邏輯</strong>是否合理通順：
+          </p>
+
+          <div class="cs-judge-sentence-card">
+            <div>${highlightLogicConnectives(item.sentence, item.connectiveId)}</div>
+            <div style="margin-top:10px;">
+              <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(item.sentence)}">${ico('volume')} 朗讀這句</button>
+            </div>
+          </div>
+
+          <div class="cs-judge-actions">
+            <button type="button" class="cs-judge-btn cs-judge-btn-yes" data-cs-judge-ans="true" ${answered ? 'disabled' : ''}>
+              ✅ 前後句邏輯正確
+            </button>
+            <button type="button" class="cs-judge-btn cs-judge-btn-no" data-cs-judge-ans="false" ${answered ? 'disabled' : ''}>
+              ❌ 前後句邏輯不正確
+            </button>
+          </div>
+
+          ${
+            answered
+              ? `
+              <div class="privacy-callout" style="margin-bottom:14px;background:${isRight ? '#ecfdf5' : '#fff1f2'};border-color:${isRight ? '#86efac' : '#fecdd3'};color:${isRight ? '#15803d' : '#be123c'};">
+                <strong>${isRight ? '✅ 裁判判定完全正確！' : `💡 這句其實屬於「${item.isLogical ? '邏輯正確' : '邏輯不正確'}」喔！`}</strong><br />
+                ${escapeHtml(item.explain)}
+              </div>
+              <div style="text-align:center;">
+                <button type="button" class="btn btn-primary" id="btn-cs-judge-next">
+                  ${csJudgeIdx + 1 < items.length ? `下一題 ${ico('arrow-right')}` : `🎉 完成邏輯裁判 (+4⭐)！前往 ⑥C 句塊建築與實戰 ${ico('arrow-right')}`}
+                </button>
+              </div>
+            `
+              : ''
+          }
+        </div>
+      `;
+    } else {
+      // Step 6C: Word-Block Sentence Builder + Real-Life Parent Check-in
+      const builds = conn.buildItems || [];
+      if (csBuildIdx >= builds.length) csBuildIdx = 0;
+      const item = builds[csBuildIdx] || builds[0];
+      if (csBuildPoolOrder.length !== (item.blocks || []).length) {
+        initComplexBuildQuestion(conn);
+      }
+
+      const placedHTML =
+        csBuildSelected.length === 0
+          ? '<span style="color:var(--ink-400);font-size:0.9rem;">請依順序點擊下方詞塊，砌出完整複句…</span>'
+          : csBuildSelected
+              .map(
+                (poolPos, orderPos) => `<button type="button" class="cs-block-chip is-placed" data-cs-block-unpick="${orderPos}" title="點擊移走此詞塊">${escapeHtml(item.blocks[csBuildPoolOrder[poolPos]])}</button>`
+              )
+              .join('');
+
+      const poolHTML = csBuildPoolOrder
+        .map((blkIdx, poolPos) => {
+          const used = csBuildSelected.includes(poolPos);
+          return `<button type="button" class="cs-block-chip ${used ? 'is-used' : ''}" data-cs-block-pick="${poolPos}">${escapeHtml(item.blocks[blkIdx])}</button>`;
+        })
+        .join('');
+
+      const todayHK = getTodayDateHK();
+      const lifeCheckedToday =
+        stu.artLevelProgress && stu.artLevelProgress._lifeChecks && stu.artLevelProgress._lifeChecks[conn.id] === todayHK;
+
+      bodyHTML = `
+        <div class="cs-panel-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <span class="portal-tag tag-sky">🧩 ⑥C 句塊建築師 · 第 ${csBuildIdx + 1} / ${builds.length} 題</span>
+            <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(item.hint)}">${ico('volume')} 聽提示</button>
+          </div>
+          <p style="margin:0 0 10px;font-weight:800;color:var(--ink-800);">情境提示：${escapeHtml(item.hint)}</p>
+
+          <div class="cs-builder-tray" aria-label="已砌成的複句">${placedHTML}</div>
+          <div class="cs-builder-pool" aria-label="詞塊選項池">${poolHTML}</div>
+
+          <div class="action-row" style="margin-bottom:14px;">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-cs-build-reset">🧹 重排詞塊</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-cs-build-check" ${csBuildSelected.length !== item.blocks.length ? 'disabled' : ''}>✨ 檢查句子順序</button>
+            <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(item.fullSentence)}">${ico('volume')} 聽整句示範</button>
+            <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-outline'} btn-sm" id="btn-cs-rec">
+              ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 讀出此句錄音`}
+            </button>
+            ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
+          </div>
+
+          ${
+            csBuildResult === 'ok'
+              ? `
+              <div class="privacy-callout" style="margin-bottom:14px;background:#ecfdf5;border-color:#86efac;color:#15803d;">
+                <strong>✅ 砌句完全正確！</strong> 「${escapeHtml(item.fullSentence)}」
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn btn-sun btn-sm" id="btn-cs-build-next">
+                    ${csBuildIdx + 1 < builds.length ? `下一題句塊 ${ico('arrow-right')}` : `🎉 完成 ⑥C 句塊重組 (+4⭐)`}
+                  </button>
+                </div>
+              </div>
+            `
+              : csBuildResult === 'wrong'
+              ? `<div class="privacy-callout" style="margin-bottom:14px;background:#fff1f2;border-color:#fecdd3;color:#be123c;">💡 提示：記住「${escapeHtml(conn.shortName)}」的次序，先放第一部分條件／原因，再放第二部分！</div>`
+              : ''
+          }
+
+          <div class="card card-sky" style="padding:14px;margin-top:14px;">
+            <strong style="display:block;margin-bottom:4px;color:var(--sky-700);">🏠 家長配合：生活實戰應用打卡 (+2⭐)</strong>
+            <p style="margin:0 0 10px;font-size:0.88rem;color:var(--ink-700);">${escapeHtml(conn.lifeMission)}</p>
+            <button type="button" class="btn ${lifeCheckedToday ? 'btn-mint' : 'btn-sun'} btn-sm" id="btn-cs-life-checkin">
+              ${lifeCheckedToday ? '✓ 今天已完成生活實戰打卡！' : '✅ 今日在生活中有實際用到！（獎 +2⭐）'}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="subview-bar">
+        <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
+      </div>
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">${ico('puzzle')} 複句建築師（6 組核心連接詞）</h1>
+            <p class="section-sub">認讀字詞 → 田字格手寫 → 4選1辨識 → 兩格圖造句 → Fade Out Cue → 大對決／邏輯裁判／句塊重組</p>
+          </div>
+          <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(conn.name)}。${escapeHtml(conn.logicRule)}">${ico('volume')} 聽玩法介紹</button>
+        </div>
+
+        <div class="cs-conn-pills" role="tablist" aria-label="選擇目標連接詞">${connPillsHTML}</div>
+        <div class="cs-step-bar" role="tablist" aria-label="選擇學習步驟">${stepBarHTML}</div>
+
+        ${bodyHTML}
+      </section>
+    `;
+  }
+
   // ---------- VIEW 4: MY PET & NICKNAME CUSTOMIZER (Daily Limit: 1x/day, Formal Copy) ----------
   function renderPetPage() {
     const stu = getCurrentStudent();
@@ -2723,6 +3420,27 @@
       })
       .join('');
 
+    const cData = getComplexData();
+    const complexSteps = cData.STEPS || [];
+    const complexChecks = (cData.CONNECTIVES || [])
+      .map((c) => {
+        const match = parsedTargets.find((p) => p.baseId === c.id);
+        const checked = Boolean(match);
+        const selectedStep = (match && match.levelKey) || '';
+        return `
+        <div class="assign-art-item">
+          <label class="assign-art-check">
+            <input type="checkbox" name="assign-target" value="${escapeHtml(c.id)}" ${checked ? 'checked' : ''} />
+            <span>${ico('puzzle')} ${escapeHtml(c.shortName)}</span>
+          </label>
+          <select class="assign-level-select" data-level-for="${escapeHtml(c.id)}" aria-label="${escapeHtml(c.shortName)} 指定步驟">
+            <option value="" ${!selectedStep ? 'selected' : ''}>全部步驟</option>
+            ${complexSteps.map((sp) => `<option value="${escapeHtml(sp.key)}" ${selectedStep === sp.key ? 'selected' : ''}>${escapeHtml(sp.shortLabel)}</option>`).join('')}
+          </select>
+        </div>`;
+      })
+      .join('');
+
     return `
       <div class="assign-panel" id="admin-assign-drawer">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
@@ -2732,7 +3450,7 @@
           <button type="button" class="btn btn-outline btn-sm" id="btn-close-assign">✕ 關閉</button>
         </div>
         <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--ink-700);">
-          剔選目標音組（可選指定層級如 L3 詞首）或分級故事後，學生首頁會置頂顯示「馮Sir本週任務」；<strong>全部不勾選則開放全部練習</strong>。
+          剔選目標音組、故事或複句連接詞（可選指定步驟）後，學生首頁會置頂顯示「馮Sir本週任務」；<strong>全部不勾選則開放全部練習</strong>。
         </p>
         <form id="admin-assign-form" class="form-stack">
           <div>
@@ -2742,6 +3460,10 @@
           <div>
             <strong style="font-size:0.88rem;color:var(--sun-700);">分級故事：</strong>
             <div class="assign-pills-grid">${storyChecks}</div>
+          </div>
+          <div>
+            <strong style="font-size:0.88rem;color:#7c3aed;">複句建築師（6 組核心連接詞，可指定步驟）：</strong>
+            <div class="assign-pills-grid">${complexChecks}</div>
           </div>
           <label class="remember-device-row" style="margin:2px 0 4px;">
             <input type="checkbox" id="chk-assign-send-msg" checked />
@@ -2838,9 +3560,26 @@
           </div>
 
           <div class="check-stat-box">
-            <strong style="font-size:0.84rem;color:var(--sky-700);display:block;margin-bottom:6px;">🗣️ 累計發音準確度與故事紀錄</strong>
+            <strong style="font-size:0.84rem;color:var(--sky-700);display:block;margin-bottom:6px;">🗣️ 累計發音、故事與複句紀錄</strong>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               ${artBreakdown || '<span style="font-size:0.82rem;color:var(--ink-500);">暫未有發音評分紀錄</span>'}
+              ${(() => {
+                const cStats = (targetStu.artLevelProgress && targetStu.artLevelProgress._complexStats) || {};
+                const conns = (getComplexData().CONNECTIVES || []);
+                return conns
+                  .map((c) => {
+                    const st = cStats[c.id];
+                    if (!st) return '';
+                    const parts = [];
+                    if (st.orthoTotal > 0) parts.push(`形近字 ${st.orthoCorrect || 0}/${st.orthoTotal}`);
+                    if (st.judgeTotal > 0) parts.push(`邏輯 ${st.judgeCorrect || 0}/${st.judgeTotal}`);
+                    if (st.sentencesSpoken > 0) parts.push(`造句 ${st.sentencesSpoken}次`);
+                    if (parts.length === 0 && !st.writesDone && !st.stepsCompleted) return '';
+                    return `<span class="portal-tag tag-sky">🧩 ${escapeHtml(c.shortName)}：${escapeHtml(parts.join(' · ') || '已練習')}</span>`;
+                  })
+                  .filter(Boolean)
+                  .join('');
+              })()}
               <span class="portal-tag tag-sun">📖 已講故事：${targetStu.narrativeDone || 0} 次</span>
               <span class="portal-tag tag-mint">⭐ 能量星：${targetStu.stars || 0}</span>
             </div>
@@ -3603,6 +4342,7 @@
     else if (currentTab === 'tasks') main.innerHTML = renderTasksHub();
     else if (currentTab === 'articulation') main.innerHTML = renderArticulation();
     else if (currentTab === 'narrative') main.innerHTML = renderNarrative();
+    else if (currentTab === 'complex') main.innerHTML = renderComplexSentences();
     else if (currentTab === 'pet') main.innerHTML = renderPetPage();
     else if (currentTab === 'map') main.innerHTML = renderMapPage();
     else if (currentTab === 'leaderboard') main.innerHTML = renderLeaderboardPage();
@@ -3688,6 +4428,20 @@
         const sid = btn.dataset.launchStory;
         if (sid && sid !== 'narrative') initNarrativeStory(sid);
         navigate('narrative');
+      });
+    });
+    document.querySelectorAll('[data-launch-complex]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cid = btn.dataset.launchComplex;
+        const step = btn.dataset.launchStep;
+        if (cid && cid !== 'complex') {
+          resetComplexRuntimeForConnective(cid);
+        }
+        if (step) {
+          csStep = step;
+          if (csStep === 'step6c') initComplexBuildQuestion(getActiveConnective());
+        }
+        navigate('complex');
       });
     });
 
@@ -4064,6 +4818,474 @@
           starsEarned: 5
         });
         navigate('pet');
+      });
+    }
+
+    // ---- Complex Sentences Architect (複句建築師) events ----
+    document.querySelectorAll('[data-cs-conn]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        resetComplexRuntimeForConnective(btn.dataset.csConn);
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-cs-step]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        csStep = btn.dataset.csStep;
+        csShowModelSentence = false;
+        csSelfCheck = {};
+        if (csStep === 'step6c' && csBuildPoolOrder.length === 0) {
+          initComplexBuildQuestion(getActiveConnective());
+        }
+        render();
+      });
+    });
+
+    const btnCsStep1Done = document.getElementById('btn-cs-step1-done');
+    if (btnCsStep1Done) {
+      btnCsStep1Done.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        const conn = getActiveConnective();
+        markMissionActivityCompleted(stu, 'complex', conn.id, 'step1');
+        saveState();
+        csStep = 'step2';
+        render();
+      });
+    }
+
+    const btnCsRec = document.getElementById('btn-cs-rec');
+    if (btnCsRec) btnCsRec.addEventListener('click', () => toggleLocalRecord('complex'));
+    const btnCsPlayRec = document.getElementById('btn-cs-play-rec');
+    if (btnCsPlayRec) btnCsPlayRec.addEventListener('click', playLocalRecording);
+
+    // Step 2: Interactive Tianzi Canvas with Stroke Preservation
+    const writeGridEl = document.getElementById('cs-write-grid');
+    if (writeGridEl) {
+      const conn = getActiveConnective();
+      writeGridEl.querySelectorAll('.tianzi-canvas').forEach((canvas) => {
+        const idx = Number(canvas.dataset.charIdx);
+        const key = `${conn.id}-${idx}`;
+        canvas.width = 240;
+        canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#0f172a';
+
+        if (csInkDataUrls[key]) {
+          const img = new Image();
+          img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          img.src = csInkDataUrls[key];
+        }
+
+        let drawing = false;
+        const getPos = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: ((e.clientX - rect.left) / (rect.width || 1)) * canvas.width,
+            y: ((e.clientY - rect.top) / (rect.height || 1)) * canvas.height
+          };
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          drawing = true;
+          if (typeof canvas.setPointerCapture === 'function') {
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          }
+          const p = getPos(e);
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p.x + 0.1, p.y + 0.1);
+          ctx.stroke();
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+          if (!drawing) return;
+          e.preventDefault();
+          const p = getPos(e);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+        });
+
+        const finishStroke = () => {
+          if (!drawing) return;
+          drawing = false;
+          csInkMap[key] = true;
+          try { csInkDataUrls[key] = canvas.toDataURL('image/png'); } catch (err) {}
+          const badge = document.getElementById(`cs-ink-status-${idx}`);
+          if (badge) {
+            badge.textContent = '✓ 已書寫';
+            badge.style.color = '#15803d';
+          }
+        };
+
+        canvas.addEventListener('pointerup', finishStroke);
+        canvas.addEventListener('pointercancel', finishStroke);
+      });
+
+      const btnToggleTrace = document.getElementById('btn-cs-toggle-trace');
+      if (btnToggleTrace) {
+        btnToggleTrace.addEventListener('click', () => {
+          csShowTrace = !csShowTrace;
+          writeGridEl.classList.toggle('show-trace', csShowTrace);
+          btnToggleTrace.textContent = csShowTrace ? '👁️ 淡灰描紅提示：開啟中' : '👁️ 淡灰描紅提示：關閉（純仿寫）';
+        });
+      }
+
+      document.querySelectorAll('[data-cs-clear-box]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.csClearBox);
+          const canvas = writeGridEl.querySelector(`.tianzi-canvas[data-char-idx="${idx}"]`);
+          const key = `${conn.id}-${idx}`;
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+          delete csInkMap[key];
+          delete csInkDataUrls[key];
+          const badge = document.getElementById(`cs-ink-status-${idx}`);
+          if (badge) {
+            badge.textContent = '待書寫';
+            badge.style.color = '#64748b';
+          }
+        });
+      });
+
+      const btnClearAllInk = document.getElementById('btn-cs-clear-all-ink');
+      if (btnClearAllInk) {
+        btnClearAllInk.addEventListener('click', () => {
+          writeGridEl.querySelectorAll('.tianzi-canvas').forEach((canvas) => {
+            const idx = Number(canvas.dataset.charIdx);
+            const key = `${conn.id}-${idx}`;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            delete csInkMap[key];
+            delete csInkDataUrls[key];
+            const badge = document.getElementById(`cs-ink-status-${idx}`);
+            if (badge) {
+              badge.textContent = '待書寫';
+              badge.style.color = '#64748b';
+            }
+          });
+          showToast('🧹 已清空全部書寫方格，可重新練習！');
+        });
+      }
+
+      const btnStep2Done = document.getElementById('btn-cs-step2-done');
+      if (btnStep2Done) {
+        btnStep2Done.addEventListener('click', () => {
+          const allWritten = conn.writeChars.every((_, idx) => csInkMap[`${conn.id}-${idx}`]);
+          if (!allWritten) {
+            showToast('✏️ 請先於下方每個田字格試寫一遍目標字，完成後即可獲得星星！');
+            return;
+          }
+          const stu = getCurrentStudent();
+          recordComplexProgress(stu, conn.id, 'step2', `練寫「${conn.writeChars.join('')}」`, 2, { writesDone: 1 });
+          csStep = 'step3';
+          csOrthoIdx = 0;
+          csOrthoPicked = null;
+          csOrthoCorrectCount = 0;
+          render();
+        });
+      }
+    }
+
+    // Step 3: Orthography 4-choice quiz
+    document.querySelectorAll('[data-cs-ortho-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (csOrthoPicked !== null) return;
+        const conn = getActiveConnective();
+        const qs = conn.orthographyQuestions || [];
+        const q = qs[csOrthoIdx] || qs[0];
+        const idx = Number(btn.dataset.csOrthoOpt);
+        csOrthoPicked = idx;
+        if (idx === q.answerIndex) {
+          csOrthoCorrectCount += 1;
+          if (window.FungSFX) window.FungSFX.success();
+        }
+        render();
+      });
+    });
+
+    const btnOrthoNext = document.getElementById('btn-cs-ortho-next');
+    if (btnOrthoNext) {
+      btnOrthoNext.addEventListener('click', () => {
+        const conn = getActiveConnective();
+        const qs = conn.orthographyQuestions || [];
+        if (csOrthoIdx + 1 < qs.length) {
+          csOrthoIdx += 1;
+          csOrthoPicked = null;
+          render();
+        } else {
+          const stu = getCurrentStudent();
+          recordComplexProgress(stu, conn.id, 'step3', `形近字 ${csOrthoCorrectCount}/${qs.length}`, 3, {
+            orthoCorrect: csOrthoCorrectCount,
+            orthoTotal: qs.length
+          });
+          csOrthoIdx = 0;
+          csOrthoPicked = null;
+          csOrthoCorrectCount = 0;
+          csStep = 'step4';
+          render();
+        }
+      });
+    }
+
+    // Step 4 & Step 5: Scenes, Fade Out Cue, and Self-Check
+    document.querySelectorAll('[data-cs-scene]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        csSceneIdx = Number(btn.dataset.csScene);
+        csSelfCheck = {};
+        csShowModelSentence = false;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-cs-fade]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        csFadeLevel = btn.dataset.csFade;
+        csSelfCheck = {};
+        csShowModelSentence = false;
+        render();
+      });
+    });
+
+    const btnToggleModel = document.getElementById('btn-cs-toggle-model');
+    if (btnToggleModel) {
+      btnToggleModel.addEventListener('click', () => {
+        csShowModelSentence = !csShowModelSentence;
+        render();
+      });
+    }
+
+    document.querySelectorAll('[data-cs-check]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        csSelfCheck[chk.dataset.csCheck] = chk.checked;
+        render();
+      });
+    });
+
+    const btnStep4Done = document.getElementById('btn-cs-step4-done');
+    if (btnStep4Done) {
+      btnStep4Done.addEventListener('click', () => {
+        const checkedCount = Object.values(csSelfCheck).filter(Boolean).length;
+        if (checkedCount < 3) {
+          showToast('請先朗讀造句並於自檢清單剔選最少 3 項！');
+          return;
+        }
+        const stu = getCurrentStudent();
+        const conn = getActiveConnective();
+        const sc = (conn.scenes && conn.scenes[csSceneIdx]) || conn.scenes[0];
+        recordComplexProgress(stu, conn.id, 'step4', `${sc.title} (${checkedCount}/4)`, 4, { sentencesSpoken: 1 });
+        csSelfCheck = {};
+        csShowModelSentence = false;
+        csStep = 'step5';
+        csFadeLevel = 'A';
+        render();
+      });
+    }
+
+    const btnStep5Done = document.getElementById('btn-cs-step5-done');
+    if (btnStep5Done) {
+      btnStep5Done.addEventListener('click', () => {
+        const checkedCount = Object.values(csSelfCheck).filter(Boolean).length;
+        if (checkedCount < 2) {
+          showToast('請完成無提示口頭造句後，於下方自檢剔選最少 2 項！');
+          return;
+        }
+        const stu = getCurrentStudent();
+        const conn = getActiveConnective();
+        const sc = (conn.scenes && conn.scenes[csSceneIdx]) || conn.scenes[0];
+        recordComplexProgress(stu, conn.id, 'step5', `Fade ${csFadeLevel} · ${sc.title}`, 4, { sentencesSpoken: 1 });
+        csSelfCheck = {};
+        csShowModelSentence = false;
+        if (csFadeLevel === 'A') csFadeLevel = 'B';
+        else if (csFadeLevel === 'B') csFadeLevel = 'C';
+        else {
+          csFadeLevel = 'A';
+          csStep = 'step6a';
+        }
+        render();
+      });
+    }
+
+    // Step 6A: Contrastive Duel
+    document.querySelectorAll('[data-cs-duel-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (csDuelPicked !== null) return;
+        const d = getComplexData().CONTRAST_DUEL || [];
+        const item = d[csDuelIdx] || d[0];
+        csDuelPicked = btn.dataset.csDuelOpt;
+        if (csDuelPicked === item.answerId) {
+          csDuelScore += 1;
+          if (window.FungSFX) window.FungSFX.success();
+        }
+        render();
+      });
+    });
+
+    const btnDuelNext = document.getElementById('btn-cs-duel-next');
+    if (btnDuelNext) {
+      btnDuelNext.addEventListener('click', () => {
+        const d = getComplexData().CONTRAST_DUEL || [];
+        if (csDuelIdx + 1 < d.length) {
+          csDuelIdx += 1;
+          csDuelPicked = null;
+          render();
+        } else {
+          const stu = getCurrentStudent();
+          const conn = getActiveConnective();
+          recordComplexProgress(stu, conn.id, 'step6a', `大對決 ${csDuelScore}/${d.length}`, 4, {
+            duelCorrect: csDuelScore,
+            duelTotal: d.length
+          });
+          csDuelIdx = 0;
+          csDuelPicked = null;
+          csDuelScore = 0;
+          csStep = 'step6b';
+          render();
+        }
+      });
+    }
+
+    // Step 6B: Pure Logic Judgement (正確字眼下的前後句邏輯正誤裁判)
+    document.querySelectorAll('[data-cs-judge-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        csJudgeScope = btn.dataset.csJudgeScope;
+        csJudgeIdx = 0;
+        csJudgePicked = null;
+        csJudgeScore = 0;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-cs-judge-ans]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (csJudgePicked !== null) return;
+        const conn = getActiveConnective();
+        const allItems = getComplexData().LOGIC_JUDGE || [];
+        const items = csJudgeScope === 'all' ? allItems : allItems.filter((j) => j.connectiveId === conn.id);
+        const item = items[csJudgeIdx] || items[0];
+        const guess = btn.dataset.csJudgeAns === 'true';
+        csJudgePicked = guess;
+        if (guess === item.isLogical) {
+          csJudgeScore += 1;
+          if (window.FungSFX) window.FungSFX.success();
+        }
+        render();
+      });
+    });
+
+    const btnJudgeNext = document.getElementById('btn-cs-judge-next');
+    if (btnJudgeNext) {
+      btnJudgeNext.addEventListener('click', () => {
+        const conn = getActiveConnective();
+        const allItems = getComplexData().LOGIC_JUDGE || [];
+        const items = csJudgeScope === 'all' ? allItems : allItems.filter((j) => j.connectiveId === conn.id);
+        if (csJudgeIdx + 1 < items.length) {
+          csJudgeIdx += 1;
+          csJudgePicked = null;
+          render();
+        } else {
+          const stu = getCurrentStudent();
+          recordComplexProgress(stu, conn.id, 'step6b', `邏輯裁判 ${csJudgeScore}/${items.length}`, 4, {
+            judgeCorrect: csJudgeScore,
+            judgeTotal: items.length
+          });
+          csJudgeIdx = 0;
+          csJudgePicked = null;
+          csJudgeScore = 0;
+          csStep = 'step6c';
+          initComplexBuildQuestion(conn);
+          render();
+        }
+      });
+    }
+
+    // Step 6C: Word-Block Sentence Builder + Daily Life Check-in
+    document.querySelectorAll('[data-cs-block-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const poolPos = Number(btn.dataset.csBlockPick);
+        if (!csBuildSelected.includes(poolPos)) {
+          csBuildSelected.push(poolPos);
+          csBuildResult = null;
+          render();
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-cs-block-unpick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pos = Number(btn.dataset.csBlockUnpick);
+        csBuildSelected.splice(pos, 1);
+        csBuildResult = null;
+        render();
+      });
+    });
+
+    const btnBuildReset = document.getElementById('btn-cs-build-reset');
+    if (btnBuildReset) {
+      btnBuildReset.addEventListener('click', () => {
+        csBuildSelected = [];
+        csBuildResult = null;
+        render();
+      });
+    }
+
+    const btnBuildCheck = document.getElementById('btn-cs-build-check');
+    if (btnBuildCheck) {
+      btnBuildCheck.addEventListener('click', () => {
+        const conn = getActiveConnective();
+        const builds = conn.buildItems || [];
+        const item = builds[csBuildIdx] || builds[0];
+        const built = csBuildSelected.map((pIdx) => item.blocks[csBuildPoolOrder[pIdx]]).join('');
+        if (built === item.fullSentence) {
+          csBuildResult = 'ok';
+          if (window.FungSFX) window.FungSFX.celebrate();
+          showToast('🎉 詞塊順序完全正確！請按朗讀或錄音大聲讀一次！', true);
+        } else {
+          csBuildResult = 'wrong';
+          showToast('💡 順序尚差少少，先留意連接詞應放在哪個位置！');
+        }
+        render();
+      });
+    }
+
+    const btnBuildNext = document.getElementById('btn-cs-build-next');
+    if (btnBuildNext) {
+      btnBuildNext.addEventListener('click', () => {
+        const conn = getActiveConnective();
+        const builds = conn.buildItems || [];
+        if (csBuildIdx + 1 < builds.length) {
+          csBuildIdx += 1;
+          initComplexBuildQuestion(conn);
+          render();
+        } else {
+          const stu = getCurrentStudent();
+          recordComplexProgress(stu, conn.id, 'step6c', `句塊重組 (${builds.length}/${builds.length})`, 4, { stepsCompleted: 1 });
+          csBuildIdx = 0;
+          initComplexBuildQuestion(conn);
+          render();
+        }
+      });
+    }
+
+    const btnLifeCheckin = document.getElementById('btn-cs-life-checkin');
+    if (btnLifeCheckin) {
+      btnLifeCheckin.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        const conn = getActiveConnective();
+        const todayHK = getTodayDateHK();
+        if (!stu.artLevelProgress) stu.artLevelProgress = {};
+        if (!stu.artLevelProgress._lifeChecks) stu.artLevelProgress._lifeChecks = {};
+        if (stu.artLevelProgress._lifeChecks[conn.id] === todayHK) {
+          showToast('🏠 今天已完成此連接詞的生活實戰打卡！');
+          return;
+        }
+        stu.artLevelProgress._lifeChecks[conn.id] = todayHK;
+        recordComplexProgress(stu, conn.id, 'life', `生活實戰打卡`, 2, { lifeChecks: 1 });
+        render();
       });
     }
 
@@ -4959,7 +6181,7 @@
     document.addEventListener('click', (e) => {
       if (!window.FungSFX) return;
       const hit = e.target && e.target.closest
-        ? e.target.closest('.nav-tab, .mb-tab, .dash-tile:not(.dash-tile-soon), .sound-pill, .level-tab, .mtr-station-node')
+        ? e.target.closest('.nav-tab, .mb-tab, .dash-tile:not(.dash-tile-soon), .sound-pill, .level-tab, .mtr-station-node, .cs-conn-pill, .cs-step-tab, .cs-fade-tab, .cs-block-chip')
         : null;
       if (hit) window.FungSFX.tap();
     });

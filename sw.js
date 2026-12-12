@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v13';
+const CACHE_NAME = 'fung-sir-st-hub-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -12,6 +12,7 @@ const ASSETS = [
   './js/students-seed.js',
   './js/articulation-data.js',
   './js/stories-data.js',
+  './js/complex-data.js',
   './js/illustrations.js',
   './js/default-data.js',
   './js/cloud-sync.js',

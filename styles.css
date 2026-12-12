@@ -4334,3 +4334,494 @@ button {
     padding: 12px 10px;
   }
 }
+
+/* ==========================================================================
+   v3.8 Complex Sentences Architect (複句建築師)
+   ========================================================================== */
+.cs-conn-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cs-conn-pill {
+  padding: 9px 14px;
+  border-radius: 16px;
+  border: 2px solid var(--border-soft);
+  border-bottom: 4px solid #cbd5e1;
+  background: #ffffff;
+  font-weight: 900;
+  font-size: 0.88rem;
+  color: var(--ink-800);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.cs-conn-pill:hover {
+  transform: translateY(-1px);
+  border-color: var(--sky-400);
+}
+
+.cs-conn-pill.is-active {
+  background: linear-gradient(145deg, #0284c7 0%, #38bdf8 100%);
+  border-color: #0284c7;
+  border-bottom-color: #0369a1;
+  color: #ffffff;
+}
+
+.cs-step-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 8px;
+  border-radius: 18px;
+  background: #f8fafc;
+  border: 1.5px solid var(--sky-100);
+}
+
+.cs-step-tab {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--ink-600);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cs-step-tab:hover {
+  background: #ffffff;
+  color: var(--sky-700);
+}
+
+.cs-step-tab.is-active {
+  background: #ffffff;
+  border-color: var(--sun-400);
+  border-bottom: 3px solid var(--sun-500);
+  color: var(--ink-900);
+  box-shadow: 0 4px 10px -4px rgba(245, 158, 11, 0.28);
+}
+
+.cs-panel-box {
+  padding: 18px;
+  border-radius: 22px;
+  border: 2px solid var(--sky-100);
+  background: linear-gradient(155deg, #ffffff 0%, #f8fbff 100%);
+}
+
+.cs-word-display {
+  text-align: center;
+  padding: 20px 14px;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #fffbeb 0%, #e0f2fe 100%);
+  border: 2px solid var(--sun-300);
+  margin-bottom: 14px;
+}
+
+.cs-big-conn {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--ink-900);
+  letter-spacing: 0.04em;
+  margin: 6px 0;
+}
+
+.cs-logic-rule-box {
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--sky-200);
+  color: var(--ink-800);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  margin-bottom: 14px;
+}
+
+/* Step 2: Tianzi Handwriting Grid (Model top + Writing Canvas below) */
+.cs-write-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cs-tianzi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 14px;
+  margin: 12px 0 16px;
+}
+
+.cs-tianzi-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 18px;
+  background: #ffffff;
+  border: 2px solid var(--sky-200);
+}
+
+.tianzi-model-box {
+  width: 100%;
+  max-width: 150px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  border: 2px solid #f59e0b;
+  border-radius: 12px;
+  background: #fffbeb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.7rem;
+  font-weight: 900;
+  color: #1e293b;
+  user-select: none;
+}
+
+.tianzi-model-box::before,
+.tianzi-canvas-wrap::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  border-left: 1.5px dashed rgba(239, 68, 68, 0.35);
+  pointer-events: none;
+}
+
+.tianzi-model-box::after,
+.tianzi-canvas-wrap::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed rgba(239, 68, 68, 0.35);
+  pointer-events: none;
+}
+
+.tianzi-model-speak {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  padding: 3px 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--sky-700);
+  cursor: pointer;
+}
+
+.tianzi-canvas-wrap {
+  width: 100%;
+  max-width: 150px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  border: 2.5px solid var(--sky-400);
+  border-radius: 12px;
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.tianzi-trace-ghost {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.7rem;
+  font-weight: 900;
+  color: rgba(148, 163, 184, 0.36);
+  pointer-events: none;
+  user-select: none;
+}
+
+.cs-tianzi-grid.show-trace .tianzi-trace-ghost {
+  display: flex;
+}
+
+.tianzi-canvas {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.tianzi-foot {
+  width: 100%;
+  max-width: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* Step 3: 4-Choice Orthography Grid */
+.cs-ortho-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.cs-ortho-opt {
+  padding: 16px 12px;
+  border-radius: 18px;
+  border: 2px solid var(--sky-200);
+  border-bottom: 5px solid var(--sky-300);
+  background: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.cs-ortho-opt:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--sun-400);
+}
+
+.cs-ortho-opt.is-correct {
+  background: #ecfdf5;
+  border-color: #10b981;
+  border-bottom-color: #059669;
+  color: #047857;
+}
+
+.cs-ortho-opt.is-wrong {
+  background: #fff1f2;
+  border-color: #fb7185;
+  border-bottom-color: #e11d48;
+  color: #be123c;
+}
+
+/* Step 4 & 5: 2-Panel Scene Storyboard & Cue Fading */
+.cs-two-panel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 14px 0;
+}
+
+.cs-panel-card {
+  padding: 12px;
+  border-radius: 20px;
+  border: 2px solid var(--sky-200);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-panel-art {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #f0f9ff;
+}
+
+.cs-panel-art svg,
+.cs-panel-art img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.cs-panel-cue {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--ink-900);
+  text-align: center;
+}
+
+.cs-bridge-pill {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  font-weight: 900;
+  font-size: 0.95rem;
+  color: #92400e;
+  text-align: center;
+  min-width: 72px;
+}
+
+.cs-fade-mystery {
+  height: 100%;
+  min-height: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #ede9fe 0%, #fef3c7 100%);
+  border: 2px dashed #8b5cf6;
+  color: #5b21b6;
+  font-weight: 800;
+}
+
+.cs-fade-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cs-fade-tab {
+  padding: 8px 13px;
+  border-radius: 14px;
+  border: 2px solid var(--border-soft);
+  background: #ffffff;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.cs-fade-tab.is-active {
+  background: #ede9fe;
+  border-color: #8b5cf6;
+  color: #5b21b6;
+}
+
+/* Step 6B: Logic Judge */
+.cs-judge-sentence-card {
+  padding: 20px 18px;
+  border-radius: 20px;
+  background: #ffffff;
+  border: 2.5px solid var(--sky-300);
+  text-align: center;
+  font-size: 1.24rem;
+  font-weight: 900;
+  line-height: 1.75;
+  color: var(--ink-900);
+  margin: 12px 0 16px;
+}
+
+.cs-conn-mark {
+  display: inline-block;
+  padding: 1px 8px;
+  margin: 0 2px;
+  border-radius: 8px;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+}
+
+.cs-judge-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cs-judge-btn {
+  padding: 16px 14px;
+  border-radius: 18px;
+  border: 2px solid var(--border-soft);
+  border-bottom: 5px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 1.02rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.cs-judge-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.cs-judge-btn-yes { border-color: #86efac; border-bottom-color: #34d399; color: #15803d; background: #f0fdf4; }
+.cs-judge-btn-no { border-color: #fecdd3; border-bottom-color: #fb7185; color: #be123c; background: #fff1f2; }
+
+/* Step 6C: Word-Block Sentence Builder */
+.cs-builder-tray {
+  min-height: 70px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 2px dashed var(--sky-400);
+  background: #ffffff;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.cs-builder-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.cs-block-chip {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--sky-300);
+  border-bottom: 4px solid var(--sky-400);
+  background: #f0f9ff;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+
+.cs-block-chip.is-placed {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  border-bottom-color: #d97706;
+}
+
+.cs-block-chip.is-used {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+@media (max-width: 680px) {
+  .cs-two-panel-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cs-bridge-pill {
+    justify-self: center;
+  }
+
+  .cs-big-conn {
+    font-size: 1.5rem;
+  }
+
+  .cs-ortho-grid,
+  .cs-judge-actions {
+    grid-template-columns: 1fr;
+  }
+}
+

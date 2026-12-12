@@ -262,10 +262,12 @@ window.FUNG_TASKS_CATALOG = [
     subtitle: '複句建築師',
     icon: 'puzzle',
     tone: 'lavender',
-    status: 'coming_soon',
-    badge: '預留擴充範疇',
-    reward: '即將推出',
-    desc: '練習運用「雖然…但是…」、「因為…所以…」、「如果…就…」等關聯詞建構流暢長句表達。'
+    status: 'live',
+    targetTab: 'complex',
+    badge: '6 組連接詞 · 6 步進階',
+    reward: '+4⭐',
+    desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。',
+    missionType: 'complex'
   },
   {
     id: 'reading_recognition',
