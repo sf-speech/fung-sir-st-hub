@@ -4,6 +4,15 @@
  */
 window.FungCloud = (function () {
   const ENDPOINT_STORAGE_KEY = 'fung_sir_apps_script_url_v3';
+  const legacyStrippedCodes = new Set();
+
+  function normalizeCode(val) {
+    let s = String(val === null || val === undefined ? '' : val).trim();
+    if (/^\d{1,5}$/.test(s)) {
+      s = s.padStart(5, '0');
+    }
+    return s;
+  }
 
   function getEndpoint() {
     try {
@@ -48,21 +57,47 @@ window.FungCloud = (function () {
   async function fetchStudent(code) {
     const url = getEndpoint();
     if (!url || !code) return { ok: false, offline: true };
+    const clean = normalizeCode(code);
     const sep = url.includes('?') ? '&' : '?';
-    return requestWithTimeout(
-      `${url}${sep}action=student&code=${encodeURIComponent(code)}&_t=${Date.now()}`,
+    const res = await requestWithTimeout(
+      `${url}${sep}action=student&code=${encodeURIComponent(clean)}&_t=${Date.now()}`,
       { method: 'GET' }
     );
+    if (res && res.ok && res.student) {
+      legacyStrippedCodes.delete(clean);
+      res.student.code = normalizeCode(res.student.code);
+      return res;
+    }
+    // 兼容尚未更新至新版 Code.gs、前導零被試算表吃掉之舊部署（如 03489 -> 3489）
+    if ((!res || !res.ok) && /^0+\d+$/.test(clean)) {
+      const stripped = clean.replace(/^0+/, '');
+      const fallbackRes = await requestWithTimeout(
+        `${url}${sep}action=student&code=${encodeURIComponent(stripped)}&_t=${Date.now()}`,
+        { method: 'GET' }
+      ).catch(() => null);
+      if (fallbackRes && fallbackRes.ok && fallbackRes.student) {
+        legacyStrippedCodes.add(clean);
+        fallbackRes.student.code = clean;
+        return fallbackRes;
+      }
+    }
+    return res;
   }
 
   async function fetchChatThread(code) {
     const url = getEndpoint();
     if (!url || !code) return { ok: false, offline: true };
+    const clean = normalizeCode(code);
     const sep = url.includes('?') ? '&' : '?';
     return requestWithTimeout(
-      `${url}${sep}action=chat_thread&code=${encodeURIComponent(code)}&_t=${Date.now()}`,
+      `${url}${sep}action=chat_thread&code=${encodeURIComponent(clean)}&_t=${Date.now()}`,
       { method: 'GET' }
-    ).catch((err) => ({ ok: false, error: String(err) }));
+    ).then((res) => {
+      if (res && res.ok && Array.isArray(res.messages)) {
+        res.messages = res.messages.map((m) => ({ ...m, code: normalizeCode(m.code) }));
+      }
+      return res;
+    }).catch((err) => ({ ok: false, error: String(err) }));
   }
 
   async function postJson(payload) {
@@ -77,17 +112,28 @@ window.FungCloud = (function () {
 
   function syncStudent(student, logEntry = null) {
     if (!isConnected() || !student) return Promise.resolve({ ok: false, offline: true });
+    const clean = normalizeCode(student.code);
+    const outgoingStu = legacyStrippedCodes.has(clean)
+      ? { ...student, code: clean.replace(/^0+/, '') }
+      : { ...student, code: clean };
     return postJson({
       action: 'sync_student',
-      student,
+      student: outgoingStu,
       logEntry
+    }).then((res) => {
+      if (res && res.ok && res.student) {
+        res.student.code = normalizeCode(res.student.code);
+      }
+      return res;
     }).catch((err) => ({ ok: false, error: String(err) }));
   }
 
   function sendPrivateMessage(messageObj) {
     if (!isConnected()) return Promise.resolve({ ok: false, offline: true });
+    const clean = normalizeCode(messageObj && messageObj.code);
     const payload = {
       ...messageObj,
+      code: clean,
       topic: (messageObj && messageObj.topic) || '家長',
       sender: 'parent'
     };
@@ -110,6 +156,7 @@ window.FungCloud = (function () {
     getEndpoint,
     setEndpoint,
     isConnected,
+    normalizeCode,
     fetchBootstrap,
     fetchStudent,
     fetchChatThread,

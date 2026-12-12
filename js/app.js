@@ -189,8 +189,9 @@
 
   function upsertStudent(stuObj) {
     if (!stuObj || !stuObj.code) return;
+    stuObj.code = normalizeCode(stuObj.code);
     ensureStudentWeekFresh(stuObj);
-    const idx = state.students.findIndex((s) => s.code === String(stuObj.code));
+    const idx = state.students.findIndex((s) => normalizeCode(s.code) === stuObj.code);
     if (idx >= 0) {
       state.students[idx] = { ...state.students[idx], ...stuObj };
     } else {
@@ -258,6 +259,12 @@
     el.textContent = msg;
     layer.appendChild(el);
     setTimeout(() => el.remove(), 3200);
+  }
+
+  function normalizeCode(val) {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    return /^\d{1,5}$/.test(s) ? s.padStart(5, '0') : s;
   }
 
   function escapeHtml(str) {
@@ -2092,10 +2099,12 @@
     const display = formatStudentDisplay(stu);
     const isCloud = window.FungCloud && window.FungCloud.isConnected();
 
+    const myCode = normalizeCode(stu.code);
     const myThread = state.parentMessages
-      .filter((m) => String(m.code || '').trim() === String(stu.code).trim())
+      .filter((m) => normalizeCode(m.code) === myCode)
       .map((m) => ({
         ...m,
+        code: normalizeCode(m.code),
         sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
       }))
       .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
@@ -2273,7 +2282,7 @@
     // Group messages into 1-to-1 WhatsApp conversation threads per student code
     const threadsMap = new Map();
     state.parentMessages.forEach((rawM) => {
-      const c = String(rawM.code || '').trim();
+      const c = normalizeCode(rawM.code);
       if (!c) return;
       const m = {
         ...rawM,
@@ -3455,6 +3464,7 @@
               if (Array.isArray(res.privateMessages)) {
                 state.parentMessages = res.privateMessages.map((m) => ({
                   ...m,
+                  code: normalizeCode(m.code),
                   sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
                 }));
               }
@@ -3600,6 +3610,7 @@
           if (res && res.ok && Array.isArray(res.privateMessages)) {
             state.parentMessages = res.privateMessages.map((m) => ({
               ...m,
+              code: normalizeCode(m.code),
               sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
             }));
             saveState();
@@ -3618,14 +3629,15 @@
       if (!replyEl || !adminActiveChatCode) return;
       const text = replyEl.value.trim();
       if (!text) return;
-      const stuObj = lookupStudentByCode(adminActiveChatCode);
-      const stuDisp = stuObj ? `${formatStudentDisplay(stuObj)} (${stuObj.code})` : `編號 ${adminActiveChatCode}`;
+      const normActiveCode = normalizeCode(adminActiveChatCode);
+      const stuObj = lookupStudentByCode(normActiveCode);
+      const stuDisp = stuObj ? `${formatStudentDisplay(stuObj)} (${stuObj.code})` : `編號 ${normActiveCode}`;
       const nowHK = new Date(Date.now() + 8 * 3600 * 1000);
       const dateStr = `${nowHK.getUTCFullYear()}-${String(nowHK.getUTCMonth() + 1).padStart(2, '0')}-${String(nowHK.getUTCDate()).padStart(2, '0')} ${String(nowHK.getUTCHours()).padStart(2, '0')}:${String(nowHK.getUTCMinutes()).padStart(2, '0')}`;
       const replyObj = {
         id: 'reply-' + Date.now(),
         date: dateStr,
-        code: String(adminActiveChatCode),
+        code: normActiveCode,
         studentDisplay: stuDisp,
         topic: '馮Sir回覆',
         sender: 'therapist',
@@ -3633,7 +3645,7 @@
         status: '已回覆'
       };
       state.parentMessages.forEach((m) => {
-        if (String(m.code) === String(adminActiveChatCode) && m.status !== '已回覆') {
+        if (normalizeCode(m.code) === normActiveCode && m.status !== '已回覆') {
           m.status = '已回覆';
         }
       });
@@ -3644,7 +3656,7 @@
 
       if (window.FungCloud && window.FungCloud.isConnected()) {
         window.FungCloud.adminCall('admin_reply_message', adminPasswordSession, {
-          code: adminActiveChatCode,
+          code: normActiveCode,
           studentDisplay: stuDisp,
           message: text
         }).then((res) => {
@@ -3859,14 +3871,16 @@
   }
 
   async function loadStudentChatThread(code, showNotice = false) {
-    if (!code || !window.FungCloud || !window.FungCloud.isConnected()) return;
+    const normCode = normalizeCode(code);
+    if (!normCode || !window.FungCloud || !window.FungCloud.isConnected()) return;
     chatSyncLoading = true;
     try {
-      const res = await window.FungCloud.fetchChatThread(code);
+      const res = await window.FungCloud.fetchChatThread(normCode);
       if (res && res.ok && Array.isArray(res.messages)) {
-        const otherMsgs = state.parentMessages.filter((m) => String(m.code) !== String(code));
+        const otherMsgs = state.parentMessages.filter((m) => normalizeCode(m.code) !== normCode);
         const normalized = res.messages.map((m) => ({
           ...m,
+          code: normalizeCode(m.code || normCode),
           sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
         }));
         state.parentMessages = [...otherMsgs, ...normalized];

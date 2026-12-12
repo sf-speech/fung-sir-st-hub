@@ -120,13 +120,15 @@ function setupSheets() {
     studentsSheet.getRange(2, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
   }
 
-  ensureSheet_(ss, 'PracticeLogs', [
+  var logsSheet = ensureSheet_(ss, 'PracticeLogs', [
     'timestampHK', 'code', 'grade', 'activityType', 'targetId', 'levelKey', 'scoreSummary', 'starsEarned'
   ]);
+  logsSheet.getRange('B:B').setNumberFormat('@');
 
-  ensureSheet_(ss, 'PrivateMessages', [
+  var msgsSheet = ensureSheet_(ss, 'PrivateMessages', [
     'id', 'dateHK', 'code', 'studentDisplay', 'topic', 'message', 'status'
   ]);
+  msgsSheet.getRange('C:C').setNumberFormat('@');
 
   var settingsSheet = ensureSheet_(ss, 'Settings', ['key', 'value']);
   if (settingsSheet.getLastRow() <= 1) {
@@ -178,6 +180,14 @@ function getNowHKString_() {
   return Utilities.formatDate(new Date(), 'Asia/Hong_Kong', 'yyyy-MM-dd HH:mm');
 }
 
+function normalizeCode_(val) {
+  var s = String(val === null || val === undefined ? '' : val).trim();
+  if (/^\d{1,5}$/.test(s)) {
+    while (s.length < 5) s = '0' + s;
+  }
+  return s;
+}
+
 function parseJsonSafe_(val, fallback) {
   if (val === null || val === undefined || val === '') return fallback;
   if (typeof val !== 'string') return val;
@@ -210,7 +220,7 @@ function rowToStudent_(row) {
   var isNewWeek = weekKey !== currentWeek;
 
   return {
-    code: String(row[0] || '').trim(),
+    code: normalizeCode_(row[0]),
     grade: String(row[1] || 'P1'),
     adjective: String(row[2] || '勇敢'),
     animal: String(row[3] || '海豚'),
@@ -240,7 +250,7 @@ function rowToStudent_(row) {
 
 function studentToRow_(s) {
   return [
-    String(s.code || ''),
+    normalizeCode_(s.code),
     String(s.grade || 'P1'),
     String(s.adjective || '勇敢'),
     String(s.animal || '海豚'),
@@ -292,7 +302,7 @@ function doGet(e) {
     var action = String(params.action || 'bootstrap');
 
     if (action === 'student') {
-      var code = String(params.code || '').trim();
+      var code = normalizeCode_(params.code);
       if (!code) return jsonOut_({ ok: false, error: '缺少學生編號' });
       var stuSheet = ss.getSheetByName('Students');
       if (!stuSheet || stuSheet.getLastRow() <= 1) {
@@ -300,7 +310,7 @@ function doGet(e) {
       }
       var rows = stuSheet.getRange(2, 1, stuSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues();
       for (var i = 0; i < rows.length; i++) {
-        if (String(rows[i][0]).trim() === code) {
+        if (normalizeCode_(rows[i][0]) === code) {
           return jsonOut_({ ok: true, weekKey: getCurrentHKWeekKey_(), student: rowToStudent_(rows[i]) });
         }
       }
@@ -308,14 +318,14 @@ function doGet(e) {
     }
 
     if (action === 'chat_thread') {
-      var chatCode = String(params.code || '').trim();
+      var chatCode = normalizeCode_(params.code);
       if (!chatCode) return jsonOut_({ ok: false, error: '缺少學生編號' });
       var msgRows = readAllObjects_(ss.getSheetByName('PrivateMessages'), [
         'id', 'date', 'code', 'studentDisplay', 'topic', 'message', 'status'
       ]);
       var thread = [];
       msgRows.forEach(function (m) {
-        if (String(m.code || '').trim() === chatCode) {
+        if (normalizeCode_(m.code) === chatCode) {
           m.code = chatCode;
           m.sender = (String(m.topic || '') === '馮Sir回覆') ? 'therapist' : 'parent';
           thread.push(m);
@@ -392,13 +402,14 @@ function doPost(e) {
     if (action === 'sync_student') {
       var stu = data.student;
       if (!stu || !stu.code) return jsonOut_({ ok: false, error: '無效學生資料' });
+      stu.code = normalizeCode_(stu.code);
       var stuSheet = ss.getSheetByName('Students');
       var rows = (stuSheet.getLastRow() > 1)
         ? stuSheet.getRange(2, 1, stuSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues()
         : [];
       var targetRowIdx = -1;
       for (var i = 0; i < rows.length; i++) {
-        if (String(rows[i][0]).trim() === String(stu.code).trim()) {
+        if (normalizeCode_(rows[i][0]) === stu.code) {
           targetRowIdx = i + 2;
           // 保留伺服器端由馮Sir設定嘅本週指定任務，防止學生端意外覆蓋
           stu.assignedTargets = parseJsonSafe_(rows[i][11], []);
@@ -409,25 +420,25 @@ function doPost(e) {
       stu.weeklyWeekKey = getCurrentHKWeekKey_();
       stu.lastActive = getNowHKString_();
       var newRow = studentToRow_(stu);
-      if (targetRowIdx > 0) {
-        stuSheet.getRange(targetRowIdx, 1, 1, STUDENT_HEADERS.length).setValues([newRow]);
-      } else {
-        stuSheet.appendRow(newRow);
-      }
+      var writeRowIdx = (targetRowIdx > 0) ? targetRowIdx : (stuSheet.getLastRow() + 1);
+      stuSheet.getRange(writeRowIdx, 1).setNumberFormat('@');
+      stuSheet.getRange(writeRowIdx, 1, 1, STUDENT_HEADERS.length).setValues([newRow]);
 
       if (data.logEntry) {
         var logSheet = ss.getSheetByName('PracticeLogs');
         if (logSheet) {
-          logSheet.appendRow([
+          var logNextRow = logSheet.getLastRow() + 1;
+          logSheet.getRange(logNextRow, 2).setNumberFormat('@');
+          logSheet.getRange(logNextRow, 1, 1, 8).setValues([[
             getNowHKString_(),
-            String(stu.code),
+            stu.code,
             String(stu.grade || ''),
             String(data.logEntry.activityType || ''),
             String(data.logEntry.targetId || ''),
             String(data.logEntry.levelKey || ''),
             String(data.logEntry.scoreSummary || ''),
             Number(data.logEntry.starsEarned || 0)
-          ]);
+          ]]);
         }
       }
       return jsonOut_({ ok: true, student: stu });
@@ -438,22 +449,25 @@ function doPost(e) {
       var msgSheet = ss.getSheetByName('PrivateMessages');
       var entryId = String(msg.id || ('msg-' + Date.now()));
       var nowStr = getNowHKString_();
+      var normCode = normalizeCode_(msg.code);
       var entry = [
         entryId,
         nowStr,
-        String(msg.code || '').trim(),
+        normCode,
         String(msg.studentDisplay || ''),
         String(msg.topic || '家長'),
         String(msg.message || ''),
         '未回覆'
       ];
-      msgSheet.appendRow(entry);
+      var msgNextRow = msgSheet.getLastRow() + 1;
+      msgSheet.getRange(msgNextRow, 3).setNumberFormat('@');
+      msgSheet.getRange(msgNextRow, 1, 1, 7).setValues([entry]);
       return jsonOut_({
         ok: true,
         message: {
           id: entryId,
           date: nowStr,
-          code: String(msg.code || '').trim(),
+          code: normCode,
           studentDisplay: String(msg.studentDisplay || ''),
           topic: String(msg.topic || '家長'),
           sender: 'parent',
@@ -478,7 +492,7 @@ function doPost(e) {
         var privateMessages = readAllObjects_(ss.getSheetByName('PrivateMessages'), [
           'id', 'date', 'code', 'studentDisplay', 'topic', 'message', 'status'
         ]).map(function (m) {
-          m.code = String(m.code || '').trim();
+          m.code = normalizeCode_(m.code);
           m.sender = (String(m.topic || '') === '馮Sir回覆') ? 'therapist' : 'parent';
           return m;
         });
@@ -496,12 +510,13 @@ function doPost(e) {
 
       if (action === 'admin_update_student') {
         var patch = data.student || {};
+        var normPatchCode = normalizeCode_(patch.code);
         var sSheet = ss.getSheetByName('Students');
         var sRows = (sSheet.getLastRow() > 1)
           ? sSheet.getRange(2, 1, sSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues()
           : [];
         for (var j = 0; j < sRows.length; j++) {
-          if (String(sRows[j][0]).trim() === String(patch.code).trim()) {
+          if (normalizeCode_(sRows[j][0]) === normPatchCode) {
             var existing = rowToStudent_(sRows[j]);
             if (patch.assignedTargets !== undefined) existing.assignedTargets = patch.assignedTargets;
             if (patch.weeklyTarget !== undefined) existing.weeklyTarget = Number(patch.weeklyTarget);
@@ -509,6 +524,7 @@ function doPost(e) {
             if (patch.adjective !== undefined) existing.adjective = patch.adjective;
             if (patch.petId !== undefined) existing.petId = patch.petId;
             if (patch.animal !== undefined) existing.animal = patch.animal;
+            sSheet.getRange(j + 2, 1).setNumberFormat('@');
             sSheet.getRange(j + 2, 1, 1, STUDENT_HEADERS.length).setValues([studentToRow_(existing)]);
             return jsonOut_({ ok: true, student: existing });
           }
@@ -553,7 +569,7 @@ function doPost(e) {
       }
 
       if (action === 'admin_reply_message') {
-        var targetCode = String(data.code || '').trim();
+        var targetCode = normalizeCode_(data.code);
         var replyText = String(data.message || '').trim();
         var stuDisp = String(data.studentDisplay || ('編號 ' + targetCode));
         if (!targetCode || !replyText) return jsonOut_({ ok: false, error: '缺少編號或回覆內容' });
@@ -561,14 +577,16 @@ function doPost(e) {
         if (pmSheet.getLastRow() > 1) {
           var pmRows = pmSheet.getRange(2, 1, pmSheet.getLastRow() - 1, 7).getValues();
           for (var p = 0; p < pmRows.length; p++) {
-            if (String(pmRows[p][2]).trim() === targetCode && String(pmRows[p][6]) === '未回覆') {
+            if (normalizeCode_(pmRows[p][2]) === targetCode && String(pmRows[p][6]) === '未回覆') {
               pmSheet.getRange(p + 2, 7).setValue('已回覆');
             }
           }
         }
         var replyId = 'reply-' + Date.now();
         var replyNow = getNowHKString_();
-        pmSheet.appendRow([replyId, replyNow, targetCode, stuDisp, '馮Sir回覆', replyText, '已回覆']);
+        var replyNextRow = pmSheet.getLastRow() + 1;
+        pmSheet.getRange(replyNextRow, 3).setNumberFormat('@');
+        pmSheet.getRange(replyNextRow, 1, 1, 7).setValues([[replyId, replyNow, targetCode, stuDisp, '馮Sir回覆', replyText, '已回覆']]);
         return jsonOut_({
           ok: true,
           message: {
