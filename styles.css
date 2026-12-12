@@ -3960,6 +3960,377 @@ button {
   }
 }
 
+/* ==========================================================================
+   v3.7 Upgrades: One-Tap Device Login & Clinical Homework-Check Workflow
+   ========================================================================== */
+.tag-rose {
+  background: var(--rose-100);
+  color: var(--rose-600);
+}
 
+.recent-login-section {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #fffef7 0%, #f0f9ff 100%);
+  border: 2px solid var(--sky-200);
+  box-shadow: 0 8px 20px -10px rgba(14, 165, 233, 0.25);
+}
 
+.recent-login-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--sky-700);
+}
 
+.btn-text-subtle {
+  background: transparent;
+  border: none;
+  color: var(--ink-500);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 10px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-text-subtle:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--ink-800);
+}
+
+.recent-login-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 10px;
+}
+
+.recent-login-item {
+  position: relative;
+}
+
+.recent-login-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 32px 10px 10px;
+  border-radius: 18px;
+  border: 2px solid var(--sky-200);
+  border-bottom: 4px solid var(--sky-300);
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.recent-login-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--sun-400);
+  box-shadow: 0 10px 22px -10px rgba(245, 158, 11, 0.32);
+}
+
+.recent-login-card:active {
+  transform: translateY(1px);
+  border-bottom-width: 2px;
+}
+
+.recent-pet-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  border: 2px solid var(--sun-200);
+  background: #fffbeb;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.recent-pet-avatar img,
+.recent-pet-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.recent-login-meta {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recent-login-name {
+  font-weight: 900;
+  font-size: 0.92rem;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recent-login-sub {
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--ink-500);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recent-login-meta .portal-tag {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+}
+
+.recent-remove-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(241, 245, 249, 0.92);
+  color: var(--ink-500);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.recent-remove-btn:hover {
+  background: var(--rose-100);
+  color: var(--rose-600);
+}
+
+.remember-device-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-700);
+  cursor: pointer;
+}
+
+.remember-device-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--sky-600);
+  flex-shrink: 0;
+}
+
+/* Home Direct Post-Session Message Banner */
+.fung-direct-note-btn {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 15px;
+  border-radius: 18px;
+  border: 2px solid #86efac;
+  border-bottom: 4px solid #34d399;
+  background: linear-gradient(145deg, #f0fdf4 0%, #ecfeff 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.fung-direct-note-btn:hover {
+  transform: translateY(-2px);
+}
+
+.fung-direct-note-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: #dcfce7;
+  color: #15803d;
+  white-space: nowrap;
+}
+
+.fung-direct-note-preview {
+  flex: 1;
+  min-width: 180px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-800);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fung-direct-note-cta {
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #0284c7;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Admin KPI Cards & Homework Check Workflow */
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.admin-kpi-card {
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: 2px solid var(--border-soft);
+  border-bottom: 4px solid #cbd5e1;
+  background: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.admin-kpi-card:hover {
+  transform: translateY(-2px);
+}
+
+.admin-kpi-card.is-active {
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+.admin-kpi-done { background: #f0fdf4; border-color: #86efac; border-bottom-color: #34d399; }
+.admin-kpi-progress { background: #eff6ff; border-color: #93c5fd; border-bottom-color: #60a5fa; }
+.admin-kpi-todo { background: #fff1f2; border-color: #fecdd3; border-bottom-color: #fda4af; }
+.admin-kpi-assigned { background: #fffbeb; border-color: #fde68a; border-bottom-color: #fbbf24; }
+
+.admin-kpi-num {
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink-900);
+}
+
+.admin-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-600);
+  margin-top: 4px;
+}
+
+.assign-art-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 16px;
+  border: 1.5px solid var(--border-soft);
+  background: #ffffff;
+}
+
+.assign-art-item:has(input:checked) {
+  background: var(--sky-50);
+  border-color: var(--sky-500);
+}
+
+.assign-art-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink-800);
+  cursor: pointer;
+}
+
+.assign-level-select {
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--sky-200);
+  background: #f8fafc;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--sky-700);
+}
+
+.drawer-qr-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--sky-300);
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.drawer-qr-svg {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.drawer-qr-svg svg {
+  width: 100%;
+  height: 100%;
+}
+
+.check-drawer {
+  background: linear-gradient(155deg, #f0f9ff 0%, #ffffff 100%);
+  border: 2px solid var(--sky-300, var(--sky-400));
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 18px;
+}
+
+.check-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.check-stat-box {
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--sky-100);
+  background: #ffffff;
+}
+
+@media (max-width: 780px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .recent-login-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .login-code-input {
+    font-size: 0.98rem;
+    letter-spacing: 0.04em;
+    padding: 12px 10px;
+  }
+}

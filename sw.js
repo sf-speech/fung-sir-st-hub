@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v12';
+const CACHE_NAME = 'fung-sir-st-hub-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -25,6 +25,7 @@ const ASSETS = [
   './assets/images/hk_scene_tram.jpg',
   './assets/images/hk_scene_ferry.jpg',
   './assets/images/hk_scene_peak.jpg',
+  './assets/images/hk_scene_ferris.jpg',
   './assets/images/pet_shiba.jpg',
   './assets/images/pet_cat.jpg',
   './assets/images/pet_rabbit.jpg',
@@ -43,7 +44,19 @@ const ASSETS = [
   './assets/images/tongue_s.jpg',
   './assets/images/tongue_c.jpg',
   './assets/images/tongue_m.jpg',
-  './assets/images/story_tart_1.jpg'
+  './assets/images/story_tart_1.jpg',
+  './assets/images/story_tart_2.jpg',
+  './assets/images/story_tart_3.jpg',
+  './assets/images/story_tart_4.jpg',
+  './assets/images/story_ferry_1.jpg',
+  './assets/images/story_ferry_2.jpg',
+  './assets/images/story_ferry_3.jpg',
+  './assets/images/story_ferry_4.jpg',
+  './assets/images/story_ferry_5.jpg',
+  './assets/images/story_ferry_6.jpg',
+  './assets/images/story_park_1.jpg',
+  './assets/images/story_park_2.jpg',
+  './assets/images/story_park_3.jpg'
 ];
 
 self.addEventListener('install', (event) => {

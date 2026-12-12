@@ -12,6 +12,7 @@ window.FungArt = (function () {
     landmark_tram: './assets/images/hk_scene_tram.jpg',
     landmark_ferry: './assets/images/hk_scene_ferry.jpg',
     landmark_peak: './assets/images/hk_scene_peak.jpg',
+    landmark_ferris: './assets/images/hk_scene_ferris.jpg',
     pet_shiba: './assets/images/pet_shiba.jpg',
     pet_cat: './assets/images/pet_cat.jpg',
     pet_rabbit: './assets/images/pet_rabbit.jpg',
@@ -30,7 +31,19 @@ window.FungArt = (function () {
     tongue_s: './assets/images/tongue_s.jpg',
     tongue_c: './assets/images/tongue_c.jpg',
     tongue_m: './assets/images/tongue_m.jpg',
-    'story_tart-1': './assets/images/story_tart_1.jpg'
+    'story_tart-1': './assets/images/story_tart_1.jpg',
+    'story_tart-2': './assets/images/story_tart_2.jpg',
+    'story_tart-3': './assets/images/story_tart_3.jpg',
+    'story_tart-4': './assets/images/story_tart_4.jpg',
+    'story_ferry-1': './assets/images/story_ferry_1.jpg',
+    'story_ferry-2': './assets/images/story_ferry_2.jpg',
+    'story_ferry-3': './assets/images/story_ferry_3.jpg',
+    'story_ferry-4': './assets/images/story_ferry_4.jpg',
+    'story_ferry-5': './assets/images/story_ferry_5.jpg',
+    'story_ferry-6': './assets/images/story_ferry_6.jpg',
+    'story_park-1': './assets/images/story_park_1.jpg',
+    'story_park-2': './assets/images/story_park_2.jpg',
+    'story_park-3': './assets/images/story_park_3.jpg'
   };
 
   function getAssetUrl(key) {

@@ -8,5 +8,5 @@ window.FUNG_CONFIG = {
   siteBaseUrl: 'https://sf-speech.github.io/fung-sir-st-hub/',
   schoolName: '魔法言語小天地',
   localDemoPin: 'fung2026',
-  version: 'v3.6'
+  version: 'v3.7'
 };

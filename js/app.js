@@ -10,6 +10,7 @@
       ? 'fung_sir_st_hub_state_v3_cloud'
       : 'fung_sir_st_hub_state_v3';
   const SESSION_KEY = 'fung_sir_active_code_v3';
+  const RECENT_LOGINS_KEY = 'fung_sir_recent_codes_v3';
 
   function ico(name, cls = '') {
     if (window.FungIcons && typeof window.FungIcons.svg === 'function') {
@@ -108,16 +109,63 @@
               sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
             }));
           }
+          if (!Array.isArray(parsed.practiceLogs)) {
+            parsed.practiceLogs = [];
+          }
           parsed.students.forEach(ensureStudentWeekFresh);
           return parsed;
         }
       }
     } catch (e) {}
+    if (!Array.isArray(base.practiceLogs)) base.practiceLogs = [];
     base.students.forEach(ensureStudentWeekFresh);
     return base;
   }
 
   let state = loadState();
+
+  function loadRecentCodes() {
+    try {
+      const raw = localStorage.getItem(RECENT_LOGINS_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      const out = [];
+      arr.forEach((rawCode) => {
+        const clean = normalizeCode(rawCode);
+        if (clean && !out.includes(clean) && state.students.some((s) => s.code === clean)) {
+          out.push(clean);
+        }
+      });
+      return out.slice(0, 5);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveRecentCode(code) {
+    const clean = normalizeCode(code);
+    if (!clean || !state.students.some((s) => s.code === clean)) return;
+    try {
+      const next = [clean, ...loadRecentCodes().filter((c) => c !== clean)].slice(0, 5);
+      localStorage.setItem(RECENT_LOGINS_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
+  function removeRecentCode(code) {
+    const clean = normalizeCode(code);
+    try {
+      const next = loadRecentCodes().filter((c) => c !== clean);
+      localStorage.setItem(RECENT_LOGINS_KEY, JSON.stringify(next));
+    } catch (e) {}
+  }
+
+  function clearRecentCodes() {
+    try {
+      localStorage.removeItem(RECENT_LOGINS_KEY);
+    } catch (e) {}
+  }
+
   let activeStudentCode = null;
   try {
     const savedCode = sessionStorage.getItem(SESSION_KEY);
@@ -128,12 +176,17 @@
 
   let currentTab = activeStudentCode ? 'home' : 'login';
   let loginInputVal = '';
+  let rememberThisDevice = true;
   let adminUnlocked = false;
   let adminPasswordSession = '';
   let adminSubTab = 'students';
   let adminSearchCode = '';
   let adminGradeFilter = 'ALL';
+  let adminStatusFilter = 'ALL';
   let adminAssignTargetCode = null;
+  let adminCheckTargetCode = null;
+  let adminDrawerQrCode = null;
+  let adminLogSearch = '';
   let qrGradeFilter = 'ALL';
   let adminActiveChatCode = null;
   let chatSyncLoading = false;
@@ -250,9 +303,32 @@
     showToast(`✨ 獲得 +${amount} 語言能量星！${reasonText || ''}`, true);
   }
 
+  function getNowHKTimestampString() {
+    const hk = new Date(Date.now() + 8 * 3600 * 1000);
+    return `${hk.getUTCFullYear()}-${String(hk.getUTCMonth() + 1).padStart(2, '0')}-${String(hk.getUTCDate()).padStart(2, '0')} ${String(hk.getUTCHours()).padStart(2, '0')}:${String(hk.getUTCMinutes()).padStart(2, '0')}`;
+  }
+
   function syncCurrentStudentToCloud(logEntry = null) {
     const stu = getCurrentStudent();
-    if (!stu || !window.FungCloud || !window.FungCloud.isConnected()) return;
+    if (!stu) return;
+    if (logEntry) {
+      if (!Array.isArray(state.practiceLogs)) state.practiceLogs = [];
+      state.practiceLogs.unshift({
+        timestampHK: getNowHKTimestampString(),
+        code: stu.code,
+        grade: stu.grade || '',
+        activityType: logEntry.activityType || '',
+        targetId: logEntry.targetId || '',
+        levelKey: logEntry.levelKey || '',
+        scoreSummary: logEntry.scoreSummary || '',
+        starsEarned: Number(logEntry.starsEarned || 0)
+      });
+      if (state.practiceLogs.length > 120) {
+        state.practiceLogs = state.practiceLogs.slice(0, 120);
+      }
+      saveState();
+    }
+    if (!window.FungCloud || !window.FungCloud.isConnected()) return;
     window.FungCloud.syncStudent(stu, logEntry).then((res) => {
       if (res && res.ok && res.student) {
         upsertStudent(res.student);
@@ -611,7 +687,7 @@
     awarenessWrongIdx = null;
   }
 
-  function loginWithStudent(stu) {
+  function loginWithStudent(stu, opts = {}) {
     ensureStudentWeekFresh(stu);
     activeStudentCode = stu.code;
     draftAdj = stu.adjective;
@@ -619,6 +695,10 @@
     try {
       sessionStorage.setItem(SESSION_KEY, stu.code);
     } catch (e) {}
+
+    if (opts.remember !== false && rememberThisDevice) {
+      saveRecentCode(stu.code);
+    }
 
     const mission = getMissionState(stu);
     if (mission.isRestricted && mission.allowedArtGroups.size > 0 && !mission.allowedArtGroups.has(artGroupId)) {
@@ -646,6 +726,7 @@
           render();
         }
       });
+      loadStudentChatThread(stu.code, false);
     }
   }
 
@@ -726,9 +807,13 @@
         <div style="flex:1;min-width:0;">
           <span class="portal-tag tag-sun">編號 ${escapeHtml(stu.code)} · ${escapeHtml(pet.name)}</span>
           <h2 style="margin:6px 0 4px;font-size:1.25rem;color:var(--ink-900);">${escapeHtml(display)}</h2>
-          <p style="margin:0 0 12px;font-size:0.86rem;color:var(--ink-500);">
+          <p style="margin:0 0 10px;font-size:0.86rem;color:var(--ink-500);">
             ${ico('star')} ${stu.stars} 顆能量星 · ${ico('calendar')} 本週完成 ${stu.weeklySessions}/${stu.weeklyTarget} 次
           </p>
+          <label class="remember-device-row">
+            <input type="checkbox" id="chk-remember-device" ${rememberThisDevice ? 'checked' : ''} />
+            <span>在這部裝置記住此編號，下次一按直接進入（公用 iPad 可取消勾選）</span>
+          </label>
           <button type="button" class="btn btn-primary" id="btn-enter-home" style="width:100%;">
             ${ico('sparkles')} 進入魔法小天地首頁 ${ico('arrow-right')}
           </button>
@@ -741,6 +826,46 @@
     const cloudPill = window.FungCloud && window.FungCloud.isConnected()
       ? `<span class="portal-tag tag-mint">${ico('cloud')} 雲端即時同步已連接</span>`
       : '';
+
+    const recentStudents = loadRecentCodes()
+      .map((c) => lookupStudentByCode(c))
+      .filter(Boolean);
+
+    const recentSectionHTML =
+      recentStudents.length === 0
+        ? ''
+        : `
+          <div class="recent-login-section" aria-label="本機常用帳號一按登入">
+            <div class="recent-login-head">
+              <span>${ico('sparkles')} 本機常用帳號（點一下直接進入）</span>
+              <button type="button" class="btn-text-subtle" id="btn-clear-recent-codes">清除紀錄</button>
+            </div>
+            <div class="recent-login-grid">
+              ${recentStudents
+                .map((s) => {
+                  ensureStudentWeekFresh(s);
+                  const done = s.weeklySessions || 0;
+                  const target = s.weeklyTarget || 3;
+                  const weekLabel =
+                    done >= target ? `${ico('check-circle')} 本週 ${done}/${target} 已達標` : `${ico('calendar')} 本週 ${done}/${target} 次`;
+                  return `
+                    <div class="recent-login-item">
+                      <button type="button" class="recent-login-card" data-quick-login="${escapeHtml(s.code)}">
+                        <div class="recent-pet-avatar">${window.FungArt.getPetAvatarSVG(s.petId)}</div>
+                        <div class="recent-login-meta">
+                          <div class="recent-login-name">${escapeHtml(formatStudentDisplay(s))}</div>
+                          <div class="recent-login-sub">編號 ${escapeHtml(s.code)} · ${ico('star')} ${s.stars}</div>
+                          <span class="portal-tag ${done >= target ? 'tag-mint' : 'tag-sky'}">${weekLabel}</span>
+                        </div>
+                      </button>
+                      <button type="button" class="recent-remove-btn" data-remove-recent="${escapeHtml(s.code)}" aria-label="移除編號 ${escapeHtml(s.code)} 本機紀錄" title="從此裝置移除">✕</button>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
 
     return `
       <section class="login-shell">
@@ -757,6 +882,8 @@
             ${cloudPill}
           </div>
 
+          ${recentSectionHTML}
+
           <form id="login-gate-form" style="margin-top:18px;">
             <label for="login-code-input" style="display:block;font-weight:800;margin-bottom:8px;text-align:center;color:var(--sky-700);">
               ${ico('backpack')} 輸入 5 位學生編號（例如 26001）
@@ -769,7 +896,7 @@
               pattern="[0-9]*"
               maxlength="5"
               autocomplete="off"
-              placeholder="輸入 5 位學生編號（如 26001）"
+              placeholder="輸入 5 位編號（如 26001）"
               value="${escapeHtml(loginInputVal)}"
             />
           </form>
@@ -973,6 +1100,23 @@
       }
     }
 
+    // 檢查馮Sir最新一對一課後提示或讚賞鼓勵
+    const stuThreadMsgs = (state.parentMessages || [])
+      .filter((m) => normalizeCode(m.code) === stu.code)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const latestThreadMsg = stuThreadMsgs[stuThreadMsgs.length - 1];
+    const hasTherapistNote =
+      latestThreadMsg && (latestThreadMsg.sender === 'therapist' || latestThreadMsg.topic === '馮Sir回覆');
+    const directNoteHTML = hasTherapistNote
+      ? `
+        <button type="button" class="fung-direct-note-btn" data-nav="contact">
+          <span class="fung-direct-note-badge">${ico('chat')} 馮Sir給你的專屬課後提示／鼓勵</span>
+          <span class="fung-direct-note-preview">${escapeHtml(latestThreadMsg.message)}</span>
+          <span class="fung-direct-note-cta">查看對話 ${ico('arrow-right')}</span>
+        </button>
+      `
+      : '';
+
     return `
       <!-- 1. 頂部：香港魔法主角舞台 ＋ 馮Sir的話（概念圖一統一畫風） -->
       <section class="card hero-stage-card">
@@ -1017,6 +1161,7 @@
           </div>
           <p class="fung-quote-text">${escapeHtml(formattedMsg)}</p>
         </div>
+        ${directNoteHTML}
       </section>
 
       <!-- 2. 個人化本週任務置頂提示 -->
@@ -2398,22 +2543,172 @@
     `;
   }
 
-  // ---------- VIEW 8: ADMIN PANEL ----------
+  // ---------- VIEW 8: ADMIN PANEL & CLINICAL WORKFLOW ----------
+  function buildParentHomeworkNotice(stu, overrideTargets = null, overrideWeeklyTarget = null) {
+    const cleanTargets = (overrideTargets !== null ? overrideTargets : stu.assignedTargets || []).filter(Boolean);
+    const targetCount = Number(overrideWeeklyTarget || stu.weeklyTarget || 3);
+    const baseSite =
+      ((window.FUNG_CONFIG && window.FUNG_CONFIG.siteBaseUrl) || window.location.href.split('?')[0]).split('?')[0];
+    const loginUrl = `${baseSite}?code=${encodeURIComponent(stu.code)}`;
+    const targetLines =
+      cleanTargets.length > 0
+        ? cleanTargets.map((t, idx) => `${idx + 1}. ${describeTarget(t).label}`).join('\n')
+        : '• 自由選擇「發音魔法屋」或「故事小導演」完成練習';
+    return [
+      `【魔法言語小天地 · 課後家居訓練通知】`,
+      `學生編號：${stu.code}（${formatStudentDisplay(stu)}）`,
+      `本週指定練習目標（建議每週 ${targetCount} 次 · 每次約 5 分鐘）：`,
+      targetLines,
+      `專屬一按登入連結（或掃描手冊 QR 通行證）：`,
+      loginUrl
+    ].join('\n');
+  }
+
+  function copyTextWithToast(text, successMsg) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(
+        () => showToast(successMsg || '已複製到剪貼簿！', true),
+        () => showToast('未能自動複製，請手動選取內容複製。')
+      );
+      return;
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      showToast(successMsg || '已複製到剪貼簿！', true);
+    } catch (err) {
+      showToast('目前裝置不支援自動複製，請手動選取內容。');
+    }
+  }
+
+  function sendTherapistMessageToStudent(targetStu, messageText, toastSuccessMsg = '') {
+    if (!targetStu || !messageText) return;
+    const normCode = normalizeCode(targetStu.code);
+    const stuDisp = `${formatStudentDisplay(targetStu)} (${normCode})`;
+    const replyObj = {
+      id: 'reply-' + Date.now(),
+      date: getNowHKTimestampString(),
+      code: normCode,
+      studentDisplay: stuDisp,
+      topic: '馮Sir回覆',
+      sender: 'therapist',
+      message: messageText,
+      status: '已回覆'
+    };
+    state.parentMessages.forEach((m) => {
+      if (normalizeCode(m.code) === normCode && m.status !== '已回覆') {
+        m.status = '已回覆';
+      }
+    });
+    state.parentMessages.push(replyObj);
+    saveState();
+    render();
+    if (adminSubTab === 'messages') scrollWaChatToBottom();
+
+    if (window.FungCloud && window.FungCloud.isConnected()) {
+      window.FungCloud.adminCall('admin_reply_message', adminPasswordSession, {
+        code: normCode,
+        studentDisplay: stuDisp,
+        message: messageText
+      }).then((res) => {
+        if (res && res.ok) {
+          if (toastSuccessMsg) showToast(toastSuccessMsg, true);
+        } else if (toastSuccessMsg) {
+          showToast('已儲存於本機對話；如未見雲端同步，請檢查 Apps Script 版本。');
+        }
+      }).catch(() => {
+        if (toastSuccessMsg) showToast('訊息已暫存本機，請檢查雲端連線。');
+      });
+    } else if (toastSuccessMsg) {
+      showToast(toastSuccessMsg, true);
+    }
+  }
+
+  async function refreshAdminCloudData(showNotice = true) {
+    if (!window.FungCloud || !window.FungCloud.isConnected()) {
+      if (showNotice) showToast('目前為本機預覽模式，已顯示最新本機紀錄。');
+      return;
+    }
+    try {
+      const res = await window.FungCloud.adminCall('admin_bootstrap', adminPasswordSession, {});
+      if (res && res.ok) {
+        if (Array.isArray(res.students) && res.students.length > 0) {
+          res.students.forEach(upsertStudent);
+        }
+        if (Array.isArray(res.privateMessages)) {
+          state.parentMessages = res.privateMessages.map((m) => ({
+            ...m,
+            code: normalizeCode(m.code),
+            sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
+          }));
+        }
+        if (Array.isArray(res.practiceLogs)) {
+          state.practiceLogs = res.practiceLogs.map((l) => ({ ...l, code: normalizeCode(l.code) }));
+        }
+        if (res.settings) Object.assign(state.settings, res.settings);
+        saveState();
+        render();
+        if (adminSubTab === 'messages') scrollWaChatToBottom();
+        if (showNotice) showToast('已從 Google Sheets 同步最新學生進度與紀錄！', true);
+      } else if (showNotice) {
+        showToast((res && res.error) || '同步失敗，請稍後再試。');
+      }
+    } catch (err) {
+      if (showNotice) showToast('同步雲端失敗，請檢查網絡連線。');
+    }
+  }
+
+  function renderDrawerQrCardHTML(stu) {
+    if (!stu || adminDrawerQrCode !== stu.code) return '';
+    const baseSite =
+      ((window.FUNG_CONFIG && window.FUNG_CONFIG.siteBaseUrl) || window.location.href.split('?')[0]).split('?')[0];
+    const loginUrl = `${baseSite}?code=${encodeURIComponent(stu.code)}`;
+    const qrSvg = window.FungQR ? window.FungQR.buildQrSvg(loginUrl) : '<p>QR 載入中</p>';
+    return `
+      <div class="drawer-qr-box">
+        <div class="drawer-qr-svg">${qrSvg}</div>
+        <div style="flex:1;min-width:190px;">
+          <span class="portal-tag tag-sky">${escapeHtml(stu.grade)} · 編號 ${escapeHtml(stu.code)}</span>
+          <div style="font-weight:900;font-size:0.98rem;margin:6px 0 4px;">${escapeHtml(formatStudentDisplay(stu))} 專屬通行證</div>
+          <p style="margin:0;font-size:0.78rem;color:var(--ink-500);word-break:break-all;">
+            讓家長即場用 iPad / 手機相機掃描，即可自動帶入編號登入並於裝置記住！<br />
+            <code>${escapeHtml(loginUrl)}</code>
+          </p>
+        </div>
+      </div>
+    `;
+  }
+
   function renderAssignMissionPanel() {
     if (!adminAssignTargetCode) return '';
     const targetStu = lookupStudentByCode(adminAssignTargetCode);
     if (!targetStu) return '';
     ensureStudentWeekFresh(targetStu);
+    const parsedTargets = (targetStu.assignedTargets || []).map(parseAssignedTarget).filter(Boolean);
     const currentSet = new Set(targetStu.assignedTargets || []);
 
     const artChecks = state.articulationGroups
       .map((g) => {
-        const checked = currentSet.has(g.id) || [...currentSet].some((t) => t.startsWith(`${g.id}:`));
+        const match = parsedTargets.find((p) => p.baseId === g.id);
+        const checked = Boolean(match);
+        const selectedLevel = (match && match.levelKey) || '';
         return `
-        <label class="assign-check-pill">
-          <input type="checkbox" name="assign-target" value="${escapeHtml(g.id)}" ${checked ? 'checked' : ''} />
-          <span>${ico('speech')} ${escapeHtml(g.code)} ${escapeHtml(g.name)}</span>
-        </label>`;
+        <div class="assign-art-item">
+          <label class="assign-art-check">
+            <input type="checkbox" name="assign-target" value="${escapeHtml(g.id)}" ${checked ? 'checked' : ''} />
+            <span>${ico('speech')} ${escapeHtml(g.code)} ${escapeHtml(g.name)}</span>
+          </label>
+          <select class="assign-level-select" data-level-for="${escapeHtml(g.id)}" aria-label="${escapeHtml(g.name)} 指定層級">
+            <option value="" ${!selectedLevel ? 'selected' : ''}>全部層級</option>
+            ${g.levels.map((lv) => `<option value="${escapeHtml(lv.key)}" ${selectedLevel === lv.key ? 'selected' : ''}>${escapeHtml(lv.shortLabel)}</option>`).join('')}
+          </select>
+        </div>`;
       })
       .join('');
 
@@ -2432,31 +2727,152 @@
       <div class="assign-panel" id="admin-assign-drawer">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <h3 style="margin:0;color:var(--sky-700);">
-            ${ico('target')} 指派「${escapeHtml(targetStu.code)} · ${escapeHtml(formatStudentDisplay(targetStu))}」本週任務
+            ${ico('target')} 課後一鍵派功課：「${escapeHtml(targetStu.code)} · ${escapeHtml(formatStudentDisplay(targetStu))}」
           </h3>
           <button type="button" class="btn btn-outline btn-sm" id="btn-close-assign">✕ 關閉</button>
         </div>
         <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--ink-700);">
-          勾選最少 1 項後，該學生首頁會置頂顯示「馮Sir本週任務」，完成前會隱藏未指派遊戲；<strong>若全部不勾選則開放全部練習</strong>。
+          剔選目標音組（可選指定層級如 L3 詞首）或分級故事後，學生首頁會置頂顯示「馮Sir本週任務」；<strong>全部不勾選則開放全部練習</strong>。
         </p>
         <form id="admin-assign-form" class="form-stack">
           <div>
-            <strong style="font-size:0.88rem;color:var(--sky-700);">發音音組：</strong>
+            <strong style="font-size:0.88rem;color:var(--sky-700);">發音音組（可指定層級）：</strong>
             <div class="assign-pills-grid">${artChecks}</div>
           </div>
           <div>
             <strong style="font-size:0.88rem;color:var(--sun-700);">分級故事：</strong>
             <div class="assign-pills-grid">${storyChecks}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <label class="remember-device-row" style="margin:2px 0 4px;">
+            <input type="checkbox" id="chk-assign-send-msg" checked />
+            <span>儲存同時傳送「本週課後練習通知」到學生／家長一對一對話框</span>
+          </label>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <label for="assign-weekly-target" style="font-weight:700;font-size:0.88rem;">本週次數目標：</label>
             <select id="assign-weekly-target" style="padding:6px 10px;border-radius:10px;border:1.5px solid var(--border-soft);">
               ${[1, 2, 3, 4, 5].map((n) => `<option value="${n}" ${(targetStu.weeklyTarget || 3) === n ? 'selected' : ''}>每週 ${n} 次</option>`).join('')}
             </select>
-            <button type="submit" class="btn btn-primary btn-sm">${ico('save')} 儲存本週任務</button>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-clear-assign">${ico('unlock')} 清空任務（開放全部練習）</button>
+            <button type="submit" class="btn btn-primary btn-sm">${ico('save')} 儲存並派發任務</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-copy-assign-notice">📋 複製家長通知</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-toggle-assign-qr">${ico('qr')} 顯示此生 QR</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-clear-assign">${ico('unlock')} 清空任務（開放全部）</button>
           </div>
         </form>
+        <div id="assign-qr-slot">${renderDrawerQrCardHTML(targetStu)}</div>
+      </div>
+    `;
+  }
+
+  function renderStudentCheckDrawer() {
+    if (!adminCheckTargetCode) return '';
+    const targetStu = lookupStudentByCode(adminCheckTargetCode);
+    if (!targetStu) return '';
+    ensureStudentWeekFresh(targetStu);
+
+    const done = targetStu.weeklySessions || 0;
+    const target = targetStu.weeklyTarget || 3;
+    const pct = Math.min(100, Math.round((done / target) * 100));
+    const statusTag =
+      done >= target
+        ? `<span class="portal-tag tag-mint">${ico('check-circle')} 本週已達標 (${done}/${target})</span>`
+        : done > 0
+        ? `<span class="portal-tag tag-sky">${ico('calendar')} 練習進行中 (${done}/${target})</span>`
+        : `<span class="portal-tag tag-rose">⚠️ 本週尚未開始 (0/${target})</span>`;
+
+    const weekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+    const daysDone = targetStu.weeklyDays || [];
+    const completedSet = new Set(targetStu.weeklyCompletedTargets || []);
+    const assigned = (targetStu.assignedTargets || []).filter(Boolean);
+
+    const artBreakdown = state.articulationGroups
+      .map((g) => {
+        const st = (targetStu.artStats && targetStu.artStats[g.id]) || { right: 0, tryAgain: 0 };
+        const total = (st.right || 0) + (st.tryAgain || 0);
+        if (total === 0) return '';
+        const acc = Math.round(((st.right || 0) / total) * 100);
+        return `<span class="portal-tag tag-sky">${escapeHtml(g.code)} ${escapeHtml(g.name)}：清晰 ${st.right || 0} · 再練 ${st.tryAgain || 0}（${acc}%）</span>`;
+      })
+      .filter(Boolean)
+      .join('');
+
+    const stuLogs = (state.practiceLogs || [])
+      .filter((l) => normalizeCode(l.code) === targetStu.code)
+      .slice(0, 6);
+
+    return `
+      <div class="check-drawer" id="admin-check-drawer">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <h3 style="margin:0;color:var(--sky-700);">
+              ${ico('search')} 課前功課檢視：「${escapeHtml(targetStu.code)} · ${escapeHtml(formatStudentDisplay(targetStu))}」
+            </h3>
+            ${statusTag}
+            <span style="font-size:0.8rem;color:var(--ink-500);">最後活躍：${escapeHtml(targetStu.lastActive || '尚未登入')}</span>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-close-check">✕ 關閉</button>
+        </div>
+
+        <div class="progress-track" style="margin:12px 0 8px;">
+          <div class="progress-fill" style="width:${pct}%;"></div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+          ${weekdays
+            .map((d) => `<span class="portal-tag ${daysDone.includes(d) ? 'tag-mint' : 'tag-sky'}" style="${daysDone.includes(d) ? '' : 'opacity:0.48;'}">${daysDone.includes(d) ? '✓ ' : ''}${d.replace('星期', '週')}</span>`)
+            .join('')}
+        </div>
+
+        <div class="check-stat-grid">
+          <div class="check-stat-box">
+            <strong style="font-size:0.84rem;color:var(--sky-700);display:block;margin-bottom:6px;">🎯 本週指定任務完成狀況</strong>
+            ${
+              assigned.length === 0
+                ? '<span style="font-size:0.82rem;color:var(--ink-500);">目前為自由全部開放（未設指定目標）</span>'
+                : `<div style="display:flex;flex-wrap:wrap;gap:6px;">${assigned
+                    .map((raw) => {
+                      const ok = completedSet.has(raw);
+                      return `<span class="portal-tag ${ok ? 'tag-mint' : 'tag-sun'}">${ok ? '✓ 已完成：' : '待練：'}${escapeHtml(describeTarget(raw).label)}</span>`;
+                    })
+                    .join('')}</div>`
+            }
+          </div>
+
+          <div class="check-stat-box">
+            <strong style="font-size:0.84rem;color:var(--sky-700);display:block;margin-bottom:6px;">🗣️ 累計發音準確度與故事紀錄</strong>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${artBreakdown || '<span style="font-size:0.82rem;color:var(--ink-500);">暫未有發音評分紀錄</span>'}
+              <span class="portal-tag tag-sun">📖 已講故事：${targetStu.narrativeDone || 0} 次</span>
+              <span class="portal-tag tag-mint">⭐ 能量星：${targetStu.stars || 0}</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <strong style="font-size:0.84rem;color:var(--ink-700);display:block;margin-bottom:6px;">📋 最近練習紀錄（最多顯示 6 筆）：</strong>
+          ${
+            stuLogs.length === 0
+              ? '<p style="margin:0;font-size:0.82rem;color:var(--ink-500);">暫未有詳細打卡紀錄（學生完成發音或故事回合後會自動寫入）。</p>'
+              : `<div style="display:flex;flex-direction:column;gap:4px;">${stuLogs
+                  .map((l) => {
+                    const desc = describeTarget(l.levelKey ? `${l.targetId}:${l.levelKey}` : l.targetId);
+                    return `<div style="font-size:0.82rem;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid var(--sky-100);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                      <span><strong>${escapeHtml(l.timestampHK || '')}</strong> · ${escapeHtml(desc.label)}</span>
+                      <span style="color:var(--sky-700);font-weight:700;">${escapeHtml(l.scoreSummary || '')} (+${Number(l.starsEarned || 0)}⭐)</span>
+                    </div>`;
+                  })
+                  .join('')}</div>`
+          }
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn btn-primary btn-sm" data-open-assign="${escapeHtml(targetStu.code)}">${ico('target')} 修改本週任務</button>
+          <button type="button" class="btn btn-mint btn-sm" id="btn-check-send-praise">👏 發送讚賞鼓勵</button>
+          <button type="button" class="btn btn-sun btn-sm" id="btn-check-send-remind">🔔 發送溫馨提醒</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-check-copy-notice">📋 複製課後通知</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-check-qr">${ico('qr')} 顯示專屬 QR</button>
+        </div>
+
+        <div id="check-qr-slot">${renderDrawerQrCardHTML(targetStu)}</div>
       </div>
     `;
   }
@@ -2518,35 +2934,90 @@
     });
     threads.sort((a, b) => String((b.last && b.last.date) || '').localeCompare(String((a.last && a.last.date) || '')));
     const unreadCount = threads.filter((t) => t.unread).length;
+    const practiceLogs = state.practiceLogs || [];
 
     let subBody = '';
 
     if (adminSubTab === 'students') {
+      const schoolPool = state.students.filter((s) => s.code !== '03489' && s.grade !== '試用' && !s.isTestAccount);
+      const kpiDone = schoolPool.filter((s) => (s.weeklySessions || 0) >= (s.weeklyTarget || 3)).length;
+      const kpiProgress = schoolPool.filter((s) => (s.weeklySessions || 0) > 0 && (s.weeklySessions || 0) < (s.weeklyTarget || 3)).length;
+      const kpiTodo = schoolPool.filter((s) => (s.weeklySessions || 0) === 0).length;
+      const kpiAssigned = schoolPool.filter((s) => (s.assignedTargets || []).length > 0).length;
+
       const filteredStudents = state.students.filter((s) => {
         const matchGrade = adminGradeFilter === 'ALL' || s.grade === adminGradeFilter;
+        const done = s.weeklySessions || 0;
+        const target = s.weeklyTarget || 3;
+        let matchStatus = true;
+        if (adminStatusFilter === 'DONE') matchStatus = done >= target;
+        else if (adminStatusFilter === 'PROGRESS') matchStatus = done > 0 && done < target;
+        else if (adminStatusFilter === 'TODO') matchStatus = done === 0;
+        else if (adminStatusFilter === 'ASSIGNED') matchStatus = (s.assignedTargets || []).length > 0;
+
         const q = adminSearchCode.trim();
         const matchQuery = !q || s.code.includes(q) || formatStudentDisplay(s).includes(q);
-        return matchGrade && matchQuery;
+        return matchGrade && matchStatus && matchQuery;
       });
+
+      const statusFilters = [
+        { key: 'ALL', label: '全部狀態' },
+        { key: 'TODO', label: '⚠️ 本週未開始' },
+        { key: 'PROGRESS', label: '🏃 練習進行中' },
+        { key: 'DONE', label: '✅ 本週已達標' },
+        { key: 'ASSIGNED', label: '🎯 已派指定任務' }
+      ];
 
       subBody = `
         <div class="section-head">
           <div>
-            <h2 style="margin:0;font-size:1.15rem;">${ico('target')} 學生編號、本週任務與進度（${filteredStudents.length} / ${state.students.length} 人）</h2>
-            <small style="color:var(--ink-500);">點選「派任務」即可為個別學生設定本週指定訓練目標；試用編號 03489 不會列入全校努力榜。</small>
+            <h2 style="margin:0;font-size:1.15rem;">${ico('target')} 本週功課總覽、派任務與進度檢查（${filteredStudents.length} / ${state.students.length} 人）</h2>
+            <small style="color:var(--ink-500);">上堂後按「派任務」設定本週目標；下堂前按上方摘要卡或「查紀錄」即可 30 秒檢查完成情況！</small>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv">${ico('save')} 匯出 CSV 進度報告</button>
+          <div class="action-row">
+            <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-students">${ico('refresh')} 刷新最新進度</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-export-csv">${ico('save')} 匯出 CSV 進度報告</button>
+          </div>
         </div>
 
-        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;">
+        <div class="admin-kpi-grid" aria-label="本週功課完成概況">
+          <button type="button" class="admin-kpi-card admin-kpi-done ${adminStatusFilter === 'DONE' ? 'is-active' : ''}" data-admin-kpi="DONE">
+            <div class="admin-kpi-num">${kpiDone} 人</div>
+            <div class="admin-kpi-label">✅ 本週已達標</div>
+          </button>
+          <button type="button" class="admin-kpi-card admin-kpi-progress ${adminStatusFilter === 'PROGRESS' ? 'is-active' : ''}" data-admin-kpi="PROGRESS">
+            <div class="admin-kpi-num">${kpiProgress} 人</div>
+            <div class="admin-kpi-label">🏃 練習進行中</div>
+          </button>
+          <button type="button" class="admin-kpi-card admin-kpi-todo ${adminStatusFilter === 'TODO' ? 'is-active' : ''}" data-admin-kpi="TODO">
+            <div class="admin-kpi-num">${kpiTodo} 人</div>
+            <div class="admin-kpi-label">⚠️ 本週尚未開始</div>
+          </button>
+          <button type="button" class="admin-kpi-card admin-kpi-assigned ${adminStatusFilter === 'ASSIGNED' ? 'is-active' : ''}" data-admin-kpi="ASSIGNED">
+            <div class="admin-kpi-num">${kpiAssigned} 人</div>
+            <div class="admin-kpi-label">🎯 已派指定任務</div>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center;">
           <input id="admin-stu-search" type="search" value="${escapeHtml(adminSearchCode)}" placeholder="搜尋 5 位學生編號（如 26001 或 03489）或動物名稱" style="flex:1;min-width:210px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
           ${['ALL', '試用', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6']
             .map(
-              (gr) => `<button type="button" class="btn btn-sm ${adminGradeFilter === gr ? 'btn-primary' : 'btn-outline'}" data-admin-grade="${gr}">${gr === 'ALL' ? '全部' : gr}</button>`
+              (gr) => `<button type="button" class="btn btn-sm ${adminGradeFilter === gr ? 'btn-primary' : 'btn-outline'}" data-admin-grade="${gr}">${gr === 'ALL' ? '全部年級' : gr}</button>`
             )
             .join('')}
         </div>
 
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;align-items:center;">
+          <span style="font-size:0.8rem;font-weight:800;color:var(--ink-500);">功課狀態篩選：</span>
+          ${statusFilters
+            .map(
+              (sf) => `<button type="button" class="btn btn-sm ${adminStatusFilter === sf.key ? 'btn-primary' : 'btn-outline'}" data-admin-status="${sf.key}">${sf.label}</button>`
+            )
+            .join('')}
+        </div>
+
+        ${renderStudentCheckDrawer()}
         ${renderAssignMissionPanel()}
 
         <div class="data-table-wrap" style="margin-bottom:20px;max-height:520px;overflow:auto;">
@@ -2556,38 +3027,129 @@
                 <th>編號</th>
                 <th>顯示名稱</th>
                 <th>本週指定任務</th>
-                <th>本週進度</th>
-                <th>能量星</th>
-                <th>總練習</th>
-                <th>管理</th>
+                <th>本週功課進度</th>
+                <th>最後活躍</th>
+                <th>總計 / ⭐</th>
+                <th>課前後操作</th>
               </tr>
             </thead>
             <tbody>
-              ${filteredStudents
-                .map((s) => {
-                  const pet = getPetMeta(s.petId);
-                  const assignedLabels = (s.assignedTargets || []).map((t) => describeTarget(t).label);
-                  const missionBadge = assignedLabels.length
-                    ? `<span class="portal-tag tag-sun">${escapeHtml(assignedLabels.join('、'))}</span>`
-                    : `<span style="color:var(--ink-500);font-size:0.82rem;">自由全部開放</span>`;
-                  return `
-                    <tr>
-                      <td>
-                        <strong>${escapeHtml(s.code)}</strong>
-                        ${s.code === '03489' || s.grade === '試用' ? '<span class="portal-tag tag-sky" style="margin-left:4px;font-size:0.7rem;">試用編號</span>' : ''}
-                      </td>
-                      <td>${escapeHtml(formatStudentDisplay(s))}（${escapeHtml(pet.name)}）</td>
-                      <td>${missionBadge}</td>
-                      <td>${s.weeklySessions || 0} / ${s.weeklyTarget || 3}</td>
-                      <td>${ico('star')} ${s.stars}</td>
-                      <td>${s.totalSessions} 次</td>
-                      <td>
-                        <button type="button" class="btn btn-soft btn-sm" data-open-assign="${escapeHtml(s.code)}">${ico('target')} 派任務</button>
-                      </td>
-                    </tr>
-                  `;
-                })
-                .join('')}
+              ${
+                filteredStudents.length === 0
+                  ? '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--ink-500);">未有符合篩選條件的學生紀錄。</td></tr>'
+                  : filteredStudents
+                      .map((s) => {
+                        const pet = getPetMeta(s.petId);
+                        const completedTargetSet = new Set(s.weeklyCompletedTargets || []);
+                        const missionBadge =
+                          (s.assignedTargets || []).length > 0
+                            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${s.assignedTargets
+                                .map((t) => {
+                                  const isDone = completedTargetSet.has(t);
+                                  return `<span class="portal-tag ${isDone ? 'tag-mint' : 'tag-sun'}" style="font-size:0.74rem;">${isDone ? '✓ ' : ''}${escapeHtml(describeTarget(t).label)}</span>`;
+                                })
+                                .join('')}</div>`
+                            : `<span style="color:var(--ink-500);font-size:0.82rem;">自由全部開放</span>`;
+                        const done = s.weeklySessions || 0;
+                        const target = s.weeklyTarget || 3;
+                        const progTag =
+                          done >= target
+                            ? `<span class="portal-tag tag-mint">✅ ${done}/${target} 已達標</span>`
+                            : done > 0
+                            ? `<span class="portal-tag tag-sky">🏃 ${done}/${target}</span>`
+                            : `<span class="portal-tag tag-rose">⚠️ 0/${target} 未開始</span>`;
+                        const daysStr =
+                          (s.weeklyDays || []).length > 0
+                            ? `<div style="font-size:0.72rem;color:var(--ink-500);margin-top:3px;">${escapeHtml(s.weeklyDays.map((d) => d.replace('星期', '週')).join('、'))}</div>`
+                            : '';
+                        return `
+                          <tr>
+                            <td>
+                              <strong>${escapeHtml(s.code)}</strong>
+                              ${s.code === '03489' || s.grade === '試用' ? '<span class="portal-tag tag-sky" style="margin-left:4px;font-size:0.7rem;">試用編號</span>' : ''}
+                            </td>
+                            <td>${escapeHtml(formatStudentDisplay(s))}（${escapeHtml(pet.name)}）</td>
+                            <td>${missionBadge}</td>
+                            <td>${progTag}${daysStr}</td>
+                            <td><span style="font-size:0.8rem;color:var(--ink-600);">${escapeHtml(s.lastActive || '尚未登入')}</span></td>
+                            <td>${s.totalSessions} 次 · ${ico('star')}${s.stars}</td>
+                            <td>
+                              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                                <button type="button" class="btn btn-outline btn-sm" data-open-check="${escapeHtml(s.code)}">${ico('search')} 查紀錄</button>
+                                <button type="button" class="btn btn-soft btn-sm" data-open-assign="${escapeHtml(s.code)}">${ico('target')} 派任務</button>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
+    } else if (adminSubTab === 'logs') {
+      const q = adminLogSearch.trim();
+      const filteredLogs = practiceLogs.filter((l) => {
+        if (!q) return true;
+        const c = normalizeCode(l.code);
+        const sObj = lookupStudentByCode(c);
+        const disp = sObj ? formatStudentDisplay(sObj) : '';
+        const desc = describeTarget(l.levelKey ? `${l.targetId}:${l.levelKey}` : l.targetId).label;
+        return c.includes(q) || disp.includes(q) || desc.includes(q) || String(l.scoreSummary || '').includes(q);
+      });
+
+      subBody = `
+        <div class="section-head">
+          <div>
+            <h2 style="margin:0;font-size:1.15rem;">${ico('calendar')} 學生最新練習打卡流水帳（${filteredLogs.length} 筆）</h2>
+            <small style="color:var(--ink-500);">即時顯示每位學生剛完成的發音回合或故事任務紀錄，方便馮Sir課前快速瀏覽！</small>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-logs">${ico('refresh')} 刷新雲端紀錄</button>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <input id="admin-log-search" type="search" value="${escapeHtml(adminLogSearch)}" placeholder="搜尋學生編號（如 26111）、音組（如 /g-/）或故事名稱" style="width:100%;max-width:440px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
+        </div>
+
+        <div class="data-table-wrap" style="margin-bottom:20px;max-height:520px;overflow:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>完成時間 (HK)</th>
+                <th>學生編號與代號</th>
+                <th>訓練目標與項目</th>
+                <th>練習表現摘要</th>
+                <th>能量星</th>
+                <th>檢視</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                filteredLogs.length === 0
+                  ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--ink-500);">暫未有練習紀錄，學生完成發音回合或故事後將自動顯示於此。</td></tr>'
+                  : filteredLogs
+                      .slice(0, 80)
+                      .map((l) => {
+                        const c = normalizeCode(l.code);
+                        const sObj = lookupStudentByCode(c);
+                        const stuTitle = sObj ? `${c} · ${formatStudentDisplay(sObj)}` : `${c}（${escapeHtml(l.grade || '')}）`;
+                        const targetObj = describeTarget(l.levelKey ? `${l.targetId}:${l.levelKey}` : l.targetId);
+                        return `
+                          <tr>
+                            <td><span style="font-size:0.82rem;">${escapeHtml(l.timestampHK || '')}</span></td>
+                            <td><strong>${escapeHtml(stuTitle)}</strong></td>
+                            <td>${escapeHtml(targetObj.label)}</td>
+                            <td><span class="portal-tag tag-sky">${escapeHtml(l.scoreSummary || '已完成')}</span></td>
+                            <td>+${Number(l.starsEarned || 0)} ${ico('star')}</td>
+                            <td>
+                              ${sObj ? `<button type="button" class="btn btn-soft btn-sm" data-open-check="${escapeHtml(c)}">${ico('search')} 查此生</button>` : '—'}
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')
+              }
             </tbody>
           </table>
         </div>
@@ -2832,7 +3394,7 @@
         <div class="section-head no-print">
           <div>
             <h1 class="section-title">${ico('settings')} 馮Sir 校本言語治療管理後台</h1>
-            <p class="section-sub">管理 118 位學生與試用編號 (03489) 進度、列印 A4 QR 通行證、WhatsApp 式家長對話及 Google Sheets 同步</p>
+            <p class="section-sub">課後 10 秒派功課 · 課前 30 秒檢視進度 · 列印 QR 通行證 · 家長雙向對話</p>
           </div>
           <div class="action-row">
             ${getCurrentStudent() ? `<button type="button" class="btn btn-soft btn-sm" data-nav="home">${ico('home')} 返回首頁</button>` : `<button type="button" class="btn btn-soft btn-sm" data-nav="login">${ico('backpack')} 前往學生登入頁</button>`}
@@ -2841,7 +3403,8 @@
         </div>
 
         <div class="admin-tabs no-print">
-          <button type="button" class="btn btn-sm ${adminSubTab === 'students' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="students">${ico('target')} 學生名單與派任務 (${state.students.length})</button>
+          <button type="button" class="btn btn-sm ${adminSubTab === 'students' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="students">${ico('target')} 學生進度與派任務 (${state.students.length})</button>
+          <button type="button" class="btn btn-sm ${adminSubTab === 'logs' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="logs">${ico('calendar')} 練習紀錄 (${practiceLogs.length})</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'qr' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="qr">${ico('qr')} 列印 QR 通行證</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'messages' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="messages">${ico('chat')} 家長私密對話 ${unreadCount > 0 ? `(${unreadCount} 待回覆)` : ''}</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'content' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="content">${ico('puzzle')} 題庫與公告</button>
@@ -3074,6 +3637,12 @@
         if (stu) loginWithStudent(stu);
       });
     }
+    const chkRemember = document.getElementById('chk-remember-device');
+    if (chkRemember) {
+      chkRemember.addEventListener('change', () => {
+        rememberThisDevice = chkRemember.checked;
+      });
+    }
   }
 
   function bindDynamicEvents() {
@@ -3122,7 +3691,30 @@
       });
     });
 
-    // ---- Login Gate events ----
+    // ---- Login Gate & One-Tap Remembered Accounts events ----
+    document.querySelectorAll('[data-quick-login]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stu = lookupStudentByCode(btn.dataset.quickLogin);
+        if (stu) loginWithStudent(stu, { remember: true });
+      });
+    });
+    document.querySelectorAll('[data-remove-recent]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeRecentCode(btn.dataset.removeRecent);
+        render();
+        showToast('已從此裝置常用列表移除該編號。');
+      });
+    });
+    const btnClearRecent = document.getElementById('btn-clear-recent-codes');
+    if (btnClearRecent) {
+      btnClearRecent.addEventListener('click', () => {
+        clearRecentCodes();
+        render();
+        showToast('已清除本機全部常用登入紀錄。');
+      });
+    }
+
     const codeInput = document.getElementById('login-code-input');
     if (codeInput) {
       codeInput.addEventListener('input', () => {
@@ -3717,6 +4309,9 @@
                   sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
                 }));
               }
+              if (Array.isArray(res.practiceLogs)) {
+                state.practiceLogs = res.practiceLogs.map((l) => ({ ...l, code: normalizeCode(l.code) }));
+              }
               if (res.settings) Object.assign(state.settings, res.settings);
               saveState();
               render();
@@ -3749,6 +4344,9 @@
       btnAdminLock.addEventListener('click', () => {
         adminUnlocked = false;
         adminPasswordSession = '';
+        adminAssignTargetCode = null;
+        adminCheckTargetCode = null;
+        adminDrawerQrCode = null;
         if (!getCurrentStudent()) navigate('login');
         else render();
       });
@@ -3776,8 +4374,35 @@
       });
     }
 
+    const logSearchEl = document.getElementById('admin-log-search');
+    if (logSearchEl) {
+      logSearchEl.addEventListener('input', () => {
+        adminLogSearch = logSearchEl.value;
+        const curPos = logSearchEl.selectionStart;
+        render();
+        const nextInput = document.getElementById('admin-log-search');
+        if (nextInput) {
+          nextInput.focus();
+          nextInput.setSelectionRange(curPos, curPos);
+        }
+      });
+    }
+
     document.querySelectorAll('[data-admin-grade]').forEach((btn) => {
       btn.addEventListener('click', () => { adminGradeFilter = btn.dataset.adminGrade; render(); });
+    });
+    document.querySelectorAll('[data-admin-kpi]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.adminKpi;
+        adminStatusFilter = adminStatusFilter === val ? 'ALL' : val;
+        render();
+      });
+    });
+    document.querySelectorAll('[data-admin-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminStatusFilter = btn.dataset.adminStatus;
+        render();
+      });
     });
     document.querySelectorAll('[data-qr-grade]').forEach((btn) => {
       btn.addEventListener('click', () => { qrGradeFilter = btn.dataset.qrGrade; render(); });
@@ -3785,16 +4410,46 @@
     const btnPrintQr = document.getElementById('btn-print-qr');
     if (btnPrintQr) btnPrintQr.addEventListener('click', () => window.print());
 
+    const btnRefreshStudents = document.getElementById('btn-admin-refresh-students');
+    if (btnRefreshStudents) btnRefreshStudents.addEventListener('click', () => refreshAdminCloudData(true));
+    const btnRefreshLogs = document.getElementById('btn-admin-refresh-logs');
+    if (btnRefreshLogs) btnRefreshLogs.addEventListener('click', () => refreshAdminCloudData(true));
+
     document.querySelectorAll('[data-open-assign]').forEach((btn) => {
       btn.addEventListener('click', () => {
         adminAssignTargetCode = btn.dataset.openAssign;
+        adminCheckTargetCode = null;
+        adminDrawerQrCode = null;
+        adminSubTab = 'students';
         render();
       });
     });
     const btnCloseAssign = document.getElementById('btn-close-assign');
-    if (btnCloseAssign) btnCloseAssign.addEventListener('click', () => { adminAssignTargetCode = null; render(); });
+    if (btnCloseAssign) btnCloseAssign.addEventListener('click', () => { adminAssignTargetCode = null; adminDrawerQrCode = null; render(); });
 
-    const saveAssignedTargets = (targets, weeklyTargetVal) => {
+    document.querySelectorAll('[data-open-check]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminCheckTargetCode = btn.dataset.openCheck;
+        adminAssignTargetCode = null;
+        adminDrawerQrCode = null;
+        adminSubTab = 'students';
+        render();
+      });
+    });
+    const btnCloseCheck = document.getElementById('btn-close-check');
+    if (btnCloseCheck) btnCloseCheck.addEventListener('click', () => { adminCheckTargetCode = null; adminDrawerQrCode = null; render(); });
+
+    const readAssignFormSelections = (formEl) => {
+      if (!formEl) return [];
+      return Array.from(formEl.querySelectorAll('input[name="assign-target"]:checked')).map((el) => {
+        const val = el.value;
+        const lvSel = formEl.querySelector(`[data-level-for="${val}"]`);
+        const lv = lvSel ? lvSel.value : '';
+        return lv ? `${val}:${lv}` : val;
+      });
+    };
+
+    const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false) => {
       const targetStu = lookupStudentByCode(adminAssignTargetCode);
       if (!targetStu) return;
       targetStu.assignedTargets = targets;
@@ -3805,25 +4460,111 @@
       if (window.FungCloud && window.FungCloud.isConnected()) {
         window.FungCloud.adminCall('admin_update_student', adminPasswordSession, { student: targetStu });
       }
+      if (sendNotice && targets.length > 0) {
+        const noticeText = buildParentHomeworkNotice(targetStu, targets, weeklyTargetVal || targetStu.weeklyTarget || 3);
+        sendTherapistMessageToStudent(targetStu, noticeText, '');
+      }
       adminAssignTargetCode = null;
+      adminDrawerQrCode = null;
       render();
-      showToast(`已更新 ${targetStu.code} 本週任務設定！`, true);
+      showToast(
+        sendNotice && targets.length > 0
+          ? `已更新 ${targetStu.code} 本週任務並傳送家長通知！`
+          : `已更新 ${targetStu.code} 本週任務設定！`,
+        true
+      );
     };
 
     const assignForm = document.getElementById('admin-assign-form');
     if (assignForm) {
       assignForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        const selected = Array.from(assignForm.querySelectorAll('input[name="assign-target"]:checked')).map((el) => el.value);
+        const selected = readAssignFormSelections(assignForm);
         const wTarget = document.getElementById('assign-weekly-target').value;
-        saveAssignedTargets(selected, wTarget);
+        const chkMsg = document.getElementById('chk-assign-send-msg');
+        const sendNotice = Boolean(chkMsg && chkMsg.checked);
+        saveAssignedTargets(selected, wTarget, sendNotice);
       });
     }
     const btnClearAssign = document.getElementById('btn-clear-assign');
     if (btnClearAssign) {
       btnClearAssign.addEventListener('click', () => {
         const wTarget = document.getElementById('assign-weekly-target') ? document.getElementById('assign-weekly-target').value : 3;
-        saveAssignedTargets([], wTarget);
+        saveAssignedTargets([], wTarget, false);
+      });
+    }
+    const btnCopyAssignNotice = document.getElementById('btn-copy-assign-notice');
+    if (btnCopyAssignNotice && assignForm) {
+      btnCopyAssignNotice.addEventListener('click', () => {
+        const targetStu = lookupStudentByCode(adminAssignTargetCode);
+        if (!targetStu) return;
+        const selected = readAssignFormSelections(assignForm);
+        const wTarget = document.getElementById('assign-weekly-target') ? document.getElementById('assign-weekly-target').value : targetStu.weeklyTarget;
+        copyTextWithToast(buildParentHomeworkNotice(targetStu, selected, wTarget), '已複製課後練習通知（可直接貼上 WhatsApp / eClass）！');
+      });
+    }
+    const btnToggleAssignQr = document.getElementById('btn-toggle-assign-qr');
+    if (btnToggleAssignQr) {
+      btnToggleAssignQr.addEventListener('click', () => {
+        adminDrawerQrCode = adminDrawerQrCode === adminAssignTargetCode ? null : adminAssignTargetCode;
+        const slot = document.getElementById('assign-qr-slot');
+        const targetStu = lookupStudentByCode(adminAssignTargetCode);
+        if (slot && targetStu) {
+          slot.innerHTML = renderDrawerQrCardHTML(targetStu);
+          if (window.FungIcons) window.FungIcons.hydrate(slot);
+        } else {
+          render();
+        }
+      });
+    }
+
+    const btnCheckCopyNotice = document.getElementById('btn-check-copy-notice');
+    if (btnCheckCopyNotice) {
+      btnCheckCopyNotice.addEventListener('click', () => {
+        const targetStu = lookupStudentByCode(adminCheckTargetCode);
+        if (targetStu) {
+          copyTextWithToast(buildParentHomeworkNotice(targetStu), '已複製課後練習通知（含專屬快速登入連結）！');
+        }
+      });
+    }
+    const btnToggleCheckQr = document.getElementById('btn-toggle-check-qr');
+    if (btnToggleCheckQr) {
+      btnToggleCheckQr.addEventListener('click', () => {
+        adminDrawerQrCode = adminDrawerQrCode === adminCheckTargetCode ? null : adminCheckTargetCode;
+        const slot = document.getElementById('check-qr-slot');
+        const targetStu = lookupStudentByCode(adminCheckTargetCode);
+        if (slot && targetStu) {
+          slot.innerHTML = renderDrawerQrCardHTML(targetStu);
+          if (window.FungIcons) window.FungIcons.hydrate(slot);
+        } else {
+          render();
+        }
+      });
+    }
+    const btnCheckSendPraise = document.getElementById('btn-check-send-praise');
+    if (btnCheckSendPraise) {
+      btnCheckSendPraise.addEventListener('click', () => {
+        const targetStu = lookupStudentByCode(adminCheckTargetCode);
+        if (!targetStu) return;
+        const disp = formatStudentDisplay(targetStu);
+        const done = targetStu.weeklySessions || 0;
+        const target = targetStu.weeklyTarget || 3;
+        const msg = `【馮Sir讚賞鼓勵】${disp}本週已完成 ${done}/${target} 次家居練習，持續累積了 ${targetStu.stars} 顆語言能量星，表現非常值得嘉許！請繼續保持每天輕鬆練習 5 分鐘的好習慣。`;
+        sendTherapistMessageToStudent(targetStu, msg, `已發送讚賞鼓勵給「${disp}」！`);
+      });
+    }
+    const btnCheckSendRemind = document.getElementById('btn-check-send-remind');
+    if (btnCheckSendRemind) {
+      btnCheckSendRemind.addEventListener('click', () => {
+        const targetStu = lookupStudentByCode(adminCheckTargetCode);
+        if (!targetStu) return;
+        const disp = formatStudentDisplay(targetStu);
+        const assignedLabels = (targetStu.assignedTargets || []).map((t) => describeTarget(t).label);
+        const targetStr = assignedLabels.length > 0 ? assignedLabels.join('、') : '發音魔法屋或故事小導演';
+        const done = targetStu.weeklySessions || 0;
+        const target = targetStu.weeklyTarget || 3;
+        const msg = `【馮Sir溫馨提醒】${disp}本週練習進度為 ${done}/${target} 次。建議抽空陪小朋友完成「${targetStr}」只需約 5 分鐘，完成後別忘了照顧魔法小寵物喔！`;
+        sendTherapistMessageToStudent(targetStu, msg, `已發送溫馨提醒給「${disp}」！`);
       });
     }
 
@@ -3849,28 +4590,7 @@
 
     const btnAdminRefreshInbox = document.getElementById('btn-admin-refresh-chat');
     if (btnAdminRefreshInbox) {
-      btnAdminRefreshInbox.addEventListener('click', async () => {
-        if (!window.FungCloud || !window.FungCloud.isConnected()) {
-          showToast('目前為本機預覽模式，已顯示最新本機對話紀錄。');
-          return;
-        }
-        try {
-          const res = await window.FungCloud.adminCall('admin_bootstrap', adminPasswordSession, {});
-          if (res && res.ok && Array.isArray(res.privateMessages)) {
-            state.parentMessages = res.privateMessages.map((m) => ({
-              ...m,
-              code: normalizeCode(m.code),
-              sender: m.sender || (m.topic === '馮Sir回覆' ? 'therapist' : 'parent')
-            }));
-            saveState();
-            render();
-            scrollWaChatToBottom();
-            showToast('已同步最新家長對話！', true);
-          }
-        } catch (err) {
-          showToast('同步對話失敗，請稍後再試。');
-        }
-      });
+      btnAdminRefreshInbox.addEventListener('click', () => refreshAdminCloudData(true));
     }
 
     const submitAdminReply = () => {
@@ -4137,6 +4857,8 @@
         if (currentTab === 'contact') {
           render();
           scrollWaChatToBottom();
+        } else if (currentTab === 'home' && normalized.some((m) => m.sender === 'therapist')) {
+          render();
         }
         if (showNotice) showToast('已同步最新對話紀錄！', true);
       } else if (showNotice) {
@@ -4269,6 +4991,16 @@
             saveState();
             render();
           }
+        });
+      } else if (currentTab === 'login') {
+        loadRecentCodes().slice(0, 2).forEach((rc) => {
+          window.FungCloud.fetchStudent(rc).then((res) => {
+            if (res && res.ok && res.student) {
+              upsertStudent(res.student);
+              saveState();
+              if (currentTab === 'login') render();
+            }
+          });
         });
       }
     }

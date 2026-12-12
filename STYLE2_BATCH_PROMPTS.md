@@ -21,50 +21,46 @@ Friendly young Hong Kong male primary school speech therapist cartoon character,
 
 ---
 
-## 二、目前已完成安裝之實圖（共 27 張，已自動接入網站）
+## 二、目前已完成安裝之實圖（共 40 張，已自動接入網站）
 
 | 檔案路徑 | 內容 | 用途 |
 | :--- | :--- | :--- |
 | `assets/images/fung_sir.jpg` / `_tip.jpg` / `_celebrate.jpg` | 風格 2 馮Sir輕西裝 3 款表情 | 登入頁、首頁主舞台、口肌提示、獎勵畫面 |
 | `assets/images/pet_{shiba,cat,rabbit,hamster,panda,dolphin,penguin,corgi,owl,turtle}.jpg` | 全校 **10 / 10 隻**小學生魔法寵物 | 學生頭像、努力榜及「我的魔法寵物」專頁 |
-| `assets/images/hk_scene_{school,cafe,tram,ferry,peak}.jpg` | **5 / 6 個**香港社區探索地標 | 香港社區港鐵探險任務地圖及寵物背景舞台 |
-| `assets/images/tongue_{g,z,d,n,k,s,c,m}.jpg` | **全套 8 / 8 幅**口腔舌頭側面剖視圖 | 發音魔法屋全部 8 組廣東話目標音口肌示範 |
-| `assets/images/story_tart_1.jpg` | 《茶餐廳的飛天蛋撻》第 1 格 | 故事小導演第 1 格實圖（其餘故事格暫用同風格 SVG） |
+| `assets/images/hk_scene_{school,cafe,tram,ferry,peak,ferris}.jpg` | 全套 **6 / 6 個**香港社區探索地標 | 香港社區港鐵探險任務地圖及寵物背景舞台 |
+| `assets/images/tongue_{g,z,d,n,k,s,c,m}.jpg` | 全套 **8 / 8 幅**口腔舌頭側面剖視圖 | 發音魔法屋全部 8 組廣東話目標音口肌示範 |
+| `assets/images/story_tart_{1,2,3,4}.jpg` | 《茶餐廳的飛天蛋撻》全套 **4 / 4 格** | 故事小導演初階故事 1 全實圖（`story_tart-1..4`） |
+| `assets/images/story_ferry_{1,2,3,4,5,6}.jpg` | 《維港渡輪的魔法雨傘》全套 **6 / 6 格** | 故事小導演進階 6 格故事全實圖（`story_ferry-1..6`） |
+| `assets/images/story_park_{1,2,3}.jpg` | 《維園風箏的魔法風》第 **1–3 / 4 格** | 故事小導演初階故事 2 前 3 格實圖（第 4 格暫用同風格 SVG） |
 
 ---
 
 ## 三、分批跨時段生成排程與進度（每時段受 Gemini 生圖配額限制）
 
-### ✅ 已完成批次（27 張全數已安裝並推上線上版）
+### ✅ 已完成批次（40 張全數已安裝並推上線上版）
 - **Batch 1**：馮Sir輕西裝 3 款表情 ＋ 頭 5 隻寵物（`shiba`, `cat`, `rabbit`, `hamster`, `panda`）
 - **Batch 2（舌位圖全集）**：8 / 8 幅口腔側面圖（`tongue_g`, `tongue_z`, `tongue_d`, `tongue_n`, `tongue_k`, `tongue_s`, `tongue_c`, `tongue_m`）
-- **Batch 3（全 10 寵物 ＋ 香港地標 1–5）**：
-  - 補齊最後 5 隻寵物：`pet_dolphin.jpg`, `pet_penguin.jpg`, `pet_corgi.jpg`, `pet_owl.jpg`, `pet_turtle.jpg`
-  - 補齊香港地標：`hk_scene_school.jpg`, `hk_scene_cafe.jpg`, `hk_scene_tram.jpg`, `hk_scene_ferry.jpg`, `hk_scene_peak.jpg`
-- **Batch 4（已生成首張故事圖，其餘待約 3 小時配額重置）**：
-  - 已完成：`story_tart_1.jpg`
+- **Batch 3（全 10 寵物 ＋ 香港地標 1–5）**：後 5 隻寵物 ＋ `hk_scene_school..peak`
+- **Batch 4–5（全 6 地標完成 ＋ 兩個完整故事 ＋ 維園風箏 1–3 格）**：
+  - `hk_scene_ferris.jpg`（完成 6/6 全地標！）
+  - `story_tart_1..4.jpg`（完成 4/4 《茶餐廳的飛天蛋撻》！）
+  - `story_ferry_1..6.jpg`（完成 6/6 《維港渡輪的魔法雨傘》！）
+  - `story_park_1..3.jpg`（《維園風箏的魔法風》第 4 格待約 5 小時配額重置）
 
 ---
 
-### 📦 待下次配額重置後繼續生成（Batch 4 餘項 ＋ Batch 5 & 6）
+### 📦 待下次配額重置後繼續生成（餘下 15 格故事圖）
 
-#### 優先第 1 批（地標收尾 ＋ 《飛天蛋撻》全集 ＋ 《魔法雨傘》首 3 格）：
-1. `assets/images/hk_scene_ferris.jpg` (`4:3`) — 中環海濱金色星願摩天輪與藍天白雲（無文字）
-2. `assets/images/story_tart_2.jpg` (`4:3`) — 《飛天蛋撻》2：金色魔法微風吹起蛋撻飛上半空，小男生驚訝表情
-3. `assets/images/story_tart_3.jpg` (`4:3`) — 《飛天蛋撻》3：小男生舉起藍色小網安全接住飛天蛋撻
-4. `assets/images/story_tart_4.jpg` (`4:3`) — 《飛天蛋撻》4：小男生同茶餐廳叔叔坐喺圓檯開心分享蛋撻
-5. `assets/images/story_ferry_1.jpg` (`4:3`) — 《魔法雨傘》1：紮孖辮黃衫小女生同媽媽行去天星碼頭
-6. `assets/images/story_ferry_2.jpg` (`4:3`) — 《魔法雨傘》2：突然落起藍色小雨，小女生發現唔見咗黃色星星遮而好擔心
-7. `assets/images/story_ferry_3.jpg` (`4:3`) — 《魔法雨傘》3：小女生禮貌行去碼頭售票亭問船長伯伯
+#### 優先第 1 批（完成《維園風箏》最後 1 格 ＋ 《灣仔叮叮車迷路小貓》全集 4 格）：
+1. `assets/images/story_park_4.jpg` (`4:3`) — 《維園風箏》4：午後陽光下藍裙女生微笑向公園伯伯有禮貌致謝，金色星星風箏再次飛上藍天
+2. `assets/images/story_tram_1.jpg` (`4:3`) — 《叮叮車小貓》1：星期五黃昏，男孩與外婆在灣仔街頭等候天藍色雙層叮叮車
+3. `assets/images/story_tram_2.jpg` (`4:3`) — 《叮叮車小貓》2：男孩在車站木長椅下發現戴藍色頸圈的小橘貓瑟縮發抖
+4. `assets/images/story_tram_3.jpg` (`4:3`) — 《叮叮車小貓》3：男孩輕撫小貓並看見頸圈聯絡牌，外婆用手機通知鄰近麵包店
+5. `assets/images/story_tram_4.jpg` (`4:3`) — 《叮叮車小貓》4：麵包店姐姐趕到抱回小貓並送上菠蘿包致謝，男孩開心微笑
 
-#### 第 2 批（完成《魔法雨傘》＋ 《維園風箏》全集）：
-1. `assets/images/story_ferry_4.jpg` .. `story_ferry_6.jpg` (`4:3`) — 《魔法雨傘》4–6 格
-2. `assets/images/story_park_1.jpg` .. `story_park_4.jpg` (`4:3`) — 《維園風箏的魔法風》1–4 格
-
-#### 第 3 批（其餘 3 個進／中階故事，可選配）：
-- 《灣仔叮叮車迷路小貓》：`story_tram_1.jpg` .. `story_tram_4.jpg`
-- 《港鐵月台的遺失八達通》：`story_mtr_1.jpg` .. `story_mtr_4.jpg`
-- 《太平山頂的星光野餐》：`story_peak_1.jpg` .. `story_peak_6.jpg`
+#### 第 2 批（完成中／進階故事最後 10 格）：
+- 《港鐵月台的遺失八達通》：`story_mtr_1.jpg` .. `story_mtr_4.jpg` (`4:3`)
+- 《太平山頂的星光野餐》：`story_peak_1.jpg` .. `story_peak_6.jpg` (`4:3`)
 
 #### 補充資訊
 - 自訂詞卡插畫可於「馮Sir後台 → 新增詞卡」直接填入圖片網址，或按 ID 放入 `assets/images/` 並在 `js/illustrations.js` 註冊。
