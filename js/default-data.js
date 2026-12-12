@@ -213,3 +213,81 @@ window.FUNG_DEFAULT_DATA = (function () {
         ]
   };
 })();
+
+/**
+ * 魔法言語小天地 v3.5 — 擴充式訓練任務目錄 (Extensible Speech Therapy Tasks Catalog)
+ * 馮Sir日後只需將目標模組的 status 改為 'live' 並加上 targetTab，即可即時上架新訓練內容。
+ */
+window.FUNG_TASKS_CATALOG = [
+  {
+    id: 'articulation',
+    title: '發音訓練',
+    subtitle: '發音魔法屋',
+    icon: 'speech',
+    tone: 'peach',
+    status: 'live',
+    targetTab: 'articulation',
+    badge: '8 音組 · 6 級',
+    reward: '+3⭐',
+    desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。',
+    missionType: 'articulation'
+  },
+  {
+    id: 'narrative',
+    title: '故事組織',
+    subtitle: '故事小導演',
+    icon: 'book',
+    tone: 'honey',
+    status: 'live',
+    targetTab: 'narrative',
+    badge: '6 個分級故事',
+    reward: '+5⭐',
+    desc: '運用時、地、人、起因、計劃、經過、結果、感受 8 大故事元素，完成 4 格／6 格排圖與本機錄音。',
+    missionType: 'narrative'
+  },
+  {
+    id: 'comprehension',
+    title: '語言理解',
+    subtitle: '聽力與理解魔法',
+    icon: 'compass',
+    tone: 'teal',
+    status: 'coming_soon',
+    badge: '預留擴充範疇',
+    reward: '即將推出',
+    desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。'
+  },
+  {
+    id: 'complex_sentences',
+    title: '複句運用',
+    subtitle: '複句建築師',
+    icon: 'puzzle',
+    tone: 'lavender',
+    status: 'coming_soon',
+    badge: '預留擴充範疇',
+    reward: '即將推出',
+    desc: '練習運用「雖然…但是…」、「因為…所以…」、「如果…就…」等關聯詞建構流暢長句表達。'
+  },
+  {
+    id: 'reading_recognition',
+    title: '認讀訓練',
+    subtitle: '字詞認讀小達人',
+    icon: 'library',
+    tone: 'blush',
+    status: 'coming_soon',
+    badge: '預留擴充範疇',
+    reward: '即將推出',
+    desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。'
+  },
+  {
+    id: 'social_problem_solving',
+    title: '社交解難',
+    subtitle: '社交解難小偵探',
+    icon: 'chat',
+    tone: 'sand',
+    status: 'coming_soon',
+    badge: '預留擴充範疇',
+    reward: '即將推出',
+    desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。'
+  }
+];
+

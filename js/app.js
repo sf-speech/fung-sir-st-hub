@@ -599,7 +599,9 @@
     }
 
     document.querySelectorAll('.nav-tab, .mb-tab').forEach((btn) => {
-      btn.classList.toggle('is-active', btn.dataset.nav === currentTab);
+      const navKey = btn.dataset.nav;
+      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative') && navKey === 'tasks';
+      btn.classList.toggle('is-active', navKey === currentTab || isTaskChild);
     });
   }
 
@@ -842,15 +844,9 @@
     `;
   }
 
-  function renderHome() {
-    const stu = getCurrentStudent();
-    const pet = getPetMeta(stu.petId);
-    const display = formatStudentDisplay(stu);
-    const mission = getMissionState(stu);
-    const isTestUser = stu.code === '03489' || stu.grade === '試用';
-
-    // Top 10 Leaderboard（匿名動物名稱，絕不顯示學生編號或 03489 試用編號）
-    let leaderboardSource = Array.isArray(state.cloudLeaderboard) && state.cloudLeaderboard.length > 0
+  function buildLeaderboardData(stu) {
+    const isTestUser = Boolean(stu && (stu.code === '03489' || stu.grade === '試用'));
+    let sorted = Array.isArray(state.cloudLeaderboard) && state.cloudLeaderboard.length > 0
       ? state.cloudLeaderboard.map((row) => ({ ...row, _isCloud: true }))
       : state.students.map((s) => ({
           _code: s.code,
@@ -864,25 +860,30 @@
           stars: s.stars || 0
         }));
 
-    leaderboardSource = leaderboardSource.filter((row) => {
+    sorted = sorted.filter((row) => {
       const code = row._code ? String(row._code) : '';
       return code !== '03489' && row.grade !== '試用';
     });
 
-    leaderboardSource.sort((a, b) => {
+    sorted.sort((a, b) => {
       if ((b.weeklySessions || 0) !== (a.weeklySessions || 0)) return (b.weeklySessions || 0) - (a.weeklySessions || 0);
       if ((b.totalSessions || 0) !== (a.totalSessions || 0)) return (b.totalSessions || 0) - (a.totalSessions || 0);
       return (b.stars || 0) - (a.stars || 0);
     });
 
-    const myDisplay = formatStudentDisplay(stu);
-    const top10 = leaderboardSource.slice(0, 10);
-    const myRankIdx = isTestUser
+    const myDisplay = stu ? formatStudentDisplay(stu) : '';
+    const myRankIdx = (!stu || isTestUser)
       ? -1
-      : leaderboardSource.findIndex((row) =>
+      : sorted.findIndex((row) =>
           row._code ? row._code === stu.code : `${row.grade} - ${row.adjective}的${row.animal}` === myDisplay
         );
-    const showExtraMe = !isTestUser && (myRankIdx >= 10 || myRankIdx === -1);
+
+    return { sorted, isTestUser, myDisplay, myRankIdx };
+  }
+
+  function renderLeaderboardRowsHTML(lbData, stu, limit = 10) {
+    const topRows = lbData.sorted.slice(0, limit);
+    const showExtraMe = Boolean(stu && !lbData.isTestUser && (lbData.myRankIdx >= limit || lbData.myRankIdx === -1));
 
     const lbRowHTML = (row, rankNum, isMe) => {
       const rDisp = `${row.grade} - ${row.adjective}的${row.animal}`;
@@ -897,12 +898,56 @@
               ${isMe ? '<span class="portal-tag tag-sun" style="margin-left:6px;">你自己</span>' : ''}
             </div>
           </div>
-          <span style="font-weight:800;color:var(--sky-700);font-size:0.86rem;">
+          <span style="font-weight:800;color:var(--ink-700);font-size:0.86rem;">
             本週 ${row.weeklySessions || 0}/${row.weeklyTarget || 3} · 總計 ${row.totalSessions || 0}次 · ${ico('star')}${row.stars || 0}
           </span>
         </div>
       `;
     };
+
+    return `
+      <div class="leaderboard-list">
+        ${topRows
+          .map((row, idx) => {
+            const isMe = Boolean(
+              stu && !lbData.isTestUser && (row._code ? row._code === stu.code : `${row.grade} - ${row.adjective}的${row.animal}` === lbData.myDisplay)
+            );
+            return lbRowHTML(row, idx + 1, isMe);
+          })
+          .join('')}
+        ${
+          lbData.isTestUser
+            ? `<div class="privacy-callout" style="margin-top:8px;">
+                 ${ico('target')} 目前正使用馮Sir專用獨立試用編號 <strong>03489</strong>，練習紀錄不會列入全校學生努力榜。
+               </div>`
+            : showExtraMe && stu
+            ? `<div style="text-align:center;color:var(--ink-500);font-size:0.82rem;padding:2px 0;">⋯⋯ 你的目前排名 ⋯⋯</div>
+               ${lbRowHTML(
+                 {
+                   grade: stu.grade,
+                   adjective: stu.adjective,
+                   animal: stu.animal,
+                   petId: stu.petId,
+                   weeklySessions: stu.weeklySessions,
+                   weeklyTarget: stu.weeklyTarget,
+                   totalSessions: stu.totalSessions,
+                   stars: stu.stars
+                 },
+                 lbData.myRankIdx >= 0 ? lbData.myRankIdx + 1 : '—',
+                 true
+               )}`
+            : ''
+        }
+      </div>
+    `;
+  }
+
+  function renderHome() {
+    const stu = getCurrentStudent();
+    const pet = getPetMeta(stu.petId);
+    const display = formatStudentDisplay(stu);
+    const mission = getMissionState(stu);
+    const lbData = buildLeaderboardData(stu);
 
     const weeklyDone = stu.weeklySessions || 0;
     const weeklyTarget = stu.weeklyTarget || 3;
@@ -913,9 +958,9 @@
       ? rawMsg
       : rawMsg.replace(/([！。？])(?=[^\n])/g, '$1\n').trim();
 
-    // 主舞台黃金按鈕：優先開啟未完成的本週指定任務，否則開啟發音魔法屋
-    let heroCtaAttrs = 'data-nav="articulation"';
-    let heroCtaLabel = `${ico('play')} 開始今日魔法練習`;
+    // 主舞台黃金按鈕：優先開啟未完成的本週指定任務，否則前往「任務中心」挑選訓練類別
+    let heroCtaAttrs = 'data-nav="tasks"';
+    let heroCtaLabel = `${ico('play')} 開始今日魔法任務`;
     if (mission.isRestricted && mission.assigned.length > 0) {
       const nextRaw = mission.assigned.find((t) => !mission.completedSet.has(t)) || mission.assigned[0];
       const nextInfo = describeTarget(nextRaw);
@@ -929,9 +974,13 @@
     }
 
     return `
-      <!-- 1. 頂部：香港魔法主角舞台 ＋ 馮Sir的話 -->
+      <!-- 1. 頂部：香港魔法主角舞台 ＋ 馮Sir的話（概念圖一統一畫風） -->
       <section class="card hero-stage-card">
         <div class="hero-stage-banner">
+          <div class="hero-stage-bg" aria-hidden="true">
+            ${window.FungArt.getLandmarkThumbMedia('cafe')}
+          </div>
+
           <div class="hero-duo-stage">
             <figure class="hero-stage-actor">
               <div class="hero-mascot-frame hero-char-float">
@@ -973,7 +1022,7 @@
       <!-- 2. 個人化本週任務置頂提示 -->
       ${renderMissionBannerHTML(stu, mission)}
 
-      <!-- 3. 中間：圓邊方格 Dashboard + Phase 2 即將推出預告 -->
+      <!-- 3. 中間：概念圖一 6 色粉彩水彩繪本主控台 -->
       <section aria-label="功能導覽方格">
         <div class="section-head">
           <div>
@@ -982,20 +1031,21 @@
               ${mission.isRestricted ? '目前正開啟「專注目標模式」，完成上述指定任務後將顯示全部練習方格。' : '家長及同學可直接點選以下方格，前往各項訓練及資訊頁面。'}
             </p>
           </div>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('target')} 查看全部 6 大訓練任務 ${ico('arrow-right')}</button>
         </div>
 
         <div class="dashboard-grid">
-          <button type="button" class="dash-tile dash-tile-sky" data-nav="articulation" ${mission.isRestricted && !mission.needsArticulation ? 'hidden' : ''}>
+          <button type="button" class="dash-tile dash-tile-peach" data-nav="articulation" ${mission.isRestricted && !mission.needsArticulation ? 'hidden' : ''}>
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('speech')}</span>
-              <span class="portal-tag tag-sky">8 音組 · 6 級 × 5 題</span>
+              <span class="portal-tag tag-peach">8 音組 · 6 級</span>
             </div>
             <h3 class="dash-title">發音魔法屋</h3>
             <p class="dash-desc">/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，附口腔舌位圖、目標字辨識與 5 次練習計數器。</p>
             <span class="dash-cta">進入練習 (+3⭐) ${ico('arrow-right')}</span>
           </button>
 
-          <button type="button" class="dash-tile dash-tile-sun" data-nav="narrative" ${mission.isRestricted && !mission.needsNarrative ? 'hidden' : ''}>
+          <button type="button" class="dash-tile dash-tile-honey" data-nav="narrative" ${mission.isRestricted && !mission.needsNarrative ? 'hidden' : ''}>
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('book')}</span>
               <span class="portal-tag tag-sun">6 個分級故事</span>
@@ -1005,28 +1055,27 @@
             <span class="dash-cta">開始排故事 (+5⭐) ${ico('arrow-right')}</span>
           </button>
 
-          <button type="button" class="dash-tile dash-tile-sun" data-nav="pet">
-            <div class="dash-tile-top">
-              <span class="dash-icon-box dash-pet-thumb">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>
-              <span class="portal-tag tag-sun">10 寵物 · 20 形容詞</span>
-            </div>
-            <h3 class="dash-title">我的魔法寵物與改名</h3>
-            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。餵食香港小食、更換帽飾、挑選寵物及修改專屬名稱。</p>
-            <span class="dash-cta">探望我的寵物 ${ico('arrow-right')}</span>
-          </button>
-
-          <button type="button" class="dash-tile dash-tile-mint" data-nav="map">
+          <button type="button" class="dash-tile dash-tile-teal" data-nav="map">
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('train')}</span>
               <span class="portal-tag tag-mint">已解鎖 ${stu.unlockedLandmarks.length}/${state.landmarks.length}</span>
             </div>
-            <div class="dash-tile-preview">${window.FungArt.getLandmarkThumbMedia('cafe')}</div>
             <h3 class="dash-title">任務地圖</h3>
             <p class="dash-desc">累積語言能量星並按下港鐵站點，逐一解鎖探索香港不同地方！</p>
             <span class="dash-cta">探索香港不同地方 ${ico('arrow-right')}</span>
           </button>
 
-          <button type="button" class="dash-tile dash-tile-sky" data-nav="parents">
+          <button type="button" class="dash-tile dash-tile-sand" data-nav="pet">
+            <div class="dash-tile-top">
+              <span class="dash-icon-box dash-pet-thumb">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>
+              <span class="portal-tag tag-sun">10 寵物 · 20 形容詞</span>
+            </div>
+            <h3 class="dash-title">我的魔法寵物</h3>
+            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。餵食香港小食、更換帽飾、挑選寵物及修改專屬名稱。</p>
+            <span class="dash-cta">探望我的寵物 ${ico('arrow-right')}</span>
+          </button>
+
+          <button type="button" class="dash-tile dash-tile-lavender" data-nav="parents">
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('library')}</span>
               <span class="portal-tag tag-sky">Tier 1 家長資訊</span>
@@ -1036,81 +1085,201 @@
             <span class="dash-cta">瀏覽家長錦囊 ${ico('arrow-right')}</span>
           </button>
 
-          <button type="button" class="dash-tile dash-tile-mint" data-nav="contact">
+          <button type="button" class="dash-tile dash-tile-blush" data-nav="contact">
             <div class="dash-tile-top">
               <span class="dash-icon-box">${ico('chat')}</span>
-              <span class="portal-tag tag-mint">一對一私密對話</span>
+              <span class="portal-tag tag-blush">一對一私密對話</span>
             </div>
             <h3 class="dash-title">私密聯絡馮Sir</h3>
             <p class="dash-desc">WhatsApp 式一對一私密對話直達馮Sir後台，絕不公開顯示，全面保障學童與家庭私隱。</p>
             <span class="dash-cta">與馮Sir對話 ${ico('arrow-right')}</span>
           </button>
-
-          <button type="button" class="dash-tile dash-tile-soon" data-soon-title="複句建築師">
-            <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('puzzle')}</span>
-              <span class="portal-tag tag-sky">Phase 2 即將推出</span>
-            </div>
-            <h3 class="dash-title">複句建築師</h3>
-            <p class="dash-desc">練習運用「雖然…但是…」、「因為…所以…」、「如果…就…」建構長句表達。</p>
-            <span class="dash-cta">${ico('sparkles')} 籌備開發中 · 敬請期待</span>
-          </button>
-
-          <button type="button" class="dash-tile dash-tile-soon" data-soon-title="社交解難小偵探">
-            <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('search')}</span>
-              <span class="portal-tag tag-sun">Phase 2 即將推出</span>
-            </div>
-            <h3 class="dash-title">社交解難小偵探</h3>
-            <p class="dash-desc">模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應。</p>
-            <span class="dash-cta">${ico('sparkles')} 籌備開發中 · 敬請期待</span>
-          </button>
         </div>
 
-        <div style="text-align:right;margin-top:10px;">
+        <div style="text-align:right;margin-top:12px;">
           <button type="button" class="btn btn-outline btn-sm" data-nav="admin">${ico('settings')} 馮Sir 治療師後台管理</button>
         </div>
       </section>
 
-      <!-- 4. 底部：Top 10 本週努力榜（單欄清晰呈現） -->
+      <!-- 4. 底部：Top 10 本週努力榜（單欄清晰呈現 ＋ 前往完整頒獎台按鈕） -->
       <section class="card" aria-label="本週努力榜">
         <div class="section-head">
           <div>
             <h2 class="section-title">${ico('medal')} 本週努力榜（Top 10 匿名動物名稱）</h2>
             <p class="section-sub">表揚每週勤奮練習的小魔法師（全以匿名動物代號顯示，絕不公開真實姓名）</p>
           </div>
+          <button type="button" class="btn btn-soft btn-sm" data-nav="leaderboard">${ico('medal')} 完整頒獎台 ${ico('arrow-right')}</button>
         </div>
-        <div class="leaderboard-list">
-          ${top10
-            .map((row, idx) => {
-              const isMe = !isTestUser && (row._code ? row._code === stu.code : `${row.grade} - ${row.adjective}的${row.animal}` === myDisplay);
-              return lbRowHTML(row, idx + 1, isMe);
+        ${renderLeaderboardRowsHTML(lbData, stu, 10)}
+      </section>
+    `;
+  }
+
+  // ---------- VIEW 1B: EXTENSIBLE TRAINING TASKS HUB (6 Speech Therapy Domains) ----------
+  function renderTasksHub() {
+    const stu = getCurrentStudent();
+    const mission = getMissionState(stu);
+    const fallbackCatalog = [
+      { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
+      { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '6 個分級故事', reward: '+5⭐', desc: '運用時、地、人、起因、計劃、經過、結果、感受 8 大故事元素，完成 4 格／6 格排圖與本機錄音。', missionType: 'narrative' },
+      { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
+      { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', tone: 'lavender', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '練習運用「雖然…但是…」、「因為…所以…」、「如果…就…」等關聯詞建構流暢長句表達。' },
+      { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
+      { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
+    ];
+    const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
+      ? window.FUNG_TASKS_CATALOG
+      : fallbackCatalog;
+    const liveCount = catalog.filter((t) => t.status === 'live').length;
+    const soonCount = catalog.length - liveCount;
+
+    const cardsHTML = catalog
+      .map((t) => {
+        const isLive = t.status === 'live';
+        const missionLocked =
+          isLive &&
+          mission.isRestricted &&
+          ((t.missionType === 'articulation' && !mission.needsArticulation) ||
+            (t.missionType === 'narrative' && !mission.needsNarrative));
+
+        if (!isLive) {
+          return `
+            <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（${escapeHtml(t.subtitle)}）">
+              <div class="dash-tile-top">
+                <span class="dash-icon-box">${ico(t.icon)}</span>
+                <span class="portal-tag tag-cream">${escapeHtml(t.badge)}</span>
+              </div>
+              <h3 class="dash-title">${escapeHtml(t.title)}</h3>
+              <p class="dash-subline">${escapeHtml(t.subtitle)}</p>
+              <p class="dash-desc">${escapeHtml(t.desc)}</p>
+              <span class="dash-cta">${ico('sparkles')} 預留擴充模組 · 日後加入內容</span>
+            </button>
+          `;
+        }
+
+        if (missionLocked) {
+          return `
+            <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（請先完成本週指定任務以解鎖）">
+              <div class="dash-tile-top">
+                <span class="dash-icon-box">${ico(t.icon)}</span>
+                <span class="portal-tag tag-sun">${ico('lock')} 完成本週任務解鎖</span>
+              </div>
+              <h3 class="dash-title">${escapeHtml(t.title)}</h3>
+              <p class="dash-subline">${escapeHtml(t.subtitle)}</p>
+              <p class="dash-desc">${escapeHtml(t.desc)}</p>
+              <span class="dash-cta">${ico('target')} 完成本週指定任務後開放</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)}" data-nav="${escapeHtml(t.targetTab)}">
+            <div class="dash-tile-top">
+              <span class="dash-icon-box">${ico(t.icon)}</span>
+              <span class="portal-tag tag-sun">${escapeHtml(t.badge)}</span>
+            </div>
+            <h3 class="dash-title">${escapeHtml(t.title)}</h3>
+            <p class="dash-subline">${escapeHtml(t.subtitle)} · ${escapeHtml(t.reward)}</p>
+            <p class="dash-desc">${escapeHtml(t.desc)}</p>
+            <span class="dash-cta">開始${escapeHtml(t.title)} ${ico('arrow-right')}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    return `
+      ${renderMissionBannerHTML(stu, mission)}
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">${ico('target')} 魔法訓練任務中心（6 大範疇）</h1>
+            <p class="section-sub">
+              涵蓋發音、故事組織、語言理解、複句運用、認讀及社交解難（現已開放 ${liveCount} 項核心訓練，並預留 ${soonCount} 項範疇以便日後持續擴充內容）。
+            </p>
+          </div>
+          <span class="portal-tag tag-mint">${ico('sparkles')} 已開放 ${liveCount}/${catalog.length} 項訓練</span>
+        </div>
+
+        <div class="dashboard-grid">${cardsHTML}</div>
+      </section>
+    `;
+  }
+
+  // ---------- VIEW 1C: EFFORT LEADERBOARD & PODIUM ----------
+  function renderLeaderboardPage() {
+    const stu = getCurrentStudent();
+    const pet = getPetMeta(stu.petId);
+    const display = formatStudentDisplay(stu);
+    const lbData = buildLeaderboardData(stu);
+    const top3 = lbData.sorted.slice(0, 3);
+    const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+
+    const podiumHTML = podiumOrder.length > 0
+      ? `
+        <div class="lb-podium" aria-label="本週前三名頒獎台">
+          ${podiumOrder
+            .map((row) => {
+              const rank = lbData.sorted.indexOf(row) + 1;
+              const rDisp = `${row.grade} - ${row.adjective}的${row.animal}`;
+              const isMe = !lbData.isTestUser && (row._code ? row._code === stu.code : rDisp === lbData.myDisplay);
+              return `
+                <article class="lb-podium-slot is-rank-${rank} ${isMe ? 'is-me' : ''}">
+                  <div class="lb-podium-crown">${rank === 1 ? ico('crown') : rank}</div>
+                  <div class="lb-podium-avatar">${window.FungArt.getPetAvatarSVG(row.petId)}</div>
+                  <strong class="lb-podium-name">${escapeHtml(rDisp)}</strong>
+                  <span class="lb-podium-meta">本週 ${row.weeklySessions || 0}/${row.weeklyTarget || 3} 次</span>
+                  <span class="lb-podium-stars">${ico('star')} ${row.stars || 0}</span>
+                </article>
+              `;
             })
             .join('')}
-          ${
-            isTestUser
-              ? `<div class="privacy-callout" style="margin-top:8px;">
-                   ${ico('target')} 目前正使用馮Sir專用獨立試用編號 <strong>03489</strong>，練習紀錄不會列入全校學生努力榜。
-                 </div>`
-              : showExtraMe
-              ? `<div style="text-align:center;color:var(--ink-500);font-size:0.82rem;padding:2px 0;">⋯⋯ 你的目前排名 ⋯⋯</div>
-                 ${lbRowHTML(
-                   {
-                     grade: stu.grade,
-                     adjective: stu.adjective,
-                     animal: stu.animal,
-                     petId: stu.petId,
-                     weeklySessions: stu.weeklySessions,
-                     weeklyTarget: stu.weeklyTarget,
-                     totalSessions: stu.totalSessions,
-                     stars: stu.stars
-                   },
-                   myRankIdx >= 0 ? myRankIdx + 1 : '—',
-                   true
-                 )}`
-              : ''
-          }
         </div>
+      `
+      : '';
+
+    const rankText = lbData.isTestUser
+      ? '獨立試用編號（不列入排名）'
+      : lbData.myRankIdx >= 0
+      ? `全校第 ${lbData.myRankIdx + 1} 名`
+      : '繼續練習即將上榜';
+
+    return `
+      <section class="card card-warm">
+        <div class="section-head">
+          <div>
+            <h1 class="section-title">${ico('medal')} 全校每週努力榜</h1>
+            <p class="section-sub">表揚每週勤力完成家居訓練的小魔法師（全以匿名動物代號顯示，絕無真實姓名）。</p>
+          </div>
+          <button type="button" class="btn btn-sun btn-sm" data-nav="tasks">${ico('play')} 立即練習衝榜</button>
+        </div>
+
+        <div class="lb-my-summary">
+          <div class="lb-my-left">
+            <span class="lb-my-avatar">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>
+            <div>
+              <strong style="font-size:1.05rem;">${escapeHtml(display)} · ${escapeHtml(pet.name)}</strong>
+              <div style="font-size:0.88rem;color:var(--ink-700);margin-top:2px;">
+                本週已完成 ${stu.weeklySessions || 0}/${stu.weeklyTarget || 3} 次 · 累計 ${stu.totalSessions || 0} 次練習
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="portal-tag tag-sun">${ico('star')} ${stu.stars} 能量星</span>
+            <span class="portal-tag tag-mint">${ico('medal')} ${escapeHtml(rankText)}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">${ico('crown')} 本週頒獎台</h2>
+            <p class="section-sub">每星期完成越多練習次數，即可帶領寵物登上頒獎台！</p>
+          </div>
+        </div>
+        ${podiumHTML}
+        ${renderLeaderboardRowsHTML(lbData, stu, 10)}
       </section>
     `;
   }
@@ -1422,6 +1591,9 @@
     }
 
     return `
+      <div class="tasks-back-row">
+        <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
+      </div>
       <section class="card">
         <div class="section-head">
           <div>
@@ -1708,6 +1880,9 @@
     }
 
     return `
+      <div class="tasks-back-row">
+        <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
+      </div>
       <section class="card">
         <div class="section-head">
           <div>
@@ -2862,10 +3037,12 @@
     if (!main) return;
     if (currentTab === 'login') main.innerHTML = renderLoginGate();
     else if (currentTab === 'home') main.innerHTML = renderHome();
+    else if (currentTab === 'tasks') main.innerHTML = renderTasksHub();
     else if (currentTab === 'articulation') main.innerHTML = renderArticulation();
     else if (currentTab === 'narrative') main.innerHTML = renderNarrative();
     else if (currentTab === 'pet') main.innerHTML = renderPetPage();
     else if (currentTab === 'map') main.innerHTML = renderMapPage();
+    else if (currentTab === 'leaderboard') main.innerHTML = renderLeaderboardPage();
     else if (currentTab === 'parents') main.innerHTML = renderParents();
     else if (currentTab === 'contact') main.innerHTML = renderContactFungSir();
     else if (currentTab === 'admin') main.innerHTML = renderAdmin();
@@ -2921,7 +3098,7 @@
 
     document.querySelectorAll('[data-soon-title]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        showToast(`「${btn.dataset.soonTitle}」正於 Phase 2 籌備當中，敬請期待！`);
+        showToast(`「${btn.dataset.soonTitle}」訓練模組已預留位置，日後可隨時加入練習內容！`);
       });
     });
 

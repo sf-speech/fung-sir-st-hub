@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v10';
+const CACHE_NAME = 'fung-sir-st-hub-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -63,7 +63,7 @@ self.addEventListener('fetch', (event) => {
 
   if (isCodeOrDoc) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.status === 200) {
             const copy = response.clone();
@@ -71,7 +71,7 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request))
+        .catch(() => caches.match(event.request, { ignoreSearch: true }))
     );
     return;
   }

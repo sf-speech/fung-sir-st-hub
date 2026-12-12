@@ -4,10 +4,10 @@
    ========================================================================== */
 
 :root {
-  --bg-paper: #fffdf7;
-  --bg-wash-warm: #fffaf0;
+  --bg-paper: #faf7ee;
+  --bg-wash-warm: #fdf8eb;
   --bg-wash-sky: #f2f9ff;
-  --surface-card: #ffffff;
+  --surface-card: #fffdf8;
 
   --sky-50: #f0f9ff;
   --sky-100: #e0f2fe;
@@ -29,19 +29,19 @@
   --rose-100: #ffe4e6;
   --rose-600: #e11d48;
 
-  --ink-900: #243242;
-  --ink-700: #3d4f63;
-  --ink-500: #66788a;
+  --ink-900: #4a3728;
+  --ink-700: #634f3f;
+  --ink-500: #857161;
   --ink-300: #cbd5e1;
-  --border-soft: #dce9f5;
+  --border-soft: #e3d8c4;
 
   --radius-sm: 14px;
   --radius-md: 20px;
   --radius-lg: 26px;
   --radius-pill: 999px;
 
-  --shadow-soft: 0 8px 24px -6px rgba(14, 116, 174, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --shadow-hover: 0 14px 30px -8px rgba(14, 116, 174, 0.16), 0 4px 10px rgba(245, 158, 11, 0.1);
+  --shadow-soft: 0 8px 24px -6px rgba(102, 78, 52, 0.08), 0 2px 6px rgba(74, 55, 40, 0.04);
+  --shadow-hover: 0 14px 30px -8px rgba(102, 78, 52, 0.14), 0 4px 10px rgba(245, 158, 11, 0.1);
 
   --font-main: "PingFang HK", "Noto Sans TC", "Heiti TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
   --base-size: 16px;
@@ -65,9 +65,9 @@ html, body {
   line-height: 1.65;
   color: var(--ink-900);
   background:
-    radial-gradient(circle at 6% 4%, rgba(254, 240, 138, 0.42) 0%, rgba(255, 253, 247, 0) 38%),
-    radial-gradient(circle at 92% 6%, rgba(186, 230, 253, 0.56) 0%, rgba(255, 253, 247, 0) 42%),
-    linear-gradient(180deg, #fffdf7 0%, #f8fbff 52%, #fffcf2 100%);
+    radial-gradient(circle at 8% 4%, rgba(254, 240, 178, 0.48) 0%, rgba(250, 247, 238, 0) 40%),
+    radial-gradient(circle at 92% 6%, rgba(212, 237, 247, 0.54) 0%, rgba(250, 247, 238, 0) 42%),
+    linear-gradient(180deg, #faf7ee 0%, #f9f6ec 55%, #f7f3e7 100%);
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -3302,6 +3302,664 @@ button {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   v3.5 Concept 1 Unified Japanese Storybook Watercolor Theme (iPad & iPhone)
+   ========================================================================== */
+.site-header {
+  background: rgba(250, 247, 238, 0.96);
+  border-bottom: 2px solid #e3d8c4;
+  box-shadow: 0 6px 20px -10px rgba(74, 55, 40, 0.14);
+}
+
+.brand-avatar {
+  border-color: #dfd3bc;
+  background: #fffdf8;
+}
+
+.brand-title {
+  color: #4a3728;
+}
+
+.brand-subtitle {
+  color: #7c6756;
+}
+
+/* Identical Sandy-Cream HUD Controls Across Desktop, iPad & iPhone */
+.chip-btn,
+.chip-student,
+.icon-toggle,
+.icon-sfx,
+#btn-font-toggle,
+#btn-logout {
+  background: #fffdf8;
+  border: 1.5px solid #dfd3bc;
+  border-bottom: 3px solid #cbbba0;
+  color: #4a3728;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.chip-btn:hover,
+.icon-toggle:hover {
+  background: #fdf6e6;
+}
+
+.star-pill {
+  background: linear-gradient(180deg, #fef0bc 0%, #f3c663 100%);
+  border: 1.5px solid #c9963b;
+  border-bottom: 3px solid #b07d28;
+  color: #4a3010;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.chip-weekly,
+#btn-weekly-progress {
+  background: #e3f4ec;
+  border: 1.5px solid #9ecdb9;
+  border-bottom: 3px solid #7ab59d;
+  color: #255343;
+}
+
+.chip-weekly:hover,
+#btn-weekly-progress:hover {
+  background: #d3eee1;
+}
+
+.hud-util-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.icon-sfx[aria-pressed="true"] {
+  background: #fffdf8;
+  border-color: #dfd3bc;
+  border-bottom-color: #cbbba0;
+  color: #8c5a18;
+}
+
+.icon-sfx[aria-pressed="false"] {
+  background: #f3eee3;
+  border-color: #d6cbb7;
+  color: #857161;
+}
+
+.icon-toggle[aria-pressed="true"]:not(.icon-sfx) {
+  background: linear-gradient(180deg, #fde8a6 0%, #ecc05c 100%);
+  border-color: #c5943b;
+  border-bottom-color: #ae7b24;
+  color: #4a3010;
+}
+
+/* Single-Row Calm Storybook Navigation & Unified Warm Bottom Bar */
+.main-nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.main-nav .nav-tab {
+  background: #f6f0e2;
+  border: 1.5px solid #e3d7c1;
+  border-bottom: 3px solid #d2c2a7;
+  color: #5c4635;
+  padding: 7px 12px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+@media (max-width: 940px) and (min-width: 761px) {
+  .main-nav {
+    gap: 5px;
+  }
+
+  .main-nav .nav-tab {
+    padding: 6px 9px;
+    font-size: 0.8rem;
+  }
+}
+
+.main-nav .nav-tab:hover {
+  background: #fdf6e6;
+  color: #4a3728;
+}
+
+.main-nav .nav-tab.is-active {
+  background: linear-gradient(180deg, #fde8a6 0%, #ecc05c 100%);
+  border-color: #c5943b;
+  border-bottom-color: #ae7b24;
+  color: #4a3010;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 4px 10px -4px rgba(176, 125, 40, 0.35);
+}
+
+.main-nav .nav-tab.nav-cat-admin {
+  margin-left: auto;
+  background: #f4efe6;
+}
+
+.main-nav .nav-tab.nav-cat-admin.is-active {
+  background: linear-gradient(180deg, #634f3f 0%, #4a3728 100%);
+  border-color: #3a2a1e;
+  border-bottom-color: #291c13;
+  color: #fffdf8;
+}
+
+@media (max-width: 760px) {
+  .main-nav {
+    display: none;
+  }
+
+  .mobile-bottom-nav {
+    background: rgba(255, 253, 246, 0.97);
+    border-top: 2px solid #e3d8c4;
+    box-shadow: 0 -6px 20px rgba(74, 55, 40, 0.08);
+  }
+
+  .mb-tab {
+    color: #7c6756;
+    font-weight: 800;
+    border-radius: 14px;
+    border: 1.5px solid transparent;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .mb-tab.is-active {
+    background: #fdf0ce;
+    border-color: #e0c179;
+    color: #4a3010;
+  }
+}
+
+/* Unified Concept 1 Cards & 3D Tactile Buttons */
+.card {
+  background: #fffdf8;
+  border: 2px solid #e3d8c4;
+  border-bottom: 4px solid #d5c6ad;
+  border-radius: 26px;
+}
+
+.card-sky {
+  background: linear-gradient(160deg, #fffdf8 0%, #f1f8fa 100%);
+  border-color: #cfe1e8;
+  border-bottom-color: #b7d1dc;
+}
+
+.card-warm {
+  background: linear-gradient(160deg, #fffdf8 0%, #fdf5e1 100%);
+  border-color: #e6d5ad;
+  border-bottom-color: #d6bf8b;
+}
+
+.btn {
+  border-radius: 999px;
+  border-width: 2px;
+  border-bottom-width: 5px;
+  font-weight: 800;
+}
+
+.btn-sun {
+  background: linear-gradient(180deg, #fde8a6 0%, #ecc05c 100%);
+  border-color: #c5943b;
+  border-bottom-color: #ae7b24;
+  color: #4a3010;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65), 0 6px 14px -6px rgba(174, 123, 36, 0.42);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #74c2d8 0%, #4b9fbe 100%);
+  border-color: #3a85a3;
+  border-bottom-color: #2b6b85;
+  color: #ffffff;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 6px 14px -6px rgba(43, 107, 133, 0.38);
+}
+
+.btn-mint {
+  background: linear-gradient(180deg, #d7f1e5 0%, #a9dec7 100%);
+  border-color: #6db89b;
+  border-bottom-color: #529d80;
+  color: #1e4d3c;
+}
+
+.btn-soft,
+.btn-outline {
+  background: #fffdf8;
+  border-color: #dfd3bc;
+  border-bottom-color: #c9b99e;
+  color: #4a3728;
+}
+
+.sound-pill.is-selected,
+.level-tab.is-active {
+  background: linear-gradient(180deg, #74c2d8 0%, #4b9fbe 100%);
+  border-color: #3a85a3;
+  border-bottom-color: #2b6b85;
+  color: #ffffff;
+}
+
+/* Concept 1 Hero Stage Banner with Soft HK Street Watercolor Backdrop */
+.hero-stage-card {
+  background: #fffdf7;
+  border: 2px solid #e2d6c0;
+  border-bottom: 5px solid #d2c2a7;
+}
+
+.hero-stage-banner {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #dfd2ba;
+  background: linear-gradient(155deg, #eaf5f9 0%, #fdf6de 58%, #eef7f1 100%);
+}
+
+.hero-stage-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 52% 45%, rgba(255, 253, 246, 0.42) 0%, rgba(255, 252, 242, 0.72) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-stage-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.3;
+}
+
+.hero-stage-bg img,
+.hero-stage-bg svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 42%;
+  display: block;
+}
+
+.hero-duo-stage,
+.hero-stage-main {
+  position: relative;
+  z-index: 2;
+}
+
+.hero-stage-actor .hero-mascot-frame {
+  border: 3px solid #fffdf8;
+  box-shadow: 0 10px 22px -8px rgba(74, 55, 40, 0.22);
+}
+
+.mascot-caption {
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.5px solid #e3d8c4;
+  color: #4a3728;
+}
+
+.mascot-caption.is-pet {
+  background: #fef0bc;
+  border-color: #dfc17b;
+  color: #5a3c11;
+}
+
+.hero-badge {
+  background: rgba(255, 253, 248, 0.94);
+  border: 1.5px solid #e3d8c4;
+  color: #5c422c;
+}
+
+.fung-letter-bubble {
+  background: #fffdf8;
+  border: 2px solid #dfd3bc;
+  color: #4a3728;
+}
+
+.fung-letter-bubble::before {
+  background: #fffdf8;
+  border-left: 2px solid #dfd3bc;
+  border-top: 2px solid #dfd3bc;
+}
+
+.fung-quote-label {
+  color: #5a402c;
+}
+
+.speak-inline-btn {
+  background: #faf5ea;
+  border: 1.5px solid #dfd3bc;
+  border-bottom: 2.5px solid #c9b99e;
+  color: #4a3728;
+}
+
+/* Concept 1 6-Tone Pastel Watercolor 3D Tiles */
+.dash-tile {
+  border-width: 2px;
+  border-bottom-width: 5px;
+  border-radius: 24px;
+  color: #4a3728;
+  box-shadow: 0 8px 20px -8px rgba(74, 55, 40, 0.14);
+}
+
+.dash-tile-peach {
+  background: linear-gradient(180deg, #fde9e2 0%, #f7d2c6 100%);
+  border-color: #dfa395;
+  border-bottom-color: #c98879;
+}
+
+.dash-tile-honey {
+  background: linear-gradient(180deg, #fef2d2 0%, #f9e0a6 100%);
+  border-color: #dec07a;
+  border-bottom-color: #c7a254;
+}
+
+.dash-tile-teal {
+  background: linear-gradient(180deg, #e1f3f0 0%, #c3e4df 100%);
+  border-color: #90beb8;
+  border-bottom-color: #71a59f;
+}
+
+.dash-tile-sand {
+  background: linear-gradient(180deg, #faf0da 0%, #f1daad 100%);
+  border-color: #d6b77f;
+  border-bottom-color: #bc9a5e;
+}
+
+.dash-tile-lavender {
+  background: linear-gradient(180deg, #eaedfb 0%, #d3dbf6 100%);
+  border-color: #a2b0dc;
+  border-bottom-color: #8494c6;
+}
+
+.dash-tile-blush {
+  background: linear-gradient(180deg, #fce7ec 0%, #f5ced8 100%);
+  border-color: #dfa2b2;
+  border-bottom-color: #c58495;
+}
+
+.dash-tile .dash-icon-box {
+  background: rgba(255, 253, 249, 0.94);
+  border-color: rgba(74, 55, 40, 0.14);
+  border-bottom-color: rgba(74, 55, 40, 0.22);
+}
+
+.dash-tile .dash-title {
+  color: #4a3728;
+}
+
+.dash-tile .dash-subline {
+  margin: 0 0 4px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #735a47;
+}
+
+.dash-tile .dash-desc {
+  color: #634f3f;
+}
+
+.dash-tile .dash-cta {
+  color: #4a3728;
+}
+
+.dash-tile.is-planned {
+  opacity: 0.92;
+  filter: saturate(0.84);
+}
+
+.tag-peach {
+  background: rgba(255, 250, 248, 0.88);
+  color: #8d4232;
+  border: 1px solid #e6b2a6;
+}
+
+.tag-blush {
+  background: rgba(255, 248, 250, 0.88);
+  color: #8f3652;
+  border: 1px solid #e5b0be;
+}
+
+.tag-cream {
+  background: rgba(255, 253, 248, 0.92);
+  color: #6f5845;
+  border: 1px solid #dfd3bc;
+}
+
+.tag-mint {
+  background: #dff3ea;
+  color: #215140;
+}
+
+.tag-sun {
+  background: #fdf0c4;
+  color: #6e4a12;
+}
+
+.tag-sky {
+  background: #e2f1f8;
+  color: #275b75;
+}
+
+/* Tasks Hub Back Link Bar */
+.tasks-back-row {
+  margin-bottom: 12px;
+}
+
+/* Storybook Leaderboard Podium & My Summary */
+.lb-my-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fffdf8;
+  border: 2px solid #dfd3bc;
+}
+
+.lb-my-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lb-my-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid #dec07a;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.lb-my-avatar img,
+.lb-my-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lb-podium {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr 1fr;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.lb-podium-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 16px 10px 14px;
+  border-radius: 22px;
+  border: 2px solid #dfd3bc;
+  border-bottom-width: 5px;
+  background: #fffdf8;
+}
+
+.lb-podium-slot.is-rank-1 {
+  background: linear-gradient(180deg, #fef5d4 0%, #f9df94 100%);
+  border-color: #d4a342;
+  border-bottom-color: #b58325;
+  padding-top: 22px;
+  padding-bottom: 20px;
+}
+
+.lb-podium-slot.is-rank-2 {
+  background: linear-gradient(180deg, #f4f7fa 0%, #dce4ee 100%);
+  border-color: #9baabf;
+  border-bottom-color: #7c8da3;
+}
+
+.lb-podium-slot.is-rank-3 {
+  background: linear-gradient(180deg, #fdf0e4 0%, #f5cfb0 100%);
+  border-color: #d69c6d;
+  border-bottom-color: #b77c4b;
+}
+
+.lb-podium-crown {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(74, 55, 40, 0.2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  color: #4a3728;
+}
+
+.lb-podium-avatar {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #ffffff;
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 6px 14px rgba(74, 55, 40, 0.14);
+}
+
+.lb-podium-avatar img,
+.lb-podium-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lb-podium-name {
+  font-size: 0.88rem;
+  color: #4a3728;
+  line-height: 1.3;
+}
+
+.lb-podium-meta {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #634f3f;
+}
+
+.lb-podium-stars {
+  font-size: 0.8rem;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #6e4a12;
+}
+
+.lb-row {
+  background: #fbf7ed;
+  border: 1.5px solid #e7dcc8;
+}
+
+.lb-row.is-me {
+  background: #fef4d5;
+  border-color: #dec07a;
+}
+
+/* Unified Concept 1 Mobile HUD & Tiles (390px) */
+.dash-tile-top .portal-tag {
+  white-space: nowrap;
+  max-width: calc(100% - 58px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  #btn-student-profile {
+    order: 4;
+    flex: 1 1 150px;
+    min-width: 120px;
+    max-width: calc(100% - 160px);
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    justify-content: flex-start;
+  }
+
+  .dash-tile {
+    min-height: 162px;
+    padding: 15px 14px;
+    border-radius: 22px;
+    border-width: 2px;
+    border-bottom-width: 5px;
+  }
+
+  .dash-tile .dash-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+
+  .dash-tile .dash-title {
+    font-size: 1.02rem;
+  }
+
+  .dash-tile .dash-desc {
+    font-size: 0.8rem;
+  }
+
+  .dash-tile .portal-tag {
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    max-width: calc(100% - 50px);
+  }
+
+  .lb-podium {
+    gap: 7px;
+  }
+
+  .lb-podium-slot {
+    padding: 12px 6px 10px;
+    border-radius: 18px;
+  }
+
+  .lb-podium-slot.is-rank-1 {
+    padding-top: 16px;
+    padding-bottom: 14px;
+  }
+
+  .lb-podium-avatar {
+    width: 46px;
+    height: 46px;
+  }
+
+  .lb-podium-name {
+    font-size: 0.78rem;
+  }
+}
+
 
 
 

@@ -11,7 +11,7 @@
   <title>魔法言語小天地｜校本言語治療家居訓練平台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E0F2FE'/%3E%3Cpath d='M32 10l6 15 16 2-12 10 4 16-14-8-14 8 4-16-12-10 16-2z' fill='%23F59E0B'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=3.5" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -59,33 +59,15 @@
         </div>
       </div>
 
-      <!-- Desktop / iPad Categorized Navigation -->
+      <!-- Desktop / iPad Unified Storybook Navigation -->
       <nav class="main-nav" aria-label="主導覽">
-        <div class="nav-cat" role="group" aria-label="首頁">
-          <button type="button" class="nav-tab is-active" data-nav="home"><span class="ui-ico" data-ico="home"></span> 首頁</button>
-        </div>
-
-        <div class="nav-cat nav-cat-tasks" role="group" aria-label="家居訓練任務">
-          <span class="nav-cat-label">任務</span>
-          <button type="button" class="nav-tab" data-nav="articulation" data-mission-guard="articulation"><span class="ui-ico" data-ico="speech"></span> 發音魔法屋</button>
-          <button type="button" class="nav-tab" data-nav="narrative" data-mission-guard="narrative"><span class="ui-ico" data-ico="book"></span> 故事小導演</button>
-        </div>
-
-        <div class="nav-cat" role="group" aria-label="任務地圖">
-          <button type="button" class="nav-tab" data-nav="map"><span class="ui-ico" data-ico="train"></span> 任務地圖</button>
-        </div>
-
-        <div class="nav-cat" role="group" aria-label="家長錦囊">
-          <button type="button" class="nav-tab" data-nav="parents"><span class="ui-ico" data-ico="library"></span> 家長錦囊</button>
-        </div>
-
-        <div class="nav-cat" role="group" aria-label="聯絡馮Sir">
-          <button type="button" class="nav-tab" data-nav="contact"><span class="ui-ico" data-ico="chat"></span> 聯絡馮Sir</button>
-        </div>
-
-        <div class="nav-cat nav-cat-admin" role="group" aria-label="馮Sir後台">
-          <button type="button" class="nav-tab nav-admin" data-nav="admin"><span class="ui-ico" data-ico="settings"></span> 馮Sir後台</button>
-        </div>
+        <button type="button" class="nav-tab is-active" data-nav="home"><span class="ui-ico" data-ico="home"></span> 首頁</button>
+        <button type="button" class="nav-tab" data-nav="tasks"><span class="ui-ico" data-ico="target"></span> 任務</button>
+        <button type="button" class="nav-tab" data-nav="map"><span class="ui-ico" data-ico="train"></span> 任務地圖</button>
+        <button type="button" class="nav-tab" data-nav="leaderboard"><span class="ui-ico" data-ico="medal"></span> 努力榜</button>
+        <button type="button" class="nav-tab" data-nav="parents"><span class="ui-ico" data-ico="library"></span> 家長錦囊</button>
+        <button type="button" class="nav-tab" data-nav="contact"><span class="ui-ico" data-ico="chat"></span> 聯絡馮Sir</button>
+        <button type="button" class="nav-tab nav-admin nav-cat-admin" data-nav="admin"><span class="ui-ico" data-ico="settings"></span> 馮Sir後台</button>
       </nav>
     </header>
 
@@ -98,22 +80,22 @@
     </footer>
   </div>
 
-  <!-- Mobile / iPad Portrait Bottom Tab Bar -->
+  <!-- Mobile Bottom Tab Bar (首頁・任務・寵物・地圖・努力榜) -->
   <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="手機快捷導覽" hidden>
     <button type="button" class="mb-tab is-active" data-nav="home">
       <span class="mb-ico"><span class="ui-ico" data-ico="home"></span></span><span>首頁</span>
     </button>
-    <button type="button" class="mb-tab" data-nav="articulation" data-mission-guard="articulation">
-      <span class="mb-ico"><span class="ui-ico" data-ico="speech"></span></span><span>發音</span>
-    </button>
-    <button type="button" class="mb-tab" data-nav="narrative" data-mission-guard="narrative">
-      <span class="mb-ico"><span class="ui-ico" data-ico="book"></span></span><span>故事</span>
+    <button type="button" class="mb-tab" data-nav="tasks">
+      <span class="mb-ico"><span class="ui-ico" data-ico="target"></span></span><span>任務</span>
     </button>
     <button type="button" class="mb-tab" data-nav="pet">
       <span class="mb-ico"><span class="ui-ico" data-ico="paw"></span></span><span>寵物</span>
     </button>
-    <button type="button" class="mb-tab" data-nav="contact">
-      <span class="mb-ico"><span class="ui-ico" data-ico="chat"></span></span><span>聯絡馮Sir</span>
+    <button type="button" class="mb-tab" data-nav="map">
+      <span class="mb-ico"><span class="ui-ico" data-ico="train"></span></span><span>地圖</span>
+    </button>
+    <button type="button" class="mb-tab" data-nav="leaderboard">
+      <span class="mb-ico"><span class="ui-ico" data-ico="medal"></span></span><span>努力榜</span>
     </button>
   </nav>
 
@@ -142,19 +124,19 @@
   <!-- Celebration Toast -->
   <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
 
-  <script src="./js/config.js"></script>
-  <script src="./js/icons.js"></script>
-  <script src="./js/game-sfx.js"></script>
-  <script src="./js/audio-manifest.js"></script>
-  <script src="./js/vendor/qrcode.min.js"></script>
-  <script src="./js/students-seed.js"></script>
-  <script src="./js/articulation-data.js"></script>
-  <script src="./js/stories-data.js"></script>
-  <script src="./js/illustrations.js"></script>
-  <script src="./js/default-data.js"></script>
-  <script src="./js/cloud-sync.js"></script>
-  <script src="./js/qr-cards.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/config.js?v=3.5"></script>
+  <script src="./js/icons.js?v=3.5"></script>
+  <script src="./js/game-sfx.js?v=3.5"></script>
+  <script src="./js/audio-manifest.js?v=3.5"></script>
+  <script src="./js/vendor/qrcode.min.js?v=3.5"></script>
+  <script src="./js/students-seed.js?v=3.5"></script>
+  <script src="./js/articulation-data.js?v=3.5"></script>
+  <script src="./js/stories-data.js?v=3.5"></script>
+  <script src="./js/illustrations.js?v=3.5"></script>
+  <script src="./js/default-data.js?v=3.5"></script>
+  <script src="./js/cloud-sync.js?v=3.5"></script>
+  <script src="./js/qr-cards.js?v=3.5"></script>
+  <script src="./js/app.js?v=3.5"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
