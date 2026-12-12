@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v15';
+const CACHE_NAME = 'fung-sir-st-hub-v16';
 const ASSETS = [
   './',
   './index.html',

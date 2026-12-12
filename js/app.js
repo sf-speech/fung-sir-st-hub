@@ -11,6 +11,9 @@
       : 'fung_sir_st_hub_state_v3';
   const SESSION_KEY = 'fung_sir_active_code_v3';
   const RECENT_LOGINS_KEY = 'fung_sir_recent_codes_v3';
+  const LARGE_FONT_KEY = 'fung_sir_large_font_v3';
+  const PENDING_SYNC_KEY = 'fung_sir_pending_sync_v3';
+  const DAILY_LISTEN_STAR_CAP = 5;
 
   function ico(name, cls = '') {
     if (window.FungIcons && typeof window.FungIcons.svg === 'function') {
@@ -190,6 +193,7 @@
   let qrGradeFilter = 'ALL';
   let adminActiveChatCode = null;
   let chatSyncLoading = false;
+  let seenTherapistMsgId = '';
 
   // Articulation runtime state
   let artGroupId = state.articulationGroups[0].id;
@@ -197,7 +201,11 @@
   let artMode = 'practice';
   let artCardIdx = 0;
   let artSprintDone = 0;
+  let artSprintClearCount = 0;
   let artRepCount = 0;
+  let artRepNudgedCardKey = '';
+  let artTipExpanded = true;
+  let artTipPinnedByUser = false;
   let awarenessFoundIndices = new Set();
   let awarenessWrongIdx = null;
   let awarenessWrongTimer = null;
@@ -217,8 +225,11 @@
   let csConnId = 'cs-because';
   let csStep = 'step1';
   let csShowTrace = false;
+  let csPenOnly = false;
   let csInkMap = {};
   let csInkDataUrls = {};
+  let csInkHistory = {};
+  let csInkDistance = {};
   let csOrthoIdx = 0;
   let csOrthoPicked = null;
   let csOrthoCorrectCount = 0;
@@ -240,9 +251,15 @@
 
   // Audio playback & Local Recorder state (100% on-device privacy)
   let activeAudioPlayer = null;
+  let cachedHkVoice = null;
   let mediaRecorder = null;
   let audioChunks = [];
   let isRecording = false;
+  let recordingCancelled = false;
+  let recordingStartedAt = 0;
+  let recordingTimerId = null;
+  let recordingMaxTimerId = null;
+  let lastOfflineToastAt = 0;
   let lastRecordingUrl = null;
   let recordingTarget = null;
 
@@ -274,6 +291,188 @@
       state.students[idx] = { ...state.students[idx], ...stuObj };
     } else {
       state.students.push(stuObj);
+    }
+  }
+
+  function loadPendingSync() {
+    try {
+      const raw = localStorage.getItem(PENDING_SYNC_KEY);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function savePendingSync(list) {
+    try {
+      if (!Array.isArray(list) || list.length === 0) localStorage.removeItem(PENDING_SYNC_KEY);
+      else localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(list.slice(-40)));
+    } catch (e) {}
+  }
+
+  function hasPendingSyncForCode(code) {
+    const clean = normalizeCode(code);
+    return loadPendingSync().some((item) => normalizeCode(item.code) === clean);
+  }
+
+  function enqueuePendingSync(stu, logEntry = null) {
+    if (!stu || !stu.code) return;
+    const clean = normalizeCode(stu.code);
+    const list = loadPendingSync();
+    if (!logEntry) {
+      const filtered = list.filter((it) => !(normalizeCode(it.code) === clean && !it.logEntry));
+      filtered.push({ code: clean, savedAt: Date.now(), student: deepClone(stu), logEntry: null });
+      savePendingSync(filtered);
+    } else {
+      list.push({ code: clean, savedAt: Date.now(), student: deepClone(stu), logEntry: deepClone(logEntry) });
+      savePendingSync(list);
+    }
+  }
+
+  function updateSyncStatusUI() {
+    const btn = document.getElementById('btn-sync-status');
+    if (!btn) return;
+    const connected = Boolean(window.FungCloud && window.FungCloud.isConnected());
+    if (!connected || !getCurrentStudent() || currentTab === 'login') {
+      btn.hidden = true;
+      return;
+    }
+    const pending = loadPendingSync();
+    btn.hidden = false;
+    if (pending.length > 0) {
+      btn.classList.add('is-pending');
+      btn.classList.remove('is-synced');
+      btn.innerHTML = `${ico('refresh')} <span>待同步 (${pending.length})</span>`;
+      btn.title = '尚有離線練習進度未上傳，點擊立即重試同步';
+    } else {
+      btn.classList.remove('is-pending');
+      btn.classList.add('is-synced');
+      btn.innerHTML = `${ico('cloud')}`;
+      btn.title = '雲端已即時同步';
+    }
+    if (window.FungIcons) window.FungIcons.hydrate(btn);
+  }
+
+  function mergeArtLevelProgress(localProg, cloudProg) {
+    const merged = { ...(cloudProg || {}), ...(localProg || {}) };
+    const cloudStats = (cloudProg && cloudProg._complexStats) || {};
+    const localStats = (localProg && localProg._complexStats) || {};
+    if (Object.keys(cloudStats).length > 0 || Object.keys(localStats).length > 0) {
+      merged._complexStats = { ...cloudStats, ...localStats };
+    }
+    const cloudSteps = (cloudProg && cloudProg._complexCompletedSteps) || {};
+    const localSteps = (localProg && localProg._complexCompletedSteps) || {};
+    if (Object.keys(cloudSteps).length > 0 || Object.keys(localSteps).length > 0) {
+      const mSteps = { ...cloudSteps };
+      Object.keys(localSteps).forEach((k) => {
+        mSteps[k] = Array.from(new Set([...(cloudSteps[k] || []), ...(localSteps[k] || [])]));
+      });
+      merged._complexCompletedSteps = mSteps;
+    }
+    const cloudLife = (cloudProg && cloudProg._lifeChecks) || {};
+    const localLife = (localProg && localProg._lifeChecks) || {};
+    if (Object.keys(cloudLife).length > 0 || Object.keys(localLife).length > 0) {
+      merged._lifeChecks = { ...cloudLife, ...localLife };
+    }
+    const cDR = cloudProg && cloudProg._dailyRewards;
+    const lDR = localProg && localProg._dailyRewards;
+    if (lDR && cDR && lDR.date === cDR.date) {
+      const caps = { ...(cDR.caps || {}) };
+      Object.keys(lDR.caps || {}).forEach((k) => {
+        caps[k] = Math.max(Number(caps[k] || 0), Number(lDR.caps[k] || 0));
+      });
+      merged._dailyRewards = {
+        date: lDR.date,
+        keys: Array.from(new Set([...(cDR.keys || []), ...(lDR.keys || [])])),
+        caps
+      };
+    } else if (lDR && (!cDR || lDR.date >= cDR.date)) {
+      merged._dailyRewards = lDR;
+    }
+    return merged;
+  }
+
+  function mergeCloudStudentSafely(cloudStu) {
+    if (!cloudStu || !cloudStu.code) return;
+    cloudStu.code = normalizeCode(cloudStu.code);
+    ensureStudentWeekFresh(cloudStu);
+    const local = state.students.find((s) => normalizeCode(s.code) === cloudStu.code);
+    const shouldProtectLocal =
+      local &&
+      (hasPendingSyncForCode(cloudStu.code) ||
+        (local.weeklyWeekKey === cloudStu.weeklyWeekKey && (local.totalSessions || 0) > (cloudStu.totalSessions || 0)) ||
+        (local.stars || 0) > (cloudStu.stars || 0));
+    if (!shouldProtectLocal) {
+      upsertStudent(cloudStu);
+      return;
+    }
+    const sameWeek = local.weeklyWeekKey === cloudStu.weeklyWeekKey;
+    const merged = {
+      ...cloudStu,
+      stars: Math.max(Number(local.stars || 0), Number(cloudStu.stars || 0)),
+      totalSessions: Math.max(Number(local.totalSessions || 0), Number(cloudStu.totalSessions || 0)),
+      narrativeDone: Math.max(Number(local.narrativeDone || 0), Number(cloudStu.narrativeDone || 0)),
+      weeklySessions: sameWeek ? Math.max(Number(local.weeklySessions || 0), Number(cloudStu.weeklySessions || 0)) : cloudStu.weeklySessions,
+      weeklyDays: sameWeek ? Array.from(new Set([...(cloudStu.weeklyDays || []), ...(local.weeklyDays || [])])) : (cloudStu.weeklyDays || []),
+      weeklyCompletedTargets: sameWeek
+        ? Array.from(new Set([...(cloudStu.weeklyCompletedTargets || []), ...(local.weeklyCompletedTargets || [])]))
+        : (cloudStu.weeklyCompletedTargets || []),
+      unlockedLandmarks: Array.from(new Set([...(cloudStu.unlockedLandmarks || []), ...(local.unlockedLandmarks || [])])),
+      ownedHats: Array.from(new Set([...(cloudStu.ownedHats || []), ...(local.ownedHats || [])])),
+      completedStories: Array.from(new Set([...(cloudStu.completedStories || []), ...(local.completedStories || [])])),
+      artLevelProgress: mergeArtLevelProgress(local.artLevelProgress, cloudStu.artLevelProgress)
+    };
+    upsertStudent(merged);
+  }
+
+  let pendingSyncInFlight = false;
+  async function flushPendingSyncQueue(showToastOnResult = false) {
+    if (pendingSyncInFlight) return 0;
+    if (!window.FungCloud || !window.FungCloud.isConnected()) {
+      updateSyncStatusUI();
+      return 0;
+    }
+    const queue = loadPendingSync();
+    if (queue.length === 0) {
+      updateSyncStatusUI();
+      return 0;
+    }
+    pendingSyncInFlight = true;
+    let syncedCount = 0;
+    const remaining = [];
+    let failed = false;
+    try {
+      for (let i = 0; i < queue.length; i += 1) {
+        const item = queue[i];
+        if (failed) {
+          remaining.push(item);
+          continue;
+        }
+        try {
+          const res = await window.FungCloud.syncStudent(item.student, item.logEntry || null);
+          if (res && res.ok) {
+            syncedCount += 1;
+            if (res.student) mergeCloudStudentSafely(res.student);
+          } else {
+            failed = true;
+            remaining.push(item);
+          }
+        } catch (err) {
+          failed = true;
+          remaining.push(item);
+        }
+      }
+      savePendingSync(remaining);
+      if (syncedCount > 0) saveState();
+      updateSyncStatusUI();
+      if (showToastOnResult && syncedCount > 0) {
+        showToast(`☁️ 已自動補傳 ${syncedCount} 筆離線練習紀錄至雲端！`, true);
+      }
+      return syncedCount;
+    } finally {
+      pendingSyncInFlight = false;
     }
   }
 
@@ -328,6 +527,66 @@
     showToast(`✨ 獲得 +${amount} 語言能量星！${reasonText || ''}`, true);
   }
 
+  function ensureDailyRewards(stu) {
+    if (!stu) return { date: getTodayDateHK(), keys: [], caps: {} };
+    if (!stu.artLevelProgress) stu.artLevelProgress = {};
+    const todayHK = getTodayDateHK();
+    const cur = stu.artLevelProgress._dailyRewards;
+    if (!cur || cur.date !== todayHK) {
+      stu.artLevelProgress._dailyRewards = { date: todayHK, keys: [], caps: {} };
+    }
+    if (!Array.isArray(stu.artLevelProgress._dailyRewards.keys)) {
+      stu.artLevelProgress._dailyRewards.keys = [];
+    }
+    if (!stu.artLevelProgress._dailyRewards.caps) {
+      stu.artLevelProgress._dailyRewards.caps = {};
+    }
+    return stu.artLevelProgress._dailyRewards;
+  }
+
+  function claimDailyReward(stu, rewardKey, starsAmount, reasonText) {
+    if (!stu) return 0;
+    const dr = ensureDailyRewards(stu);
+    if (dr.keys.includes(rewardKey)) {
+      saveState();
+      showToast('✨ 今日已領取過此關星星，繼續重溫練習也很棒！');
+      return 0;
+    }
+    dr.keys.push(rewardKey);
+    addStars(starsAmount, reasonText);
+    return starsAmount;
+  }
+
+  function claimDailyCappedStars(stu, capKey, maxStars, amount, reasonText) {
+    if (!stu) return 0;
+    const dr = ensureDailyRewards(stu);
+    const used = Number(dr.caps[capKey] || 0);
+    if (used >= maxStars) return 0;
+    const grant = Math.min(amount, maxStars - used);
+    if (grant <= 0) return 0;
+    dr.caps[capKey] = used + grant;
+    addStars(grant, reasonText);
+    return grant;
+  }
+
+  function getComplexCompletedSteps(stu, connId) {
+    if (!stu || !stu.artLevelProgress || !stu.artLevelProgress._complexCompletedSteps) return [];
+    const arr = stu.artLevelProgress._complexCompletedSteps[connId];
+    return Array.isArray(arr) ? arr : [];
+  }
+
+  function markComplexStepDone(stu, connId, stepKey) {
+    if (!stu || !connId || !stepKey) return;
+    if (!stu.artLevelProgress) stu.artLevelProgress = {};
+    if (!stu.artLevelProgress._complexCompletedSteps) stu.artLevelProgress._complexCompletedSteps = {};
+    if (!Array.isArray(stu.artLevelProgress._complexCompletedSteps[connId])) {
+      stu.artLevelProgress._complexCompletedSteps[connId] = [];
+    }
+    if (!stu.artLevelProgress._complexCompletedSteps[connId].includes(stepKey)) {
+      stu.artLevelProgress._complexCompletedSteps[connId].push(stepKey);
+    }
+  }
+
   function getNowHKTimestampString() {
     const hk = new Date(Date.now() + 8 * 3600 * 1000);
     return `${hk.getUTCFullYear()}-${String(hk.getUTCMonth() + 1).padStart(2, '0')}-${String(hk.getUTCDate()).padStart(2, '0')} ${String(hk.getUTCHours()).padStart(2, '0')}:${String(hk.getUTCMinutes()).padStart(2, '0')}`;
@@ -353,11 +612,32 @@
       }
       saveState();
     }
-    if (!window.FungCloud || !window.FungCloud.isConnected()) return;
+    if (!window.FungCloud || !window.FungCloud.isConnected()) {
+      updateSyncStatusUI();
+      return;
+    }
     window.FungCloud.syncStudent(stu, logEntry).then((res) => {
-      if (res && res.ok && res.student) {
-        upsertStudent(res.student);
-        saveState();
+      if (res && res.ok) {
+        if (res.student) {
+          mergeCloudStudentSafely(res.student);
+          saveState();
+        }
+        updateSyncStatusUI();
+        if (loadPendingSync().length > 0) flushPendingSyncQueue(false);
+      } else {
+        enqueuePendingSync(stu, logEntry);
+        updateSyncStatusUI();
+        if (Date.now() - lastOfflineToastAt > 30000) {
+          lastOfflineToastAt = Date.now();
+          showToast('📶 暫時離線：進度已安全保存於本機，連網後將自動同步！');
+        }
+      }
+    }).catch(() => {
+      enqueuePendingSync(stu, logEntry);
+      updateSyncStatusUI();
+      if (Date.now() - lastOfflineToastAt > 30000) {
+        lastOfflineToastAt = Date.now();
+        showToast('📶 暫時離線：進度已安全保存於本機，連網後將自動同步！');
       }
     });
   }
@@ -387,23 +667,52 @@
   }
 
   // ---------- Cantonese Audio Player (MP3 first, seamless Web Speech fallback) ----------
+  function pickHkVoice() {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const found =
+      voices.find((v) => /zh[-_]HK/i.test(v.lang)) ||
+      voices.find((v) => /yue|cantonese|hong\s*kong|sin-ji|tracy/i.test(`${v.name || ''} ${v.lang || ''}`)) ||
+      voices.find((v) => /zh[-_]TW|zh/i.test(v.lang));
+    if (found) cachedHkVoice = found;
+    return cachedHkVoice;
+  }
+
+  function maybeShowIosAudioTip() {
+    try {
+      const isIos = /iPad|iPhone|iPod/i.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isIos || sessionStorage.getItem('fung_ios_audio_hint_shown')) return;
+      sessionStorage.setItem('fung_ios_audio_hint_shown', '1');
+      showToast('🔊 溫馨提示：如未聽見聲音，請確認 iPad／iPhone 側邊未開啟靜音模式。');
+    } catch (e) {}
+  }
+
   function speakCantonese(text, rate = 0.92) {
     if (!('speechSynthesis' in window)) {
       showToast('此瀏覽器暫不支援語音朗讀，請使用 Safari 或 Chrome。');
       return;
     }
+    maybeShowIosAudioTip();
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    const voices = window.speechSynthesis.getVoices();
-    const hkVoice =
-      voices.find((v) => /zh-HK/i.test(v.lang)) ||
-      voices.find((v) => /yue|cantonese|hong kong/i.test(v.name + v.lang)) ||
-      voices.find((v) => /zh-TW|zh/i.test(v.lang));
+    const hkVoice = pickHkVoice();
     if (hkVoice) utter.voice = hkVoice;
     utter.lang = 'zh-HK';
     utter.rate = rate;
     utter.pitch = 1.03;
     window.speechSynthesis.speak(utter);
+  }
+
+  function clearRecordingTimers() {
+    if (recordingTimerId) {
+      clearInterval(recordingTimerId);
+      recordingTimerId = null;
+    }
+    if (recordingMaxTimerId) {
+      clearTimeout(recordingMaxTimerId);
+      recordingMaxTimerId = null;
+    }
   }
 
   function stopAllPlayback() {
@@ -419,10 +728,19 @@
         window.speechSynthesis.cancel();
       } catch (e) {}
     }
+    if (isRecording) {
+      recordingCancelled = true;
+      isRecording = false;
+      clearRecordingTimers();
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
+    }
   }
 
   function playAudioClip(audioKey, fallbackText, rate = 1.0, customUrl = '') {
     stopAllPlayback();
+    maybeShowIosAudioTip();
     let url = '';
     if (customUrl && customUrl.trim()) {
       url = customUrl.trim();
@@ -451,14 +769,27 @@
     }
   }
 
+  function renderRecordingTimerHTML(target) {
+    if (!isRecording || recordingTarget !== target) return '';
+    const sec = Math.min(60, Math.max(0, Math.floor((Date.now() - recordingStartedAt) / 1000)));
+    const mm = Math.floor(sec / 60);
+    const ss = String(sec % 60).padStart(2, '0');
+    return `<span class="rec-live-pill" id="rec-live-pill">🔴 錄音中 ${mm}:${ss} / 1:00</span>`;
+  }
+
   // ---------- Local Voice Recorder (iOS Safari audio/mp4 compatible) ----------
   async function toggleLocalRecord(target) {
     if (isRecording) {
-      if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+      recordingCancelled = false;
       isRecording = false;
+      clearRecordingTimers();
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try { mediaRecorder.stop(); } catch (e) {}
+      }
       render();
       return;
     }
+    stopAllPlayback();
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
       showToast('此裝置尚未開放咪高峰權限，家長可直接聆聽孩子發音並評分！');
       return;
@@ -475,11 +806,17 @@
         ? new MediaRecorder(stream, { mimeType: supportedMime })
         : new MediaRecorder(stream);
       recordingTarget = target;
+      recordingCancelled = false;
       mediaRecorder.ondataavailable = (e) => {
         if (e.data && e.data.size > 0) audioChunks.push(e.data);
       };
       mediaRecorder.onstop = () => {
+        clearRecordingTimers();
         stream.getTracks().forEach((t) => t.stop());
+        if (recordingCancelled) {
+          recordingCancelled = false;
+          return;
+        }
         const mime = (mediaRecorder && mediaRecorder.mimeType) || supportedMime || 'audio/mp4';
         const blob = new Blob(audioChunks, { type: mime });
         if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl);
@@ -489,6 +826,26 @@
       };
       mediaRecorder.start();
       isRecording = true;
+      recordingStartedAt = Date.now();
+      clearRecordingTimers();
+      recordingTimerId = setInterval(() => {
+        const pill = document.getElementById('rec-live-pill');
+        if (!pill || !isRecording) return;
+        const sec = Math.min(60, Math.max(0, Math.floor((Date.now() - recordingStartedAt) / 1000)));
+        const mm = Math.floor(sec / 60);
+        const ss = String(sec % 60).padStart(2, '0');
+        pill.textContent = `🔴 錄音中 ${mm}:${ss} / 1:00`;
+      }, 500);
+      recordingMaxTimerId = setTimeout(() => {
+        if (!isRecording) return;
+        recordingCancelled = false;
+        isRecording = false;
+        clearRecordingTimers();
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          try { mediaRecorder.stop(); } catch (e) {}
+        }
+        showToast('⏱️ 單次錄音已達 60 秒上限，系統已自動停止並儲存錄音！');
+      }, 60000);
       render();
     } catch (err) {
       showToast('未取得咪高峰權限，仍可照常跟讀並點擊評分！');
@@ -497,7 +854,17 @@
 
   function playLocalRecording() {
     if (!lastRecordingUrl) return;
-    new Audio(lastRecordingUrl).play().catch(() => showToast('播放錄音失敗，請重新錄音再試。'));
+    stopAllPlayback();
+    maybeShowIosAudioTip();
+    const audio = new Audio(lastRecordingUrl);
+    activeAudioPlayer = audio;
+    audio.onended = () => {
+      if (activeAudioPlayer === audio) activeAudioPlayer = null;
+    };
+    audio.play().catch(() => {
+      if (activeAudioPlayer === audio) activeAudioPlayer = null;
+      showToast('播放錄音失敗，請重新錄音再試。');
+    });
   }
 
   // ---------- Focused Weekly Mission & Unlock Engine ----------
@@ -689,6 +1056,23 @@
   }
 
   // ---------- Header & Navigation ----------
+  function getLatestTherapistMessageForStudent(stu) {
+    if (!stu) return null;
+    const msgs = (state.parentMessages || [])
+      .filter((m) => normalizeCode(m.code) === stu.code)
+      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const latest = msgs[msgs.length - 1];
+    if (latest && (latest.sender === 'therapist' || latest.topic === '馮Sir回覆')) return latest;
+    return null;
+  }
+
+  function hasUnreadTherapistMessage(stu) {
+    const latest = getLatestTherapistMessageForStudent(stu);
+    if (!latest) return false;
+    const msgKey = String(latest.id || latest.date || latest.message || '');
+    return Boolean(msgKey && msgKey !== seenTherapistMsgId);
+  }
+
   function updateHeaderUI() {
     const stu = getCurrentStudent();
     const headerEl = document.getElementById('site-header');
@@ -701,6 +1085,11 @@
     const showBottom = Boolean(stu && currentTab !== 'login' && currentTab !== 'admin');
     if (bottomNav) bottomNav.hidden = !showBottom;
     if (shell) shell.classList.toggle('has-bottom-bar', showBottom);
+
+    const mobileParentBtn = document.getElementById('btn-mobile-parent-menu');
+    const mobileParentBadge = document.getElementById('mobile-parent-badge');
+    if (mobileParentBtn) mobileParentBtn.hidden = !(stu && currentTab !== 'login' && currentTab !== 'admin');
+    if (mobileParentBadge) mobileParentBadge.hidden = !hasUnreadTherapistMessage(stu);
 
     const mission = getMissionState(stu);
     document.querySelectorAll('[data-mission-guard]').forEach((el) => {
@@ -739,10 +1128,12 @@
       const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex') && navKey === 'tasks';
       btn.classList.toggle('is-active', navKey === currentTab || isTaskChild);
     });
+    updateSyncStatusUI();
   }
 
   function resetCardRuntimeState() {
     artRepCount = 0;
+    artRepNudgedCardKey = '';
     awarenessFoundIndices = new Set();
     awarenessWrongIdx = null;
   }
@@ -790,13 +1181,19 @@
     showToast(`歡迎回來，${formatStudentDisplay(stu)}！`, true);
 
     if (window.FungCloud && window.FungCloud.isConnected()) {
-      window.FungCloud.fetchStudent(stu.code).then((res) => {
-        if (res && res.ok && res.student) {
-          upsertStudent(res.student);
-          saveState();
-          render();
-        }
-      });
+      const syncThenFetch = hasPendingSyncForCode(stu.code)
+        ? flushPendingSyncQueue(true)
+        : Promise.resolve(0);
+      syncThenFetch
+        .then(() => window.FungCloud.fetchStudent(stu.code))
+        .then((res) => {
+          if (res && res.ok && res.student) {
+            mergeCloudStudentSafely(res.student);
+            saveState();
+            render();
+          }
+        })
+        .catch(() => {});
       loadStudentChatThread(stu.code, false);
     }
   }
@@ -824,6 +1221,9 @@
       if (m.isRestricted && !m.allowedArtGroups.has(artGroupId) && m.allowedArtGroups.size > 0) {
         artGroupId = [...m.allowedArtGroups][0];
       }
+      if (artSprintDone === 0 && !artTipPinnedByUser) {
+        artTipExpanded = true;
+      }
     }
     if (stu && tab === 'narrative') {
       const m = getMissionState(stu);
@@ -841,6 +1241,12 @@
       }
     }
     currentTab = tab;
+    if (tab === 'contact' && stu) {
+      const latestT = getLatestTherapistMessageForStudent(stu);
+      if (latestT) {
+        seenTherapistMsgId = String(latestT.id || latestT.date || latestT.message || '');
+      }
+    }
     if (tab === 'pet' && stu) {
       draftAdj = stu.adjective;
       draftAnimal = stu.animal;
@@ -864,16 +1270,33 @@
   }
 
   // ---------- VIEW 0: STUDENT LOGIN GATE ----------
-  function renderLoginMatchHTML(codeRaw) {
-    const trimmed = String(codeRaw || '').trim();
-    if (!trimmed) {
+  function renderOtpSlotsHTML(codeRaw) {
+    const digits = String(codeRaw || '').replace(/\D/g, '').slice(0, 5);
+    return [0, 1, 2, 3, 4]
+      .map((idx) => {
+        const ch = digits[idx] || '';
+        const isActive = idx === Math.min(digits.length, 4) && digits.length < 5;
+        return `<span class="otp-slot ${ch ? 'is-filled' : ''} ${isActive ? 'is-active' : ''}" data-focus-login>${ch ? escapeHtml(ch) : ''}</span>`;
+      })
+      .join('');
+  }
+
+  function renderLoginMatchHTML(codeRaw, forceError = false) {
+    const digits = String(codeRaw || '').replace(/\D/g, '').slice(0, 5);
+    if (!digits) {
       return `<p class="login-hint-copy">輸入手冊上的 5 位學生編號（或掃描 QR 通行證）後，<br />下方會顯示你的魔法寵物及專屬名稱！</p>`;
     }
-    const stu = lookupStudentByCode(trimmed);
+    if (digits.length < 5 && !forceError) {
+      return `
+        <div class="login-progress-hint">
+          ${ico('sparkles')} 已輸入 ${digits.length} / 5 位數字，尚欠 <strong>${5 - digits.length}</strong> 位即可顯示你的魔法寵物！
+        </div>`;
+    }
+    const stu = lookupStudentByCode(digits);
     if (!stu) {
       return `
         <div class="privacy-callout" style="margin-top:14px;background:var(--rose-100);border-color:#fecdd3;color:var(--rose-600);text-align:center;">
-          ${ico('search')} 找不到 5 位學生編號「${escapeHtml(trimmed)}」，請核對通行證或向馮Sir查詢！
+          ${ico('search')} 找不到 5 位學生編號「${escapeHtml(digits)}」，請核對通行證或向馮Sir查詢！
         </div>`;
     }
     ensureStudentWeekFresh(stu);
@@ -910,14 +1333,15 @@
     const recentStudents = loadRecentCodes()
       .map((c) => lookupStudentByCode(c))
       .filter(Boolean);
+    const isSharedDevice = recentStudents.length >= 2;
 
     const recentSectionHTML =
       recentStudents.length === 0
         ? ''
         : `
-          <div class="recent-login-section" aria-label="本機常用帳號一按登入">
+          <div class="recent-login-section" aria-label="本機常用帳號登入">
             <div class="recent-login-head">
-              <span>${ico('sparkles')} 本機常用帳號（點一下直接進入）</span>
+              <span>${ico('sparkles')} ${isSharedDevice ? '本機常用帳號（多人共用裝置：點選後請核對寵物與名稱再進入）' : '本機常用帳號（點一下直接進入）'}</span>
               <button type="button" class="btn-text-subtle" id="btn-clear-recent-codes">清除紀錄</button>
             </div>
             <div class="recent-login-grid">
@@ -965,9 +1389,12 @@
           ${recentSectionHTML}
 
           <form id="login-gate-form" style="margin-top:18px;">
-            <label for="login-code-input" style="display:block;font-weight:800;margin-bottom:8px;text-align:center;color:var(--sky-700);">
+            <label for="login-code-input" style="display:block;font-weight:800;margin-bottom:10px;text-align:center;color:var(--sky-700);">
               ${ico('backpack')} 輸入 5 位學生編號（例如 26001）
             </label>
+            <div class="otp-digit-row" id="login-otp-slots" aria-hidden="true">
+              ${renderOtpSlotsHTML(loginInputVal)}
+            </div>
             <input
               id="login-code-input"
               class="login-code-input"
@@ -976,7 +1403,7 @@
               pattern="[0-9]*"
               maxlength="5"
               autocomplete="off"
-              placeholder="輸入 5 位編號（如 26001）"
+              placeholder="輸入 5 位數字"
               value="${escapeHtml(loginInputVal)}"
             />
           </form>
@@ -1070,6 +1497,8 @@
           petId: s.petId,
           weeklySessions: s.weeklySessions || 0,
           weeklyTarget: s.weeklyTarget || 3,
+          weeklyDaysCount: Array.isArray(s.weeklyDays) ? s.weeklyDays.length : 0,
+          weeklyDays: s.weeklyDays || [],
           totalSessions: s.totalSessions || 0,
           stars: s.stars || 0
         }));
@@ -1079,10 +1508,19 @@
       return code !== '03489' && row.grade !== '試用';
     });
 
+    const goalRatio = (r) => Math.min(r.weeklySessions || 0, r.weeklyTarget || 3) / Math.max(1, r.weeklyTarget || 3);
+    const daysScore = (r) => (typeof r.weeklyDaysCount === 'number' ? r.weeklyDaysCount : Array.isArray(r.weeklyDays) ? r.weeklyDays.length : -1);
+    const cappedSessions = (r) => Math.min(r.weeklySessions || 0, (r.weeklyTarget || 3) + 2);
+
     sorted.sort((a, b) => {
-      if ((b.weeklySessions || 0) !== (a.weeklySessions || 0)) return (b.weeklySessions || 0) - (a.weeklySessions || 0);
-      if ((b.totalSessions || 0) !== (a.totalSessions || 0)) return (b.totalSessions || 0) - (a.totalSessions || 0);
-      return (b.stars || 0) - (a.stars || 0);
+      const grDiff = goalRatio(b) - goalRatio(a);
+      if (Math.abs(grDiff) > 0.001) return grDiff;
+      const dA = daysScore(a);
+      const dB = daysScore(b);
+      if (dA >= 0 && dB >= 0 && dB !== dA) return dB - dA;
+      if (cappedSessions(b) !== cappedSessions(a)) return cappedSessions(b) - cappedSessions(a);
+      if ((b.stars || 0) !== (a.stars || 0)) return (b.stars || 0) - (a.stars || 0);
+      return (b.totalSessions || 0) - (a.totalSessions || 0);
     });
 
     const myDisplay = stu ? formatStudentDisplay(stu) : '';
@@ -1190,13 +1628,8 @@
       }
     }
 
-    // 檢查馮Sir最新一對一課後提示或讚賞鼓勵
-    const stuThreadMsgs = (state.parentMessages || [])
-      .filter((m) => normalizeCode(m.code) === stu.code)
-      .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
-    const latestThreadMsg = stuThreadMsgs[stuThreadMsgs.length - 1];
-    const hasTherapistNote =
-      latestThreadMsg && (latestThreadMsg.sender === 'therapist' || latestThreadMsg.topic === '馮Sir回覆');
+    const latestThreadMsg = getLatestTherapistMessageForStudent(stu);
+    const hasTherapistNote = Boolean(latestThreadMsg);
     const directNoteHTML = hasTherapistNote
       ? `
         <button type="button" class="fung-direct-note-btn" data-nav="contact">
@@ -1207,12 +1640,15 @@
       `
       : '';
 
+    const isSingleRestricted = mission.isRestricted && mission.assigned.length === 1;
+    const missionBannerOnHome = isSingleRestricted ? '' : renderMissionBannerHTML(stu, mission);
+
     return `
-      <!-- 1. 頂部：香港魔法主角舞台 ＋ 馮Sir的話（概念圖一統一畫風） -->
+      <!-- 1. 頂部：香港魔法主角舞台（同步學生已解鎖社區地標） ＋ 馮Sir的話 -->
       <section class="card hero-stage-card">
         <div class="hero-stage-banner">
           <div class="hero-stage-bg" aria-hidden="true">
-            ${window.FungArt.getLandmarkThumbMedia('cafe')}
+            ${window.FungArt.getLandmarkThumbMedia(stu.equippedBg || 'school')}
           </div>
 
           <div class="hero-duo-stage">
@@ -1233,6 +1669,11 @@
           <div class="hero-stage-main">
             <span class="hero-badge">${ico('paw')} 你好，${escapeHtml(display)}！</span>
             <h1 class="hero-title">歡迎來到今日的香港語言魔法任務！</h1>
+            ${
+              isSingleRestricted
+                ? `<div class="hero-mission-pill">${ico('ticket')} 專注目標模式：完成本週指定任務即可解鎖全部練習</div>`
+                : ''
+            }
             <div class="hero-cta-row">
               <button type="button" class="btn btn-sun btn-hero-cta" id="btn-hero-start-mission" ${heroCtaAttrs}>
                 ${heroCtaLabel}
@@ -1254,8 +1695,8 @@
         ${directNoteHTML}
       </section>
 
-      <!-- 2. 個人化本週任務置頂提示 -->
-      ${renderMissionBannerHTML(stu, mission)}
+      <!-- 2. 個人化本週任務置頂提示（多項任務或已解鎖祝賀時顯示） -->
+      ${missionBannerOnHome}
 
       <!-- 3. 中間：概念圖一 6 色粉彩水彩繪本主控台 -->
       <section aria-label="功能導覽方格">
@@ -1351,7 +1792,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">${ico('medal')} 本週努力榜（Top 10 匿名動物名稱）</h2>
-            <p class="section-sub">表揚每週勤奮練習的小魔法師（全以匿名動物代號顯示，絕不公開真實姓名）</p>
+            <p class="section-sub">達標即並列最高評級，鼓勵分日持續練習（全以匿名動物代號顯示，絕不公開真實姓名）</p>
           </div>
           <button type="button" class="btn btn-soft btn-sm" data-nav="leaderboard">${ico('medal')} 完整頒獎台 ${ico('arrow-right')}</button>
         </div>
@@ -1375,33 +1816,16 @@
     const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
       ? window.FUNG_TASKS_CATALOG
       : fallbackCatalog;
-    const liveCount = catalog.filter((t) => t.status === 'live').length;
-    const soonCount = catalog.length - liveCount;
+    const liveTasks = catalog.filter((t) => t.status === 'live');
+    const soonTasks = catalog.filter((t) => t.status !== 'live');
 
-    const cardsHTML = catalog
+    const liveCardsHTML = liveTasks
       .map((t) => {
-        const isLive = t.status === 'live';
         const missionLocked =
-          isLive &&
           mission.isRestricted &&
           ((t.missionType === 'articulation' && !mission.needsArticulation) ||
             (t.missionType === 'narrative' && !mission.needsNarrative) ||
             (t.missionType === 'complex' && !mission.needsComplex));
-
-        if (!isLive) {
-          return `
-            <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（${escapeHtml(t.subtitle)}）">
-              <div class="dash-tile-top">
-                <span class="dash-icon-box">${ico(t.icon)}</span>
-                <span class="portal-tag tag-cream">${escapeHtml(t.badge)}</span>
-              </div>
-              <h3 class="dash-title">${escapeHtml(t.title)}</h3>
-              <p class="dash-subline">${escapeHtml(t.subtitle)}</p>
-              <p class="dash-desc">${escapeHtml(t.desc)}</p>
-              <span class="dash-cta">${ico('sparkles')} 預留擴充模組 · 日後加入內容</span>
-            </button>
-          `;
-        }
 
         if (missionLocked) {
           return `
@@ -1433,21 +1857,49 @@
       })
       .join('');
 
+    const soonCardsHTML = soonTasks
+      .map(
+        (t) => `
+        <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（${escapeHtml(t.subtitle)}）">
+          <div class="dash-tile-top">
+            <span class="dash-icon-box">${ico(t.icon)}</span>
+            <span class="portal-tag tag-cream">${escapeHtml(t.badge)}</span>
+          </div>
+          <h3 class="dash-title">${escapeHtml(t.title)}</h3>
+          <p class="dash-subline">${escapeHtml(t.subtitle)}</p>
+          <p class="dash-desc">${escapeHtml(t.desc)}</p>
+          <span class="dash-cta">${ico('sparkles')} 預留擴充模組 · 日後加入內容</span>
+        </button>
+      `
+      )
+      .join('');
+
     return `
       ${renderMissionBannerHTML(stu, mission)}
 
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">${ico('target')} 魔法訓練任務中心（6 大範疇）</h1>
+            <h1 class="section-title">${ico('target')} 魔法訓練任務中心</h1>
             <p class="section-sub">
-              涵蓋發音、故事組織、語言理解、複句運用、認讀及社交解難（現已開放 ${liveCount} 項核心訓練，並預留 ${soonCount} 項範疇以便日後持續擴充內容）。
+              現已全面開放 ${liveTasks.length} 項核心居家訓練，點選即可立即開始練習並賺取語言能量星！
             </p>
           </div>
-          <span class="portal-tag tag-mint">${ico('sparkles')} 已開放 ${liveCount}/${catalog.length} 項訓練</span>
+          <span class="portal-tag tag-mint">${ico('sparkles')} 已開放 ${liveTasks.length} 項主要訓練</span>
         </div>
 
-        <div class="dashboard-grid">${cardsHTML}</div>
+        <div class="dashboard-grid">${liveCardsHTML}</div>
+
+        ${
+          soonTasks.length > 0
+            ? `
+            <details class="upcoming-tasks-drawer">
+              <summary>${ico('sparkles')} 更多即將登場訓練範疇（${soonTasks.length} 項開發預留）</summary>
+              <div class="dashboard-grid upcoming-grid">${soonCardsHTML}</div>
+            </details>
+          `
+            : ''
+        }
       </section>
     `;
   }
@@ -1495,7 +1947,7 @@
         <div class="section-head">
           <div>
             <h1 class="section-title">${ico('medal')} 全校每週努力榜</h1>
-            <p class="section-sub">表揚每週勤力完成家居訓練的小魔法師（全以匿名動物代號顯示，絕無真實姓名）。</p>
+            <p class="section-sub">達標即並列最高評級，鼓勵分日持續練習（全以匿名動物代號顯示，絕無真實姓名）。</p>
           </div>
           <button type="button" class="btn btn-sun btn-sm" data-nav="tasks">${ico('play')} 立即練習衝榜</button>
         </div>
@@ -1775,6 +2227,7 @@
               <button type="button" class="btn ${isRecording && recordingTarget === 'art' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-art">
                 ${isRecording && recordingTarget === 'art' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 錄下自己的聲音`}
               </button>
+              ${renderRecordingTimerHTML('art')}
               ${
                 lastRecordingUrl && recordingTarget === 'art'
                   ? `<button type="button" class="btn btn-mint" id="btn-play-rec">${ico('play')} 聽回自己的聲音</button>`
@@ -1802,13 +2255,20 @@
     } else {
       if (!listenQuestion) prepareListenQuestion();
       const q = listenQuestion;
+      const dr = ensureDailyRewards(stu);
+      const listenStarsUsed = Math.min(DAILY_LISTEN_STAR_CAP, Number((dr.caps && dr.caps.listen) || 0));
       bodyHTML = `
         <div class="word-stage">
           <div class="word-art-box">
             ${window.FungArt.getWordArtSVG(q.word.emoji || '✨', group.accent, q.word.imageUrl || '', `word_${q.word.id}`)}
           </div>
           <div>
-            <span class="portal-tag tag-sun">${ico('volume')} 聽音辨別挑戰（Auditory Discrimination）</span>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <span class="portal-tag tag-sun">${ico('volume')} 聽音辨別挑戰（Auditory Discrimination）</span>
+              <span class="portal-tag ${listenStarsUsed >= DAILY_LISTEN_STAR_CAP ? 'tag-mint' : 'tag-sky'}">
+                今日辨音獎勵：${listenStarsUsed} / ${DAILY_LISTEN_STAR_CAP}⭐
+              </span>
+            </div>
             <h2 style="margin:10px 0 6px;font-size:1.38rem;">請細心聆聽：魔法精靈有否正確讀出「<span class="word-highlight">${escapeHtml(q.word.text)}</span>」？</h2>
             <p style="margin:0 0 14px;color:var(--ink-500);">請先按藍色按鈕聆聽讀音，再判斷是否正確（例如混淆為「${escapeHtml(q.word.foilWord)}」）。</p>
 
@@ -1836,6 +2296,42 @@
       `;
     }
 
+    const tongueTipSectionHTML = artTipExpanded
+      ? `
+        <div class="tip-banner-tongue">
+          <div class="tip-banner-left">
+            <div class="tip-avatar">${window.FungArt.getFungSirMedia('tip')}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--sun-700);">${ico('sparkles')} 馮Sir口肌小魔法（${escapeHtml(group.code)} ${escapeHtml(group.name)}）：</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(group.tip)}">${ico('volume')} 讀出提示</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-art-tip">收起舌位圖，專心練字卡 ▲</button>
+                </div>
+              </div>
+              <p style="margin:6px 0 0;color:var(--ink-700);">${escapeHtml(group.tip)}</p>
+              <small style="display:block;margin-top:8px;color:var(--sky-700);font-weight:700;">${ico('arrow-right')} 請細心觀察附圖中的「口腔側面舌位圖」，模仿舌頭放置位置與氣流方向！</small>
+            </div>
+          </div>
+
+          <div class="tongue-model-card">
+            <div class="tongue-model-frame">
+              ${window.FungArt.getTongueModelMedia(group.tongueKey || 'tongue_g')}
+            </div>
+            <span class="tongue-model-caption">${ico('speech')} 口腔側面舌位示範（${escapeHtml(group.code)} ${escapeHtml(group.name)}）</span>
+          </div>
+        </div>
+      `
+      : `
+        <div class="tip-banner-collapsed">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+            <strong style="color:var(--sun-700);font-size:0.92rem;">👅 馮Sir口肌與 ${escapeHtml(group.code)} ${escapeHtml(group.name)} 舌位示範</strong>
+            <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(group.tip)}">${ico('volume')} 讀出提示</button>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-toggle-art-tip">展開舌位圖 ▼</button>
+        </div>
+      `;
+
     return `
       <div class="tasks-back-row">
         <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
@@ -1856,26 +2352,7 @@
 
         <div class="sound-pills">${pillsHTML}</div>
 
-        <div class="tip-banner-tongue">
-          <div class="tip-banner-left">
-            <div class="tip-avatar">${window.FungArt.getFungSirMedia('tip')}</div>
-            <div style="flex:1;min-width:0;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <strong style="color:var(--sun-700);">${ico('sparkles')} 馮Sir口肌小魔法（${escapeHtml(group.code)} ${escapeHtml(group.name)}）：</strong>
-                <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(group.tip)}">${ico('volume')} 讀出提示</button>
-              </div>
-              <p style="margin:6px 0 0;color:var(--ink-700);">${escapeHtml(group.tip)}</p>
-              <small style="display:block;margin-top:8px;color:var(--sky-700);font-weight:700;">${ico('arrow-right')} 請細心觀察附圖中的「口腔側面舌位圖」，模仿舌頭放置位置與氣流方向！</small>
-            </div>
-          </div>
-
-          <div class="tongue-model-card">
-            <div class="tongue-model-frame">
-              ${window.FungArt.getTongueModelMedia(group.tongueKey || 'tongue_g')}
-            </div>
-            <span class="tongue-model-caption">${ico('speech')} 口腔側面舌位示範（${escapeHtml(group.code)} ${escapeHtml(group.name)}）</span>
-          </div>
-        </div>
+        ${tongueTipSectionHTML}
 
         ${artMode === 'practice' ? `<div class="level-tabs" aria-label="治療進階層級">${levelTabsHTML}</div>` : ''}
 
@@ -2092,6 +2569,7 @@
             <button type="button" class="btn ${isRecording && recordingTarget === 'narrative' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-nar">
               ${isRecording && recordingTarget === 'narrative' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 開始錄製故事`}
             </button>
+            ${renderRecordingTimerHTML('narrative')}
             ${
               lastRecordingUrl && recordingTarget === 'narrative'
                 ? `<button type="button" class="btn btn-mint" id="btn-play-rec">${ico('play')} 播放我的故事</button>`
@@ -2198,7 +2676,7 @@
   }
 
   function recordComplexProgress(stu, connId, stepKey, scoreSummary, starsEarned, statPatch = {}) {
-    if (!stu) return;
+    if (!stu) return 0;
     ensureStudentWeekFresh(stu);
     if (!stu.artLevelProgress) stu.artLevelProgress = {};
     if (!stu.artLevelProgress._complexStats) stu.artLevelProgress._complexStats = {};
@@ -2207,18 +2685,20 @@
     Object.keys(statPatch || {}).forEach((k) => {
       slot[k] = (Number(slot[k]) || 0) + Number(statPatch[k] || 0);
     });
+    markComplexStepDone(stu, connId, stepKey);
     recordCompletedSession(stu);
     markMissionActivityCompleted(stu, 'complex', connId, stepKey);
     const conn = (getComplexData().CONNECTIVES || []).find((c) => c.id === connId);
     const label = conn ? conn.shortName : '複句練習';
-    addStars(starsEarned, `完成「${label}」魔法任務！`);
+    const actualStars = claimDailyReward(stu, `cs:${connId}:${stepKey}`, starsEarned, `完成「${label}」魔法任務！`);
     syncCurrentStudentToCloud({
       activityType: 'complex',
       targetId: connId,
       levelKey: stepKey,
       scoreSummary,
-      starsEarned
+      starsEarned: actualStars
     });
+    return actualStars;
   }
 
   function highlightLogicConnectives(sentence, connId) {
@@ -2253,11 +2733,12 @@
       )
       .join('');
 
+    const completedSteps = getComplexCompletedSteps(stu, conn.id);
     const stepBarHTML = steps
       .map(
         (sp) => `
         <button type="button" class="cs-step-tab ${sp.key === csStep ? 'is-active' : ''}" data-cs-step="${escapeHtml(sp.key)}">
-          ${escapeHtml(sp.shortLabel)}
+          ${escapeHtml(sp.shortLabel)}${completedSteps.includes(sp.key) ? '<span class="cs-step-check" aria-label="已完成">✓</span>' : ''}
         </button>`
       )
       .join('');
@@ -2282,10 +2763,11 @@
 
           <div class="action-row" style="justify-content:center;margin-bottom:16px;">
             <button type="button" class="btn btn-primary btn-sm" data-speak-text="${escapeHtml(conn.speakDemo)}">${ico('volume')} 🔊 聽馮Sir示範</button>
-            <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(conn.name.replace(/……|，/g, '，'))}">🐢 慢速聽清楚</button>
+            <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(conn.name.replace(/……|，/g, '，'))}" data-speak-rate="0.65">🐢 慢速聽清楚</button>
             <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-outline'} btn-sm" id="btn-cs-rec">
               ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 試讀錄音`}
             </button>
+            ${renderRecordingTimerHTML('complex')}
             ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
           </div>
 
@@ -2299,7 +2781,11 @@
     } else if (csStep === 'step2') {
       const colsHTML = (conn.writeChars || [])
         .map((ch, idx) => {
-          const drawn = Boolean(csInkMap[`${conn.id}-${idx}`]);
+          const boxKey = `${conn.id}-${idx}`;
+          const drawn = Boolean(csInkMap[boxKey]);
+          const dist = csInkDistance[boxKey] || 0;
+          const statusLabel = drawn ? '✓ 已書寫' : dist > 0 ? '再寫多幾筆' : '待書寫';
+          const statusColor = drawn ? '#15803d' : dist > 0 ? '#d97706' : '#64748b';
           return `
             <div class="cs-tianzi-col">
               <div class="tianzi-model-box" aria-label="示範字 ${escapeHtml(ch)}">
@@ -2311,8 +2797,11 @@
                 <canvas class="tianzi-canvas" data-char-idx="${idx}" aria-label="書寫 ${escapeHtml(ch)} 的田字格"></canvas>
               </div>
               <div class="tianzi-foot">
-                <span id="cs-ink-status-${idx}" style="color:${drawn ? '#15803d' : '#64748b'};">${drawn ? '✓ 已書寫' : '待書寫'}</span>
-                <button type="button" class="btn-text-subtle" data-cs-clear-box="${idx}" style="padding:2px 6px;">🧹 重寫</button>
+                <span id="cs-ink-status-${idx}" style="color:${statusColor};">${statusLabel}</span>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="btn-text-subtle" data-cs-undo-box="${idx}" style="padding:2px 5px;" title="復原上一筆">↩️ 復原</button>
+                  <button type="button" class="btn-text-subtle" data-cs-clear-box="${idx}" style="padding:2px 5px;" title="清空重寫">🧹 重寫</button>
+                </div>
               </div>
             </div>
           `;
@@ -2329,6 +2818,9 @@
             <div class="action-row">
               <button type="button" class="btn btn-soft btn-sm" id="btn-cs-toggle-trace">
                 ${csShowTrace ? '👁️ 淡灰描紅提示：開啟中' : '👁️ 淡灰描紅提示：關閉（純仿寫）'}
+              </button>
+              <button type="button" class="btn ${csPenOnly ? 'btn-primary' : 'btn-outline'} btn-sm" id="btn-cs-toggle-pen">
+                ✏️ 只限觸控筆（防手掌誤觸）：${csPenOnly ? '開啟中' : '關閉'}
               </button>
               <button type="button" class="btn btn-outline btn-sm" id="btn-cs-clear-all-ink">🧹 全部重寫</button>
             </div>
@@ -2486,6 +2978,7 @@
             <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-primary'} btn-sm" id="btn-cs-rec">
               ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 🎙️ 錄下我造的句子`}
             </button>
+            ${renderRecordingTimerHTML('complex')}
             ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
             <button type="button" class="btn btn-soft btn-sm" id="btn-cs-toggle-model">
               💡 ${csShowModelSentence ? '收起參考示範句' : '查看／聽馮Sir參考句'}
@@ -2689,6 +3182,7 @@
             <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-outline'} btn-sm" id="btn-cs-rec">
               ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 讀出此句錄音`}
             </button>
+            ${renderRecordingTimerHTML('complex')}
             ${hasRec ? `<button type="button" class="btn btn-mint btn-sm" id="btn-cs-play-rec">${ico('play')} 聽回自己的聲音</button>` : ''}
           </div>
 
@@ -2825,7 +3319,17 @@
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;">
               <span class="portal-tag tag-sky">${ico('pin')} 位置：${escapeHtml(curLandmark.name)}</span>
-              <span style="font-size:0.88rem;font-weight:700;color:var(--sun-700);">飽足度 ${stu.petHunger}% · 心情 ${stu.petMood}%</span>
+              ${stu.petHunger >= 100 ? '<span class="portal-tag tag-mint">飽足滿分！</span>' : ''}
+            </div>
+            <div class="pet-meters-grid">
+              <div class="pet-meter-card">
+                <div class="pet-meter-head"><span>🥐 飽足度</span><span>${Math.min(100, Number(stu.petHunger || 0))}%</span></div>
+                <div class="pet-meter-track"><div class="pet-meter-fill is-hunger" style="width:${Math.min(100, Number(stu.petHunger || 0))}%;"></div></div>
+              </div>
+              <div class="pet-meter-card">
+                <div class="pet-meter-head"><span>💖 開心心情</span><span>${Math.min(100, Number(stu.petMood || 0))}%</span></div>
+                <div class="pet-meter-track"><div class="pet-meter-fill is-mood" style="width:${Math.min(100, Number(stu.petMood || 0))}%;"></div></div>
+              </div>
             </div>
           </div>
 
@@ -4333,6 +4837,213 @@
     modal.hidden = false;
   }
 
+  function openParentQuickModal() {
+    const stu = getCurrentStudent();
+    if (!stu) return;
+    const modal = document.getElementById('parent-quick-modal');
+    const body = document.getElementById('parent-quick-modal-body');
+    if (!modal || !body) return;
+
+    const latestT = getLatestTherapistMessageForStudent(stu);
+    const hasUnread = hasUnreadTherapistMessage(stu);
+    const previewCopy = latestT
+      ? `最新訊息：${String(latestT.message || '').slice(0, 46)}${String(latestT.message || '').length > 46 ? '…' : ''}`
+      : 'WhatsApp 式一對一私密對話，直達馮Sir後台';
+    const isLargeFont = document.body.classList.contains('large-font');
+    const isSfxMuted = Boolean(window.FungSFX && window.FungSFX.isMuted());
+
+    body.innerHTML = `
+      <div class="parent-quick-grid">
+        <button type="button" class="parent-quick-card" id="pq-go-contact">
+          <span class="parent-quick-ico">${ico('chat')}</span>
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:0.98rem;color:var(--ink-900);">私密聯絡馮Sir</strong>
+              ${hasUnread ? '<span class="portal-tag tag-rose">新回覆</span>' : ''}
+            </div>
+            <div style="font-size:0.82rem;color:var(--ink-500);margin-top:2px;">${escapeHtml(previewCopy)}</div>
+          </div>
+          <span>${ico('arrow-right')}</span>
+        </button>
+
+        <button type="button" class="parent-quick-card" id="pq-go-parents">
+          <span class="parent-quick-ico" style="background:#fef3c7;color:#d97706;">${ico('library')}</span>
+          <div style="flex:1;min-width:0;">
+            <strong style="font-size:0.98rem;color:var(--ink-900);">言語治療小百科（家長錦囊）</strong>
+            <div style="font-size:0.82rem;color:var(--ink-500);margin-top:2px;">家居引導技巧、故事共讀心法與資源連結</div>
+          </div>
+          <span>${ico('arrow-right')}</span>
+        </button>
+
+        <button type="button" class="parent-quick-card" id="pq-go-admin">
+          <span class="parent-quick-ico" style="background:#f3f4f6;color:#475569;">${ico('settings')}</span>
+          <div style="flex:1;min-width:0;">
+            <strong style="font-size:0.98rem;color:var(--ink-900);">馮Sir 治療師後台管理</strong>
+            <div style="font-size:0.82rem;color:var(--ink-500);margin-top:2px;">治療師專用課前檢視與派功課入口</div>
+          </div>
+          <span>${ico('arrow-right')}</span>
+        </button>
+      </div>
+
+      <div class="action-row" style="justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-soft);">
+        <div class="action-row">
+          <button type="button" class="btn btn-soft btn-sm" id="pq-toggle-font">
+            A+ 護眼大字體：${isLargeFont ? '開啟' : '關閉'}
+          </button>
+          <button type="button" class="btn btn-soft btn-sm" id="pq-toggle-sfx">
+            ${ico(isSfxMuted ? 'sound-off' : 'sound-on')} 音效：${isSfxMuted ? '靜音' : '開啟'}
+          </button>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="pq-logout">${ico('logout')} 登出</button>
+      </div>
+    `;
+
+    const bind = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.onclick = fn;
+    };
+    bind('pq-go-contact', () => { modal.hidden = true; navigate('contact'); });
+    bind('pq-go-parents', () => { modal.hidden = true; navigate('parents'); });
+    bind('pq-go-admin', () => { modal.hidden = true; navigate('admin'); });
+    bind('pq-logout', () => { modal.hidden = true; logoutToGate(); });
+    bind('pq-toggle-font', () => {
+      const btn = document.getElementById('btn-font-toggle');
+      if (btn) btn.click();
+      openParentQuickModal();
+    });
+    bind('pq-toggle-sfx', () => {
+      const btn = document.getElementById('btn-sfx-toggle');
+      if (btn) btn.click();
+      openParentQuickModal();
+    });
+
+    if (window.FungIcons) window.FungIcons.hydrate(modal);
+    modal.hidden = false;
+  }
+
+  function openCelebrationModal({ title, subtitle, starsEarned = 0, badgeText = '', keepStayLabel = '留在此頁繼續練習' }) {
+    const stu = getCurrentStudent();
+    if (!stu) return;
+    const modal = document.getElementById('celebration-modal');
+    const titleEl = document.getElementById('celebration-modal-title');
+    const body = document.getElementById('celebration-modal-body');
+    if (!modal || !body) return;
+
+    const nextLm = state.landmarks.find((lm) => !stu.unlockedLandmarks.includes(lm.id));
+    let stationHTML = '';
+    if (nextLm) {
+      const needed = Math.max(0, nextLm.cost - stu.stars);
+      const pct = nextLm.cost > 0 ? Math.min(100, Math.round((stu.stars / nextLm.cost) * 100)) : 100;
+      stationHTML = `
+        <div class="celebration-station-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;font-weight:800;color:var(--sky-700);margin-bottom:6px;">
+            <span>${ico('train')} 下一站：${escapeHtml(nextLm.stationName || nextLm.name)}</span>
+            <span>${stu.stars} / ${nextLm.cost} ⭐</span>
+          </div>
+          <div class="progress-track" style="height:10px;margin-bottom:6px;">
+            <div class="progress-fill" style="width:${pct}%;"></div>
+          </div>
+          <div style="font-size:0.84rem;color:var(--ink-700);">
+            ${
+              needed === 0
+                ? `<strong style="color:#15803d;">✨ 能量星已足夠！可以立即解鎖「${escapeHtml(nextLm.stationName || nextLm.name)}」！</strong>`
+                : `尚欠 <strong>${needed} 顆語言能量星</strong> 即可解鎖香港新地標！`
+            }
+          </div>
+        </div>
+      `;
+    } else {
+      stationHTML = `
+        <div class="celebration-station-box" style="background:#ecfdf5;border-color:#a7f3d0;">
+          <strong style="color:#047857;">🏆 你已成功解鎖全部香港探索站！繼續照顧你的魔法寵物吧！</strong>
+        </div>
+      `;
+    }
+
+    if (titleEl) {
+      titleEl.innerHTML = `${ico('sparkles')} ${escapeHtml(title || '任務完成！')}`;
+    }
+
+    body.innerHTML = `
+      <div style="text-align:center;">
+        <div class="celebration-actors">
+          <div class="celebration-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+          <div class="celebration-avatar">${window.FungArt.getPetAvatarSVG(stu.petId)}</div>
+        </div>
+        ${badgeText ? `<span class="portal-tag tag-sky">${escapeHtml(badgeText)}</span>` : ''}
+        <div style="margin-top:6px;">
+          <span class="celebration-star-pill">
+            ${starsEarned > 0 ? `⭐ 獲得 +${starsEarned} 顆語言能量星` : '✨ 今日已領取此關星星 · 重溫滿分！'}
+          </span>
+        </div>
+        <p style="margin:6px 0 0;color:var(--ink-700);font-size:0.94rem;">${escapeHtml(subtitle || '')}</p>
+        ${stationHTML}
+        <div class="action-row" style="justify-content:center;">
+          <button type="button" class="btn btn-sun btn-sm" id="cel-go-pet">${ico('paw')} 探望魔法寵物</button>
+          <button type="button" class="btn btn-primary btn-sm" id="cel-go-map">
+            ${nextLm && stu.stars >= nextLm.cost ? `${ico('train')} 立即解鎖「${escapeHtml(nextLm.stationName || nextLm.name)}」` : `${ico('train')} 查看任務地圖`}
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="cel-stay">${escapeHtml(keepStayLabel)}</button>
+        </div>
+      </div>
+    `;
+
+    const bind = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.onclick = fn;
+    };
+    bind('cel-go-pet', () => { modal.hidden = true; navigate('pet'); });
+    bind('cel-go-map', () => { modal.hidden = true; navigate('map'); });
+    bind('cel-stay', () => { modal.hidden = true; });
+
+    if (window.FungIcons) window.FungIcons.hydrate(modal);
+    modal.hidden = false;
+  }
+
+  function openQrSwitchModal(newCode) {
+    const curStu = getCurrentStudent();
+    const targetStu = lookupStudentByCode(newCode);
+    if (!targetStu) {
+      showToast(`🔍 掃描到的編號「${newCode}」不存在，維持目前登入帳號。`);
+      return;
+    }
+    if (!curStu || curStu.code === targetStu.code) return;
+    const modal = document.getElementById('qr-switch-modal');
+    const body = document.getElementById('qr-switch-modal-body');
+    if (!modal || !body) return;
+
+    body.innerHTML = `
+      <p style="margin:0 0 12px;color:var(--ink-700);font-size:0.94rem;">
+        此裝置目前登入了 <strong>${escapeHtml(formatStudentDisplay(curStu))}</strong>（編號 ${escapeHtml(curStu.code)}）。是否切換至剛掃描的通行證帳號？
+      </p>
+      <div class="identity-popup" style="margin-bottom:14px;">
+        <div class="identity-pet-thumb">${window.FungArt.getPetAvatarSVG(targetStu.petId)}</div>
+        <div style="flex:1;min-width:0;">
+          <span class="portal-tag tag-sun">新掃描通行證 · 編號 ${escapeHtml(targetStu.code)}</span>
+          <h3 style="margin:6px 0 2px;font-size:1.15rem;color:var(--ink-900);">${escapeHtml(formatStudentDisplay(targetStu))}</h3>
+          <div style="font-size:0.84rem;color:var(--ink-500);">${ico('star')} ${targetStu.stars} 顆能量星</div>
+        </div>
+      </div>
+      <div class="action-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" id="qr-stay-current">維持目前帳號</button>
+        <button type="button" class="btn btn-primary btn-sm" id="qr-confirm-switch">${ico('sparkles')} 立即切換帳號</button>
+      </div>
+    `;
+
+    const stayBtn = document.getElementById('qr-stay-current');
+    if (stayBtn) stayBtn.onclick = () => { modal.hidden = true; };
+    const switchBtn = document.getElementById('qr-confirm-switch');
+    if (switchBtn) {
+      switchBtn.onclick = () => {
+        modal.hidden = true;
+        loginWithStudent(targetStu);
+      };
+    }
+
+    if (window.FungIcons) window.FungIcons.hydrate(modal);
+    modal.hidden = false;
+  }
+
   // ---------- Main Render & Events ----------
   function render() {
     const main = document.getElementById('main-content');
@@ -4393,7 +5104,8 @@
     document.querySelectorAll('[data-speak-text]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        speakCantonese(btn.dataset.speakText, 0.9);
+        const rate = Number(btn.dataset.speakRate) || 0.9;
+        speakCantonese(btn.dataset.speakText, rate);
       });
     });
 
@@ -4418,6 +5130,9 @@
         artLevelKey = btn.dataset.launchLevel || grp.levels[0].key;
         artCardIdx = 0;
         artSprintDone = 0;
+        artSprintClearCount = 0;
+        artTipExpanded = true;
+        artTipPinnedByUser = false;
         resetCardRuntimeState();
         artMode = 'practice';
         navigate('articulation');
@@ -4445,11 +5160,32 @@
       });
     });
 
-    // ---- Login Gate & One-Tap Remembered Accounts events ----
+    // ---- Login Gate & One-Tap / Shared-iPad Remembered Accounts events ----
     document.querySelectorAll('[data-quick-login]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stu = lookupStudentByCode(btn.dataset.quickLogin);
-        if (stu) loginWithStudent(stu, { remember: true });
+        if (!stu) return;
+        const recentCount = loadRecentCodes().length;
+        if (recentCount >= 2) {
+          loginInputVal = stu.code;
+          const inp = document.getElementById('login-code-input');
+          if (inp) inp.value = stu.code;
+          const otpEl = document.getElementById('login-otp-slots');
+          if (otpEl) otpEl.innerHTML = renderOtpSlotsHTML(stu.code);
+          const slot = document.getElementById('login-match-slot');
+          if (slot) {
+            slot.innerHTML = renderLoginMatchHTML(stu.code, false);
+            if (window.FungIcons) window.FungIcons.hydrate(slot);
+            bindLoginMatchEvents();
+            const card = document.getElementById('login-identity-card');
+            if (card && typeof card.scrollIntoView === 'function') {
+              card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          }
+          showToast(`已選取「${formatStudentDisplay(stu)}」，請核對下方寵物後按進入！`);
+        } else {
+          loginWithStudent(stu, { remember: true });
+        }
       });
     });
     document.querySelectorAll('[data-remove-recent]').forEach((btn) => {
@@ -4471,11 +5207,19 @@
 
     const codeInput = document.getElementById('login-code-input');
     if (codeInput) {
+      document.querySelectorAll('[data-focus-login]').forEach((slotEl) => {
+        slotEl.addEventListener('click', () => codeInput.focus());
+      });
+
       codeInput.addEventListener('input', () => {
-        loginInputVal = codeInput.value;
+        const digits = codeInput.value.replace(/\D/g, '').slice(0, 5);
+        if (codeInput.value !== digits) codeInput.value = digits;
+        loginInputVal = digits;
+        const otpEl = document.getElementById('login-otp-slots');
+        if (otpEl) otpEl.innerHTML = renderOtpSlotsHTML(digits);
         const slot = document.getElementById('login-match-slot');
         if (slot) {
-          slot.innerHTML = renderLoginMatchHTML(loginInputVal);
+          slot.innerHTML = renderLoginMatchHTML(digits, false);
           if (window.FungIcons) window.FungIcons.hydrate(slot);
           bindLoginMatchEvents();
         }
@@ -4485,8 +5229,17 @@
       if (gateForm) {
         gateForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const stu = lookupStudentByCode(codeInput.value);
-          if (stu) loginWithStudent(stu);
+          const digits = codeInput.value.replace(/\D/g, '').slice(0, 5);
+          const stu = digits.length === 5 ? lookupStudentByCode(digits) : null;
+          if (stu) {
+            loginWithStudent(stu);
+          } else {
+            const slot = document.getElementById('login-match-slot');
+            if (slot) {
+              slot.innerHTML = renderLoginMatchHTML(digits, true);
+              if (window.FungIcons) window.FungIcons.hydrate(slot);
+            }
+          }
         });
       }
 
@@ -4497,6 +5250,15 @@
     if (homeOpenWeekly) homeOpenWeekly.addEventListener('click', openWeeklyModal);
 
     // ---- Articulation events ----
+    const btnToggleArtTip = document.getElementById('btn-toggle-art-tip');
+    if (btnToggleArtTip) {
+      btnToggleArtTip.addEventListener('click', () => {
+        artTipExpanded = !artTipExpanded;
+        artTipPinnedByUser = true;
+        render();
+      });
+    }
+
     document.querySelectorAll('[data-art-group]').forEach((btn) => {
       btn.addEventListener('click', () => {
         artGroupId = btn.dataset.artGroup;
@@ -4504,6 +5266,9 @@
         artLevelKey = grp.levels[0].key;
         artCardIdx = 0;
         artSprintDone = 0;
+        artSprintClearCount = 0;
+        artTipExpanded = true;
+        artTipPinnedByUser = false;
         resetCardRuntimeState();
         listenQuestion = null;
         listenFeedback = null;
@@ -4516,6 +5281,7 @@
         artLevelKey = btn.dataset.artLevel;
         artCardIdx = 0;
         artSprintDone = 0;
+        artSprintClearCount = 0;
         resetCardRuntimeState();
         render();
       });
@@ -4647,30 +5413,61 @@
       stu.artLevelProgress[grp.id][lv.key] = (stu.artLevelProgress[grp.id][lv.key] || 0) + 1;
 
       artSprintDone += 1;
+      if (isRight) artSprintClearCount += 1;
 
       if (artSprintDone >= sprintGoal) {
+        const clearCount = artSprintClearCount;
+        const neededClear = Math.max(1, Math.ceil(sprintGoal * 0.6));
+        const earned = clearCount >= neededClear ? 3 : 1;
+        const msg =
+          earned === 3
+            ? `完成「${grp.code} ${lv.shortLabel}」發音回合！`
+            : `完成「${grp.code} ${lv.shortLabel}」努力重溫（獲得鼓勵星）！`;
         artSprintDone = 0;
+        artSprintClearCount = 0;
         recordCompletedSession(stu);
         markMissionActivityCompleted(stu, 'articulation', grp.id, lv.key);
-        addStars(3, `完成「${grp.code} ${lv.shortLabel}」發音回合！`);
+        addStars(earned, msg);
         syncCurrentStudentToCloud({
           activityType: 'articulation',
           targetId: grp.id,
           levelKey: lv.key,
-          scoreSummary: `清晰 ${stu.artStats[grp.id].right} / 再練 ${stu.artStats[grp.id].tryAgain}`,
-          starsEarned: 3
+          scoreSummary: `清晰 ${clearCount}/${sprintGoal} 題`,
+          starsEarned: earned
         });
-      } else {
-        saveState();
-        showToast(isRight ? '🌟 發音清晰，請繼續下一題！' : '💪 已記錄以便重溫，很有毅力！');
+        artCardIdx = (artCardIdx + 1) % items.length;
+        resetCardRuntimeState();
+        render();
+        openCelebrationModal({
+          title: '發音魔法回合完成！',
+          subtitle: `本輪發音清晰 ${clearCount} / ${sprintGoal} 題`,
+          starsEarned: earned,
+          badgeText: `${grp.code} ${grp.name} · ${lv.shortLabel}`,
+          keepStayLabel: '🗣️ 留在此處繼續練習'
+        });
+        return;
       }
+
+      saveState();
+      showToast(isRight ? '🌟 發音清晰，請繼續下一題！' : '💪 已記錄以便重溫，很有毅力！');
+      if (!artTipPinnedByUser) artTipExpanded = false;
       artCardIdx = (artCardIdx + 1) % items.length;
       resetCardRuntimeState();
       render();
     };
 
     const btnArtRight = document.getElementById('btn-art-right');
-    if (btnArtRight) btnArtRight.addEventListener('click', () => recordArtResult(true));
+    if (btnArtRight) {
+      btnArtRight.addEventListener('click', () => {
+        const cardKey = `${grp.id}:${lv.key}:${artCardIdx}`;
+        if (artRepCount < 5 && artRepNudgedCardKey !== cardKey) {
+          artRepNudgedCardKey = cardKey;
+          showToast(`🎯 建議先清晰朗讀 5 次並按上方計數器（目前 ${artRepCount}/5）！如已完成可再按一次進入下一題`);
+          return;
+        }
+        recordArtResult(true);
+      });
+    }
     const btnArtRetry = document.getElementById('btn-art-retry');
     if (btnArtRetry) btnArtRetry.addEventListener('click', () => recordArtResult(false));
     const btnArtPrev = document.getElementById('btn-art-prev');
@@ -4708,7 +5505,11 @@
             : `剛才魔法精靈不小心把「${listenQuestion.word.text}」誤讀為「${listenQuestion.word.foilWord}」。`
         };
         if (ok) {
-          addStars(1, '小耳朵辨音答對！');
+          const stu = getCurrentStudent();
+          const grant = claimDailyCappedStars(stu, 'listen', DAILY_LISTEN_STAR_CAP, 1, '小耳朵辨音答對！');
+          if (grant === 0) {
+            showToast(`🎧 聽力敏銳答對了！今日辨音星星已滿 ${DAILY_LISTEN_STAR_CAP}/${DAILY_LISTEN_STAR_CAP}⭐，歡迎繼續免費挑戰！`);
+          }
           syncCurrentStudentToCloud();
         }
         render();
@@ -4817,7 +5618,14 @@
           scoreSummary: `${checkedCount}/8 元素`,
           starsEarned: 5
         });
-        navigate('pet');
+        render();
+        openCelebrationModal({
+          title: `《${story.title}》故事說完啦！`,
+          subtitle: `你成功運用了 ${checkedCount} / 8 個故事元素，表現非常出色！`,
+          starsEarned: 5,
+          badgeText: story.level,
+          keepStayLabel: '🎧 留低重聽我的故事錄音'
+        });
       });
     }
 
@@ -4858,10 +5666,20 @@
     const btnCsPlayRec = document.getElementById('btn-cs-play-rec');
     if (btnCsPlayRec) btnCsPlayRec.addEventListener('click', playLocalRecording);
 
-    // Step 2: Interactive Tianzi Canvas with Stroke Preservation
+    // Step 2: Interactive Tianzi Canvas with Stroke Preservation, Undo & Palm-Rejection Pen Mode
     const writeGridEl = document.getElementById('cs-write-grid');
     if (writeGridEl) {
       const conn = getActiveConnective();
+      const MIN_STROKE_DIST = 45;
+      const updateTianziBadge = (idx, key) => {
+        const badge = document.getElementById(`cs-ink-status-${idx}`);
+        if (!badge) return;
+        const sufficient = Boolean(csInkMap[key]);
+        const dist = csInkDistance[key] || 0;
+        badge.textContent = sufficient ? '✓ 已書寫' : dist > 0 ? '再寫多幾筆' : '待書寫';
+        badge.style.color = sufficient ? '#15803d' : dist > 0 ? '#d97706' : '#64748b';
+      };
+
       writeGridEl.querySelectorAll('.tianzi-canvas').forEach((canvas) => {
         const idx = Number(canvas.dataset.charIdx);
         const key = `${conn.id}-${idx}`;
@@ -4880,6 +5698,9 @@
         }
 
         let drawing = false;
+        let lastX = 0;
+        let lastY = 0;
+        let strokeDist = 0;
         const getPos = (e) => {
           const rect = canvas.getBoundingClientRect();
           return {
@@ -4889,12 +5710,16 @@
         };
 
         canvas.addEventListener('pointerdown', (e) => {
+          if (csPenOnly && e.pointerType === 'touch') return;
           e.preventDefault();
           drawing = true;
           if (typeof canvas.setPointerCapture === 'function') {
             try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
           }
           const p = getPos(e);
+          lastX = p.x;
+          lastY = p.y;
+          strokeDist = 0;
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(p.x + 0.1, p.y + 0.1);
@@ -4903,8 +5728,12 @@
 
         canvas.addEventListener('pointermove', (e) => {
           if (!drawing) return;
+          if (csPenOnly && e.pointerType === 'touch') return;
           e.preventDefault();
           const p = getPos(e);
+          strokeDist += Math.hypot(p.x - lastX, p.y - lastY);
+          lastX = p.x;
+          lastY = p.y;
           ctx.lineTo(p.x, p.y);
           ctx.stroke();
         });
@@ -4912,13 +5741,16 @@
         const finishStroke = () => {
           if (!drawing) return;
           drawing = false;
-          csInkMap[key] = true;
-          try { csInkDataUrls[key] = canvas.toDataURL('image/png'); } catch (err) {}
-          const badge = document.getElementById(`cs-ink-status-${idx}`);
-          if (badge) {
-            badge.textContent = '✓ 已書寫';
-            badge.style.color = '#15803d';
-          }
+          csInkDistance[key] = (csInkDistance[key] || 0) + Math.max(0.5, strokeDist);
+          csInkMap[key] = csInkDistance[key] >= MIN_STROKE_DIST;
+          try {
+            const snap = canvas.toDataURL('image/png');
+            csInkDataUrls[key] = snap;
+            if (!Array.isArray(csInkHistory[key])) csInkHistory[key] = [];
+            csInkHistory[key].push({ url: snap, dist: csInkDistance[key] });
+            if (csInkHistory[key].length > 20) csInkHistory[key].shift();
+          } catch (err) {}
+          updateTianziBadge(idx, key);
         };
 
         canvas.addEventListener('pointerup', finishStroke);
@@ -4934,6 +5766,50 @@
         });
       }
 
+      const btnTogglePen = document.getElementById('btn-cs-toggle-pen');
+      if (btnTogglePen) {
+        btnTogglePen.addEventListener('click', () => {
+          csPenOnly = !csPenOnly;
+          btnTogglePen.className = `btn ${csPenOnly ? 'btn-primary' : 'btn-outline'} btn-sm`;
+          btnTogglePen.textContent = `✏️ 只限觸控筆（防手掌誤觸）：${csPenOnly ? '開啟中' : '關閉'}`;
+          showToast(
+            csPenOnly
+              ? '✏️ 已開啟「只限觸控筆」模式，可用手掌安心依靠螢幕書寫！'
+              : '👆 已切換回「手指或觸控筆」皆可書寫模式。'
+          );
+        });
+      }
+
+      document.querySelectorAll('[data-cs-undo-box]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.csUndoBox);
+          const canvas = writeGridEl.querySelector(`.tianzi-canvas[data-char-idx="${idx}"]`);
+          const key = `${conn.id}-${idx}`;
+          const hist = Array.isArray(csInkHistory[key]) ? csInkHistory[key] : [];
+          if (hist.length > 0) hist.pop();
+          const prev = hist[hist.length - 1];
+          if (canvas) {
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (prev && prev.url) {
+              const img = new Image();
+              img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              img.src = prev.url;
+            }
+          }
+          if (prev) {
+            csInkDataUrls[key] = prev.url;
+            csInkDistance[key] = prev.dist;
+            csInkMap[key] = prev.dist >= MIN_STROKE_DIST;
+          } else {
+            delete csInkMap[key];
+            delete csInkDataUrls[key];
+            delete csInkDistance[key];
+          }
+          updateTianziBadge(idx, key);
+        });
+      });
+
       document.querySelectorAll('[data-cs-clear-box]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.csClearBox);
@@ -4945,11 +5821,9 @@
           }
           delete csInkMap[key];
           delete csInkDataUrls[key];
-          const badge = document.getElementById(`cs-ink-status-${idx}`);
-          if (badge) {
-            badge.textContent = '待書寫';
-            badge.style.color = '#64748b';
-          }
+          delete csInkHistory[key];
+          delete csInkDistance[key];
+          updateTianziBadge(idx, key);
         });
       });
 
@@ -4962,11 +5836,9 @@
             canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
             delete csInkMap[key];
             delete csInkDataUrls[key];
-            const badge = document.getElementById(`cs-ink-status-${idx}`);
-            if (badge) {
-              badge.textContent = '待書寫';
-              badge.style.color = '#64748b';
-            }
+            delete csInkHistory[key];
+            delete csInkDistance[key];
+            updateTianziBadge(idx, key);
           });
           showToast('🧹 已清空全部書寫方格，可重新練習！');
         });
@@ -4977,7 +5849,7 @@
         btnStep2Done.addEventListener('click', () => {
           const allWritten = conn.writeChars.every((_, idx) => csInkMap[`${conn.id}-${idx}`]);
           if (!allWritten) {
-            showToast('✏️ 請先於下方每個田字格試寫一遍目標字，完成後即可獲得星星！');
+            showToast('✏️ 請先於下方每個田字格完整試寫一遍目標字，完成後即可獲得星星！');
             return;
           }
           const stu = getCurrentStudent();
@@ -5019,8 +5891,9 @@
           render();
         } else {
           const stu = getCurrentStudent();
-          recordComplexProgress(stu, conn.id, 'step3', `形近字 ${csOrthoCorrectCount}/${qs.length}`, 3, {
-            orthoCorrect: csOrthoCorrectCount,
+          const finalScore = csOrthoCorrectCount;
+          const earned = recordComplexProgress(stu, conn.id, 'step3', `形近字 ${finalScore}/${qs.length}`, 3, {
+            orthoCorrect: finalScore,
             orthoTotal: qs.length
           });
           csOrthoIdx = 0;
@@ -5028,6 +5901,13 @@
           csOrthoCorrectCount = 0;
           csStep = 'step4';
           render();
+          openCelebrationModal({
+            title: '形近字辨識關卡完成！',
+            subtitle: `你答對了 ${finalScore} / ${qs.length} 題字形挑戰！`,
+            starsEarned: earned,
+            badgeText: `${conn.shortName} · ③ 形近字 4選1`,
+            keepStayLabel: '➡️ 繼續挑戰 兩格圖造句'
+          });
         }
       });
     }
@@ -5077,12 +5957,19 @@
         const stu = getCurrentStudent();
         const conn = getActiveConnective();
         const sc = (conn.scenes && conn.scenes[csSceneIdx]) || conn.scenes[0];
-        recordComplexProgress(stu, conn.id, 'step4', `${sc.title} (${checkedCount}/4)`, 4, { sentencesSpoken: 1 });
+        const earned = recordComplexProgress(stu, conn.id, 'step4', `${sc.title} (${checkedCount}/4)`, 4, { sentencesSpoken: 1 });
         csSelfCheck = {};
         csShowModelSentence = false;
         csStep = 'step5';
         csFadeLevel = 'A';
         render();
+        openCelebrationModal({
+          title: '兩格圖造句挑戰成功！',
+          subtitle: `完成了情境「${sc.title}」口頭造句並核對 ${checkedCount}/4 項！`,
+          starsEarned: earned,
+          badgeText: `${conn.shortName} · ④ 兩格圖造句`,
+          keepStayLabel: '➡️ 繼續挑戰 Fade Out Cue'
+        });
       });
     }
 
@@ -5097,7 +5984,8 @@
         const stu = getCurrentStudent();
         const conn = getActiveConnective();
         const sc = (conn.scenes && conn.scenes[csSceneIdx]) || conn.scenes[0];
-        recordComplexProgress(stu, conn.id, 'step5', `Fade ${csFadeLevel} · ${sc.title}`, 4, { sentencesSpoken: 1 });
+        const completedFade = csFadeLevel;
+        const earned = recordComplexProgress(stu, conn.id, 'step5', `Fade ${completedFade} · ${sc.title}`, 4, { sentencesSpoken: 1 });
         csSelfCheck = {};
         csShowModelSentence = false;
         if (csFadeLevel === 'A') csFadeLevel = 'B';
@@ -5107,6 +5995,15 @@
           csStep = 'step6a';
         }
         render();
+        if (completedFade === 'C') {
+          openCelebrationModal({
+            title: '無提示 Fade Out 達標！',
+            subtitle: `你已不靠文字提示獨立運用「${conn.shortName}」完成情境「${sc.title}」！`,
+            starsEarned: earned,
+            badgeText: `${conn.shortName} · ⑤ Fade C`,
+            keepStayLabel: '⚔️ 前往對比大對決'
+          });
+        }
       });
     }
 
@@ -5136,8 +6033,9 @@
         } else {
           const stu = getCurrentStudent();
           const conn = getActiveConnective();
-          recordComplexProgress(stu, conn.id, 'step6a', `大對決 ${csDuelScore}/${d.length}`, 4, {
-            duelCorrect: csDuelScore,
+          const score = csDuelScore;
+          const earned = recordComplexProgress(stu, conn.id, 'step6a', `大對決 ${score}/${d.length}`, 4, {
+            duelCorrect: score,
             duelTotal: d.length
           });
           csDuelIdx = 0;
@@ -5145,6 +6043,13 @@
           csDuelScore = 0;
           csStep = 'step6b';
           render();
+          openCelebrationModal({
+            title: '混合對比大對決過關！',
+            subtitle: `你成功分辨了 ${score} / ${d.length} 題不同連接詞關係！`,
+            starsEarned: earned,
+            badgeText: '⑥A 混合對比大對決',
+            keepStayLabel: '⚖️ 前往邏輯小裁判'
+          });
         }
       });
     }
@@ -5189,8 +6094,9 @@
           render();
         } else {
           const stu = getCurrentStudent();
-          recordComplexProgress(stu, conn.id, 'step6b', `邏輯裁判 ${csJudgeScore}/${items.length}`, 4, {
-            judgeCorrect: csJudgeScore,
+          const score = csJudgeScore;
+          const earned = recordComplexProgress(stu, conn.id, 'step6b', `邏輯裁判 ${score}/${items.length}`, 4, {
+            judgeCorrect: score,
             judgeTotal: items.length
           });
           csJudgeIdx = 0;
@@ -5199,6 +6105,13 @@
           csStep = 'step6c';
           initComplexBuildQuestion(conn);
           render();
+          openCelebrationModal({
+            title: '前後句邏輯小裁判過關！',
+            subtitle: `你準確判斷了 ${score} / ${items.length} 題前後句邏輯是否合理！`,
+            starsEarned: earned,
+            badgeText: `${conn.shortName} · ⑥B 邏輯小裁判`,
+            keepStayLabel: '🧩 前往句塊重組'
+          });
         }
       });
     }
@@ -5263,10 +6176,17 @@
           render();
         } else {
           const stu = getCurrentStudent();
-          recordComplexProgress(stu, conn.id, 'step6c', `句塊重組 (${builds.length}/${builds.length})`, 4, { stepsCompleted: 1 });
+          const earned = recordComplexProgress(stu, conn.id, 'step6c', `句塊重組 (${builds.length}/${builds.length})`, 4, { stepsCompleted: 1 });
           csBuildIdx = 0;
           initComplexBuildQuestion(conn);
           render();
+          openCelebrationModal({
+            title: '句塊重組建築師破關！',
+            subtitle: `你成功拼砌出全部 ${builds.length} 組「${conn.shortName}」完整複句！`,
+            starsEarned: earned,
+            badgeText: `${conn.shortName} · ⑥C 句塊建築`,
+            keepStayLabel: '🏠 留在此處繼續練習'
+          });
         }
       });
     }
@@ -5293,6 +6213,9 @@
     document.querySelectorAll('[data-feed-pet]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const stu = getCurrentStudent();
+        if ((stu.petHunger || 0) >= 100) {
+          return showToast('🐾 寵物已經吃得很飽啦（飽足度 100%）！留起能量星買魔法帽或解鎖新地標吧！');
+        }
         if (stu.stars < 2) return showToast('能量星不足 2 顆，請先完成練習以累積星星！');
         stu.stars -= 2;
         stu.petHunger = Math.min(100, stu.petHunger + 15);
@@ -6122,6 +7045,19 @@
     const headerMascot = document.getElementById('header-mascot');
     if (headerMascot) headerMascot.innerHTML = window.FungArt.getFungSirMedia('happy');
 
+    let savedLargeFont = false;
+    try {
+      savedLargeFont = localStorage.getItem(LARGE_FONT_KEY) === '1';
+    } catch (e) {}
+    if (savedLargeFont) {
+      document.body.classList.add('large-font');
+    }
+
+    if ('speechSynthesis' in window) {
+      pickHkVoice();
+      window.speechSynthesis.onvoiceschanged = pickHkVoice;
+    }
+
     document.querySelectorAll('.site-header [data-nav], #mobile-bottom-nav [data-nav]').forEach((btn) => {
       btn.addEventListener('click', () => navigate(btn.dataset.nav));
     });
@@ -6134,6 +7070,20 @@
 
     const btnWeekly = document.getElementById('btn-weekly-progress');
     if (btnWeekly) btnWeekly.addEventListener('click', openWeeklyModal);
+
+    const btnMobileParent = document.getElementById('btn-mobile-parent-menu');
+    if (btnMobileParent) btnMobileParent.addEventListener('click', openParentQuickModal);
+
+    const btnSyncStatus = document.getElementById('btn-sync-status');
+    if (btnSyncStatus) {
+      btnSyncStatus.addEventListener('click', () => {
+        if (loadPendingSync().length > 0) {
+          flushPendingSyncQueue(true);
+        } else {
+          showToast('☁️ 雲端進度已是最新狀態！');
+        }
+      });
+    }
 
     const btnLogout = document.getElementById('btn-logout');
     if (btnLogout) btnLogout.addEventListener('click', logoutToGate);
@@ -6153,8 +7103,12 @@
 
     const fontToggle = document.getElementById('btn-font-toggle');
     if (fontToggle) {
+      fontToggle.setAttribute('aria-pressed', String(document.body.classList.contains('large-font')));
       fontToggle.addEventListener('click', () => {
         const on = document.body.classList.toggle('large-font');
+        try {
+          localStorage.setItem(LARGE_FONT_KEY, on ? '1' : '0');
+        } catch (e) {}
         fontToggle.setAttribute('aria-pressed', String(on));
         showToast(on ? '已開啟護眼大字體模式' : '已恢復標準字體');
       });
@@ -6186,39 +7140,67 @@
       if (hit) window.FungSFX.tap();
     });
 
+    window.addEventListener('online', () => {
+      updateSyncStatusUI();
+      if (window.FungCloud && window.FungCloud.isConnected()) {
+        flushPendingSyncQueue(true);
+      }
+    });
+
     const urlParams = new URLSearchParams(window.location.search);
     const qrCode = urlParams.get('code');
-    if (qrCode && !activeStudentCode) {
-      loginInputVal = qrCode.replace(/\D/g, '').slice(0, 5);
+    const qrDigits = qrCode ? qrCode.replace(/\D/g, '').slice(0, 5) : '';
+    const qrNorm = qrDigits ? normalizeCode(qrDigits) : '';
+    if (qrCode) {
+      try {
+        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
+      } catch (e) {}
+    }
+    if (qrNorm && !activeStudentCode) {
+      loginInputVal = qrNorm;
     }
 
     updateHeaderUI();
+    updateSyncStatusUI();
     render();
+    if (qrNorm && activeStudentCode && qrNorm !== activeStudentCode) {
+      openQrSwitchModal(qrNorm);
+    }
     if (currentTab === 'contact' && activeStudentCode) {
       loadStudentChatThread(activeStudentCode, false);
       scrollWaChatToBottom();
     }
 
     if (window.FungCloud && window.FungCloud.isConnected()) {
+      flushPendingSyncQueue(true);
       window.FungCloud.fetchBootstrap().then((boot) => {
         if (boot && boot.ok) {
           applyBootstrapData(boot);
           render();
         }
       });
-      if (qrCode && !activeStudentCode) {
-        window.FungCloud.fetchStudent(qrCode).then((res) => {
+      if (qrNorm && !activeStudentCode) {
+        window.FungCloud.fetchStudent(qrNorm).then((res) => {
           if (res && res.ok && res.student) {
-            upsertStudent(res.student);
+            mergeCloudStudentSafely(res.student);
             saveState();
             render();
+          }
+        });
+      } else if (qrNorm && activeStudentCode && qrNorm !== activeStudentCode) {
+        window.FungCloud.fetchStudent(qrNorm).then((res) => {
+          if (res && res.ok && res.student) {
+            mergeCloudStudentSafely(res.student);
+            saveState();
+            const modalEl = document.getElementById('qr-switch-modal');
+            if (modalEl && !modalEl.hidden) openQrSwitchModal(qrNorm);
           }
         });
       } else if (currentTab === 'login') {
         loadRecentCodes().slice(0, 2).forEach((rc) => {
           window.FungCloud.fetchStudent(rc).then((res) => {
             if (res && res.ok && res.student) {
-              upsertStudent(res.student);
+              mergeCloudStudentSafely(res.student);
               saveState();
               if (currentTab === 'login') render();
             }

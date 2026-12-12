@@ -4825,3 +4825,319 @@ button {
   }
 }
 
+/* ---------- UX Specialist Audit Batches 1 & 2 (v4.0) ---------- */
+.mobile-parent-btn {
+  display: none;
+  position: relative;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.nav-unread-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f43f5e;
+  border: 2px solid #fffdf8;
+}
+
+.sync-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--sky-700);
+}
+
+.sync-status-pill.is-pending {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+  animation: pulseSoft 1.8s infinite;
+}
+
+@keyframes pulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+@media (max-width: 760px) {
+  .mobile-parent-btn {
+    display: inline-flex;
+  }
+
+  .sync-status-pill.is-synced {
+    display: none;
+  }
+}
+
+/* 5-Digit Storybook OTP Display Slots */
+.otp-digit-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.otp-slot {
+  width: 44px;
+  height: 50px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  border-bottom: 4px solid #94a3b8;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: var(--ink-900);
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.14s ease;
+}
+
+.otp-slot.is-active {
+  border-color: var(--sky-500);
+  border-bottom-color: var(--sky-600);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+}
+
+.otp-slot.is-filled {
+  background: #fefce8;
+  border-color: #f59e0b;
+  border-bottom-color: #d97706;
+  color: #92400e;
+}
+
+.login-progress-hint {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  color: #0369a1;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.hero-mission-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: rgba(254, 243, 199, 0.96);
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.rec-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #fff1f2;
+  border: 1.5px solid #fb7185;
+  color: #be123c;
+  font-size: 0.84rem;
+  font-weight: 900;
+  animation: pulseSoft 1.2s infinite;
+}
+
+.tip-banner-collapsed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fffbeb 0%, #fef3c7 100%);
+  border: 2px solid #fde68a;
+}
+
+.cs-step-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+/* Collapsible Coming Soon Tasks */
+.upcoming-tasks-drawer {
+  margin-top: 20px;
+  border-radius: 20px;
+  border: 2px dashed #cbd5e1;
+  background: #f8fafc;
+  padding: 12px 16px;
+}
+
+.upcoming-tasks-drawer summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.94rem;
+  color: var(--ink-600);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+}
+
+.upcoming-tasks-drawer summary::-webkit-details-marker {
+  display: none;
+}
+
+.upcoming-grid {
+  margin-top: 14px;
+}
+
+/* Pet Hunger & Mood Progress Meters */
+.pet-meters-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.pet-meter-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 8px 10px;
+}
+
+.pet-meter-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 5px;
+  color: var(--ink-700);
+}
+
+.pet-meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.pet-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.pet-meter-fill.is-hunger {
+  background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.pet-meter-fill.is-mood {
+  background: linear-gradient(90deg, #34d399 0%, #10b981 100%);
+}
+
+/* Mobile Parent Quick Modal */
+.parent-quick-grid {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.parent-quick-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 18px;
+  border: 2px solid #e3d8c4;
+  border-bottom: 4px solid #d2c2a7;
+  background: #fffdf8;
+  cursor: pointer;
+}
+
+.parent-quick-card:hover {
+  background: #fefce8;
+}
+
+.parent-quick-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #e0f2fe;
+  color: #0284c7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Activity Celebration Modal */
+.celebration-modal-card {
+  max-width: 480px;
+}
+
+.celebration-actors {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.celebration-avatar {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid #fde047;
+  background: #ffffff;
+  box-shadow: 0 8px 18px rgba(245, 158, 11, 0.24);
+}
+
+.celebration-star-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fde8a6 0%, #ecc05c 100%);
+  border: 2px solid #c5943b;
+  color: #4a3010;
+  font-size: 1.02rem;
+  font-weight: 900;
+  margin: 6px 0 10px;
+}
+
+.celebration-station-box {
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin: 12px 0 16px;
+  text-align: left;
+}
+
+

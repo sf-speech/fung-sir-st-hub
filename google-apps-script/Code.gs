@@ -364,12 +364,17 @@ function doGet(e) {
         petId: stu.petId,
         weeklySessions: stu.weeklySessions,
         weeklyTarget: stu.weeklyTarget,
+        weeklyDaysCount: (stu.weeklyDays || []).length,
         totalSessions: stu.totalSessions,
         stars: stu.stars
       });
     });
 
     leaderboard.sort(function (a, b) {
+      var goalA = Math.min(a.weeklySessions || 0, a.weeklyTarget || 3) / Math.max(1, a.weeklyTarget || 3);
+      var goalB = Math.min(b.weeklySessions || 0, b.weeklyTarget || 3) / Math.max(1, b.weeklyTarget || 3);
+      if (Math.abs(goalB - goalA) > 0.001) return goalB - goalA;
+      if ((b.weeklyDaysCount || 0) !== (a.weeklyDaysCount || 0)) return (b.weeklyDaysCount || 0) - (a.weeklyDaysCount || 0);
       if (b.weeklySessions !== a.weeklySessions) return b.weeklySessions - a.weeklySessions;
       if (b.totalSessions !== a.totalSessions) return b.totalSessions - a.totalSessions;
       return b.stars - a.stars;

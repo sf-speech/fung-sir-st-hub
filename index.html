@@ -11,7 +11,7 @@
   <title>魔法言語小天地｜校本言語治療家居訓練平台</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23E0F2FE'/%3E%3Cpath d='M32 10l6 15 16 2-12 10 4 16-14-8-14 8 4-16-12-10 16-2z' fill='%23F59E0B'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="stylesheet" href="./styles.css?v=3.9" />
+  <link rel="stylesheet" href="./styles.css?v=4.0" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -43,8 +43,16 @@
           </button>
 
           <div class="hud-util-group">
+            <button type="button" id="btn-sync-status" class="icon-toggle sync-status-pill" title="雲端同步狀態" hidden></button>
+
             <button type="button" id="btn-sfx-toggle" class="icon-toggle icon-sfx" title="切換遊戲音效" aria-pressed="true">
               <span class="ui-ico" data-ico="sound-on"></span>
+            </button>
+
+            <button type="button" id="btn-mobile-parent-menu" class="icon-toggle mobile-parent-btn" title="家長專區與聯絡馮Sir" aria-label="家長專區與聯絡馮Sir">
+              <span class="ui-ico" data-ico="chat"></span>
+              <span>家長</span>
+              <span id="mobile-parent-badge" class="nav-unread-dot" hidden></span>
             </button>
 
             <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合初小及讀寫障礙學童）" aria-pressed="false">
@@ -121,23 +129,56 @@
     </div>
   </div>
 
+  <!-- Mobile Parent Quick Menu Modal -->
+  <div id="parent-quick-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="parent-quick-modal-title">
+      <div class="modal-head">
+        <h2 id="parent-quick-modal-title"><span class="ui-ico" data-ico="chat"></span> 家長專區與快捷選單</h2>
+        <button type="button" class="modal-close" data-close-modal="parent-quick-modal" aria-label="關閉">✕</button>
+      </div>
+      <div id="parent-quick-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Activity Celebration & Milestone Modal -->
+  <div id="celebration-modal" class="modal-backdrop" hidden>
+    <div class="modal-card celebration-modal-card" role="dialog" aria-modal="true" aria-labelledby="celebration-modal-title">
+      <div class="modal-head">
+        <h2 id="celebration-modal-title"><span class="ui-ico" data-ico="sparkles"></span> 任務完成！</h2>
+        <button type="button" class="modal-close" data-close-modal="celebration-modal" aria-label="關閉">✕</button>
+      </div>
+      <div id="celebration-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Scanned QR Switch Confirmation Modal -->
+  <div id="qr-switch-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="qr-switch-modal-title">
+      <div class="modal-head">
+        <h2 id="qr-switch-modal-title"><span class="ui-ico" data-ico="qr"></span> 偵測到新通行證</h2>
+        <button type="button" class="modal-close" data-close-modal="qr-switch-modal" aria-label="關閉">✕</button>
+      </div>
+      <div id="qr-switch-modal-body"></div>
+    </div>
+  </div>
+
   <!-- Celebration Toast -->
   <div id="toast-layer" class="toast-layer" aria-live="polite"></div>
 
-  <script src="./js/config.js?v=3.9"></script>
-  <script src="./js/icons.js?v=3.9"></script>
-  <script src="./js/game-sfx.js?v=3.9"></script>
-  <script src="./js/audio-manifest.js?v=3.9"></script>
-  <script src="./js/vendor/qrcode.min.js?v=3.9"></script>
-  <script src="./js/students-seed.js?v=3.9"></script>
-  <script src="./js/articulation-data.js?v=3.9"></script>
-  <script src="./js/stories-data.js?v=3.9"></script>
-  <script src="./js/complex-data.js?v=3.9"></script>
-  <script src="./js/illustrations.js?v=3.9"></script>
-  <script src="./js/default-data.js?v=3.9"></script>
-  <script src="./js/cloud-sync.js?v=3.9"></script>
-  <script src="./js/qr-cards.js?v=3.9"></script>
-  <script src="./js/app.js?v=3.9"></script>
+  <script src="./js/config.js?v=4.0"></script>
+  <script src="./js/icons.js?v=4.0"></script>
+  <script src="./js/game-sfx.js?v=4.0"></script>
+  <script src="./js/audio-manifest.js?v=4.0"></script>
+  <script src="./js/vendor/qrcode.min.js?v=4.0"></script>
+  <script src="./js/students-seed.js?v=4.0"></script>
+  <script src="./js/articulation-data.js?v=4.0"></script>
+  <script src="./js/stories-data.js?v=4.0"></script>
+  <script src="./js/complex-data.js?v=4.0"></script>
+  <script src="./js/illustrations.js?v=4.0"></script>
+  <script src="./js/default-data.js?v=4.0"></script>
+  <script src="./js/cloud-sync.js?v=4.0"></script>
+  <script src="./js/qr-cards.js?v=4.0"></script>
+  <script src="./js/app.js?v=4.0"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
