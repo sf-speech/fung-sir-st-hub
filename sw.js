@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v11';
+const CACHE_NAME = 'fung-sir-st-hub-v12';
 const ASSETS = [
   './',
   './index.html',
@@ -20,19 +20,30 @@ const ASSETS = [
   './assets/images/fung_sir.jpg',
   './assets/images/fung_sir_tip.jpg',
   './assets/images/fung_sir_celebrate.jpg',
+  './assets/images/hk_scene_school.jpg',
   './assets/images/hk_scene_cafe.jpg',
+  './assets/images/hk_scene_tram.jpg',
+  './assets/images/hk_scene_ferry.jpg',
+  './assets/images/hk_scene_peak.jpg',
   './assets/images/pet_shiba.jpg',
   './assets/images/pet_cat.jpg',
   './assets/images/pet_rabbit.jpg',
   './assets/images/pet_hamster.jpg',
   './assets/images/pet_panda.jpg',
+  './assets/images/pet_dolphin.jpg',
+  './assets/images/pet_penguin.jpg',
+  './assets/images/pet_corgi.jpg',
+  './assets/images/pet_owl.jpg',
+  './assets/images/pet_turtle.jpg',
   './assets/images/tongue_g.jpg',
   './assets/images/tongue_z.jpg',
   './assets/images/tongue_d.jpg',
   './assets/images/tongue_n.jpg',
   './assets/images/tongue_k.jpg',
   './assets/images/tongue_s.jpg',
-  './assets/images/tongue_c.jpg'
+  './assets/images/tongue_c.jpg',
+  './assets/images/tongue_m.jpg',
+  './assets/images/story_tart_1.jpg'
 ];
 
 self.addEventListener('install', (event) => {

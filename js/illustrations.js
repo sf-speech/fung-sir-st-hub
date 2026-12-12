@@ -7,19 +7,30 @@ window.FungArt = (function () {
     fung_sir: './assets/images/fung_sir.jpg',
     fung_sir_tip: './assets/images/fung_sir_tip.jpg',
     fung_sir_celebrate: './assets/images/fung_sir_celebrate.jpg',
+    landmark_school: './assets/images/hk_scene_school.jpg',
     landmark_cafe: './assets/images/hk_scene_cafe.jpg',
+    landmark_tram: './assets/images/hk_scene_tram.jpg',
+    landmark_ferry: './assets/images/hk_scene_ferry.jpg',
+    landmark_peak: './assets/images/hk_scene_peak.jpg',
     pet_shiba: './assets/images/pet_shiba.jpg',
     pet_cat: './assets/images/pet_cat.jpg',
     pet_rabbit: './assets/images/pet_rabbit.jpg',
     pet_hamster: './assets/images/pet_hamster.jpg',
     pet_panda: './assets/images/pet_panda.jpg',
+    pet_dolphin: './assets/images/pet_dolphin.jpg',
+    pet_penguin: './assets/images/pet_penguin.jpg',
+    pet_corgi: './assets/images/pet_corgi.jpg',
+    pet_owl: './assets/images/pet_owl.jpg',
+    pet_turtle: './assets/images/pet_turtle.jpg',
     tongue_g: './assets/images/tongue_g.jpg',
     tongue_z: './assets/images/tongue_z.jpg',
     tongue_d: './assets/images/tongue_d.jpg',
     tongue_n: './assets/images/tongue_n.jpg',
     tongue_k: './assets/images/tongue_k.jpg',
     tongue_s: './assets/images/tongue_s.jpg',
-    tongue_c: './assets/images/tongue_c.jpg'
+    tongue_c: './assets/images/tongue_c.jpg',
+    tongue_m: './assets/images/tongue_m.jpg',
+    'story_tart-1': './assets/images/story_tart_1.jpg'
   };
 
   function getAssetUrl(key) {
