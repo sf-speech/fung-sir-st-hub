@@ -43,7 +43,18 @@ window.FungArt = (function () {
     'story_ferry-6': './assets/images/story_ferry_6.jpg',
     'story_park-1': './assets/images/story_park_1.jpg',
     'story_park-2': './assets/images/story_park_2.jpg',
-    'story_park-3': './assets/images/story_park_3.jpg'
+    'story_park-3': './assets/images/story_park_3.jpg',
+    'story_park-4': './assets/images/story_park_4.jpg',
+    'story_tram-1': './assets/images/story_tram_1.jpg',
+    'story_tram-2': './assets/images/story_tram_2.jpg',
+    'story_tram-3': './assets/images/story_tram_3.jpg',
+    'story_tram-4': './assets/images/story_tram_4.jpg',
+    'story_mtr-1': './assets/images/story_mtr_1.jpg',
+    'story_mtr-2': './assets/images/story_mtr_2.jpg',
+    'story_mtr-3': './assets/images/story_mtr_3.jpg',
+    'story_mtr-4': './assets/images/story_mtr_4.jpg',
+    'story_peak-1': './assets/images/story_peak_1.jpg',
+    'story_peak-2': './assets/images/story_peak_2.jpg'
   };
 
   function getAssetUrl(key) {
