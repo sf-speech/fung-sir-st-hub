@@ -37,24 +37,25 @@
             <span id="header-star-count" class="star-num">14</span>
           </div>
 
-          <button type="button" id="btn-quick-pet" class="chip-btn chip-pet" title="快捷前往我的寵物畫面">
-            <span class="ui-ico" data-ico="paw"></span>
-            <span class="hide-xs">我的寵物</span>
-          </button>
-
           <button type="button" id="btn-weekly-progress" class="chip-btn chip-weekly" title="查看本週進度">
             <span class="ui-ico" data-ico="calendar"></span>
             <span id="header-weekly-label">本週 2/3</span>
           </button>
 
-          <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合初小及讀寫障礙學童）" aria-pressed="false">
-            <span>A+</span>
-          </button>
+          <div class="hud-util-group">
+            <button type="button" id="btn-sfx-toggle" class="icon-toggle icon-sfx" title="切換遊戲音效" aria-pressed="true">
+              <span class="ui-ico" data-ico="sound-on"></span>
+            </button>
 
-          <button type="button" id="btn-logout" class="icon-toggle icon-logout btn-logout-pill" title="登出並切換學生編號">
-            <span class="ui-ico" data-ico="logout"></span>
-            <span>登出</span>
-          </button>
+            <button type="button" id="btn-font-toggle" class="icon-toggle" title="切換護眼大字體（適合初小及讀寫障礙學童）" aria-pressed="false">
+              <span>A+</span>
+            </button>
+
+            <button type="button" id="btn-logout" class="icon-toggle icon-logout btn-logout-pill" title="登出並切換學生編號">
+              <span class="ui-ico" data-ico="logout"></span>
+              <span>登出</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -143,6 +144,7 @@
 
   <script src="./js/config.js"></script>
   <script src="./js/icons.js"></script>
+  <script src="./js/game-sfx.js"></script>
   <script src="./js/audio-manifest.js"></script>
   <script src="./js/vendor/qrcode.min.js"></script>
   <script src="./js/students-seed.js"></script>

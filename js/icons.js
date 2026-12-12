@@ -209,6 +209,26 @@ window.FungIcons = (function () {
     `,
     heart: `
       <path d="M12 19.5s-6.8-4.3-7.6-8.7C3.8 7.7 6.1 5.5 8.6 5.5c1.6 0 2.8.8 3.4 2 .6-1.2 1.8-2 3.4-2 2.5 0 4.8 2.2 4.2 5.3-.8 4.4-7.6 8.7-7.6 8.7z" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.75" stroke-linejoin="round"/>
+    `,
+    'sound-on': `
+      <path d="M4.5 9.8H8l4.5-3.8v12L8 14.2H4.5a1 1 0 0 1-1-1v-2.4a1 1 0 0 1 1-1z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M15.8 8.8a4.5 4.5 0 0 1 0 6.4M18.4 6.4a7.8 7.8 0 0 1 0 11.2" fill="none" stroke="#0284C7" stroke-width="1.85" stroke-linecap="round"/>
+    `,
+    'sound-off': `
+      <path d="M4.5 9.8H8l4.5-3.8v12L8 14.2H4.5a1 1 0 0 1-1-1v-2.4a1 1 0 0 1 1-1z" fill="#F1F5F9" stroke="#64748B" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M16 9.5l4.5 5M20.5 9.5L16 14.5" fill="none" stroke="#E11D48" stroke-width="1.9" stroke-linecap="round"/>
+    `,
+    play: `
+      <circle cx="12" cy="12" r="9" fill="#FEF3C7" stroke="#B45309" stroke-width="1.8"/>
+      <polygon points="10,8.2 16.5,12 10,15.8" fill="#F59E0B" stroke="#78350F" stroke-width="1.5" stroke-linejoin="round"/>
+    `,
+    ticket: `
+      <path d="M4 8.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8a1.7 1.7 0 0 0 0 3.4v1.8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.8a1.7 1.7 0 0 0 0-3.4V8.5z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M10 6.8v10.4" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="2 2"/>
+      <circle cx="15" cy="12" r="1.6" fill="#38BDF8" stroke="#0284C7" stroke-width="1.3"/>
+    `,
+    flame: `
+      <path d="M12.3 3.5c.8 3.1-1.5 4.7-2.1 6.7-.4 1.3.1 2.6.9 3.3-.6-1.5.2-2.9 1.6-3.7 2.8 1.5 4.8 4.1 4.8 7a5.5 5.5 0 1 1-11 0c0-3.8 2.7-6.7 5.8-13.3z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.75" stroke-linejoin="round"/>
     `
   };
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v9';
+const CACHE_NAME = 'fung-sir-st-hub-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './manifest.json',
   './js/config.js',
   './js/icons.js',
+  './js/game-sfx.js',
   './js/audio-manifest.js',
   './js/vendor/qrcode.min.js',
   './js/students-seed.js',

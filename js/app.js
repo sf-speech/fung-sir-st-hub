@@ -237,6 +237,16 @@
     stu.stars += amount;
     stu.lastActive = '剛剛';
     saveState();
+    if (window.FungSFX) {
+      window.FungSFX.success();
+      window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 18);
+    }
+    const starPill = document.querySelector('.star-pill');
+    if (starPill) {
+      starPill.classList.remove('is-star-pop');
+      void starPill.offsetWidth;
+      starPill.classList.add('is-star-pop');
+    }
     showToast(`✨ 獲得 +${amount} 語言能量星！${reasonText || ''}`, true);
   }
 
@@ -533,6 +543,10 @@
     const allNowDone = assigned.every((t) => stu.weeklyCompletedTargets.includes(t));
     if (allNowDone && !wasDone) {
       stu.completedAssignedWeek = getHKWeekKey();
+      if (window.FungSFX) {
+        window.FungSFX.celebrate();
+        window.FungSFX.burstConfetti(null, 34);
+      }
       showToast('🎉 本週指定任務已完成！已解鎖「全部練習」自由探索！', true);
       return true;
     }
@@ -777,7 +791,7 @@
     if (!mission.hasMission) return '';
     if (!mission.isRestricted) {
       return `
-        <section class="mission-banner is-done" aria-label="本週任務已完成">
+        <section class="mission-banner mission-ticket is-done" aria-label="本週任務已完成">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
             <div>
               <strong style="font-size:1.06rem;color:var(--mint-600);">${ico('sparkles')} 本週指定任務已完成！已解鎖「全部練習」自由探索！</strong>
@@ -812,10 +826,10 @@
       .join('');
 
     return `
-      <section class="mission-banner" aria-label="馮Sir本週任務">
+      <section class="mission-banner mission-ticket" aria-label="馮Sir本週任務">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px;">
           <div>
-            <span class="portal-tag tag-sun">${ico('target')} 專注目標模式</span>
+            <span class="portal-tag tag-sun">${ico('ticket')} 專注目標模式 · 魔法任務車票</span>
             <h2 style="margin:6px 0 4px;font-size:1.15rem;color:var(--ink-900);">${ico('target')} 馮Sir本週任務（完成後即可解鎖「全部練習」！）</h2>
             <p style="margin:0;font-size:0.9rem;color:var(--ink-700);">
               為協助你更專心完成練習，系統已先為你開啟本週指定的訓練目標；完成一次指定任務後，即可解鎖其他趣味練習關卡。
@@ -872,10 +886,11 @@
 
     const lbRowHTML = (row, rankNum, isMe) => {
       const rDisp = `${row.grade} - ${row.adjective}的${row.animal}`;
+      const rankCls = rankNum <= 3 ? `lb-rank-${rankNum}` : '';
       return `
         <div class="lb-row ${isMe ? 'is-me' : ''}">
           <div class="lb-left">
-            <span class="lb-rank">${rankNum === 1 ? ico('crown') : rankNum}</span>
+            <span class="lb-rank ${rankCls}">${rankNum === 1 ? ico('crown') : rankNum}</span>
             <span class="lb-pet-mini">${window.FungArt.getPetAvatarSVG(row.petId)}</span>
             <div>
               <strong>${escapeHtml(rDisp)}</strong>
@@ -898,34 +913,60 @@
       ? rawMsg
       : rawMsg.replace(/([！。？])(?=[^\n])/g, '$1\n').trim();
 
+    // 主舞台黃金按鈕：優先開啟未完成的本週指定任務，否則開啟發音魔法屋
+    let heroCtaAttrs = 'data-nav="articulation"';
+    let heroCtaLabel = `${ico('play')} 開始今日魔法練習`;
+    if (mission.isRestricted && mission.assigned.length > 0) {
+      const nextRaw = mission.assigned.find((t) => !mission.completedSet.has(t)) || mission.assigned[0];
+      const nextInfo = describeTarget(nextRaw);
+      if (nextInfo.type === 'articulation') {
+        heroCtaAttrs = `data-launch-art="${escapeHtml(nextInfo.baseId)}" data-launch-level="${escapeHtml(nextInfo.levelKey || '')}"`;
+        heroCtaLabel = `${ico('play')} 開始本週任務：${escapeHtml(nextInfo.label)}`;
+      } else if (nextInfo.type === 'narrative') {
+        heroCtaAttrs = `data-launch-story="${escapeHtml(nextInfo.baseId)}"`;
+        heroCtaLabel = `${ico('play')} 開始本週任務：${escapeHtml(nextInfo.label)}`;
+      }
+    }
+
     return `
-      <!-- 1. 頂部：馮Sir的話 -->
-      <section class="card card-sky">
-        <div class="hero-grid">
-          <div>
-            <span class="hero-badge">${ico('paw')} 你好，${escapeHtml(display)}！</span>
-            <h1 class="hero-title">歡迎來到今日的香港語言魔法任務！</h1>
-            <div class="fung-quote-box">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-                <div class="fung-quote-label">${ico('badge-talk')} 馮Sir的話（言語治療師最新訊息）</div>
-                <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(rawMsg)}">${ico('volume')} 朗讀</button>
+      <!-- 1. 頂部：香港魔法主角舞台 ＋ 馮Sir的話 -->
+      <section class="card hero-stage-card">
+        <div class="hero-stage-banner">
+          <div class="hero-duo-stage">
+            <figure class="hero-stage-actor">
+              <div class="hero-mascot-frame hero-char-float">
+                ${window.FungArt.getFungSirMedia(weeklyDone >= weeklyTarget ? 'celebrate' : 'happy')}
               </div>
-              <p class="fung-quote-text">${escapeHtml(formattedMsg)}</p>
-            </div>
-            <div class="action-row">
-              <span class="portal-tag ${weeklyDone >= weeklyTarget ? 'tag-mint' : 'tag-sun'}">
-                ${ico('calendar')} 本週進度：已完成 ${weeklyDone} / ${weeklyTarget} 次 ${weeklyDone >= weeklyTarget ? '（已達標！）' : '（繼續加油！）'}
-              </span>
-              <button type="button" class="btn btn-soft btn-sm" id="home-open-weekly">查看本週詳細進度</button>
-            </div>
+              <figcaption class="mascot-caption">馮Sir · 言語治療師</figcaption>
+            </figure>
+            <figure class="hero-stage-actor">
+              <div class="hero-mascot-frame hero-pet-float">
+                ${window.FungArt.getPetAvatarSVG(stu.petId)}
+              </div>
+              <figcaption class="mascot-caption is-pet">${escapeHtml(pet.name)}</figcaption>
+            </figure>
           </div>
 
-          <div class="hero-mascot-wrap">
-            <div class="hero-mascot-frame">
-              ${window.FungArt.getFungSirMedia(weeklyDone >= weeklyTarget ? 'celebrate' : 'happy')}
+          <div class="hero-stage-main">
+            <span class="hero-badge">${ico('paw')} 你好，${escapeHtml(display)}！</span>
+            <h1 class="hero-title">歡迎來到今日的香港語言魔法任務！</h1>
+            <div class="hero-cta-row">
+              <button type="button" class="btn btn-sun btn-hero-cta" id="btn-hero-start-mission" ${heroCtaAttrs}>
+                ${heroCtaLabel}
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" id="home-open-weekly">
+                ${ico('calendar')} 本週進度：${weeklyDone} / ${weeklyTarget} 次${weeklyDone >= weeklyTarget ? '（已達標！）' : ' · 查看詳情'}
+              </button>
             </div>
-            <span class="mascot-caption">馮Sir · 言語治療師</span>
           </div>
+        </div>
+
+        <div class="fung-quote-box fung-letter-bubble">
+          <div class="fung-quote-head">
+            <div class="fung-quote-label">${ico('badge-talk')} 馮Sir的話（言語治療師最新訊息）</div>
+            <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(rawMsg)}">${ico('volume')} 朗讀</button>
+          </div>
+          <p class="fung-quote-text">${escapeHtml(formattedMsg)}</p>
         </div>
       </section>
 
@@ -2792,6 +2833,7 @@
       syncCurrentStudentToCloud();
       modal.hidden = true;
       render();
+      if (window.FungSFX) window.FungSFX.success();
       showToast(`已乘搭港鐵帶領寵物到達「${lm.stationName || lm.name}」！`, true);
     });
     bind('sm-unlock', () => {
@@ -2803,6 +2845,10 @@
       syncCurrentStudentToCloud();
       modal.hidden = true;
       render();
+      if (window.FungSFX) {
+        window.FungSFX.celebrate();
+        window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 28);
+      }
       showToast(`恭喜成功開啟「${lm.stationName || lm.name}」！`, true);
     });
 
@@ -2962,11 +3008,18 @@
 
     // 5-Repetition Counter events
     const bumpRepTo = (val) => {
+      const prev = artRepCount;
       const next = Math.max(0, Math.min(5, val));
-      const reachedFive = next === 5 && artRepCount < 5;
+      const reachedFive = next === 5 && prev < 5;
       artRepCount = next;
       if (reachedFive) {
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('btn-rep-plus') || document.querySelector('.rep-dots-row'), 26);
+        }
         showToast('🎉 太棒了！已完成 5 次清晰練習！', true);
+      } else if (next > prev && next > 0) {
+        if (window.FungSFX) window.FungSFX.gem(next);
       }
       render();
     };
@@ -3257,6 +3310,7 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) window.FungSFX.success();
         triggerSpellParticles([btn.dataset.emoji, '💖', '✨']);
         showToast(`🐾 寵物享用香噴噴的${btn.dataset.feedPet}後，開心極了！`);
         setTimeout(() => { petHappyBoost = false; }, 2000);
@@ -3271,6 +3325,10 @@
         stu.petMood = Math.min(100, stu.petMood + 8);
         saveState();
         syncCurrentStudentToCloud();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 24);
+        }
         triggerSpellParticles(btn.dataset.castSpell === 'bubbles' ? ['🫧', '💧', '✨'] : ['⭐', '🌈', '✨', '🌟']);
         showToast('✨ 語言魔法施展成功，社區天空閃閃發光！', true);
       });
@@ -3288,6 +3346,10 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 22);
+        }
         triggerSpellParticles(['✨', hat.icon, '🎉']);
         showToast(`🎩 已成功配戴「${hat.name}」！`, true);
       });
@@ -3299,6 +3361,7 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) window.FungSFX.success();
       });
     });
 
@@ -3311,6 +3374,10 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) {
+          window.FungSFX.success();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 18);
+        }
         triggerSpellParticles([pet.emoji, '✨', '💖']);
         showToast(`🐾 已切換魔法寵物為「${pet.name}」！`, true);
       });
@@ -3349,6 +3416,7 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) window.FungSFX.success();
         showToast(`✨ 已更新你的專屬名稱：${formatStudentDisplay(stu)}！（明天可再次修改）`, true);
       });
     }
@@ -3370,6 +3438,10 @@
         saveState();
         syncCurrentStudentToCloud();
         render();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 28);
+        }
         showToast(`恭喜解鎖「${lm.stationName || lm.name}」！`, true);
       });
     });
@@ -3966,6 +4038,32 @@
         showToast(on ? '已開啟護眼大字體模式' : '已恢復標準字體');
       });
     }
+
+    const sfxToggle = document.getElementById('btn-sfx-toggle');
+    const syncSfxButtonUI = () => {
+      if (!sfxToggle || !window.FungSFX) return;
+      const muted = window.FungSFX.isMuted();
+      sfxToggle.setAttribute('aria-pressed', String(!muted));
+      sfxToggle.innerHTML = ico(muted ? 'sound-off' : 'sound-on');
+      sfxToggle.title = muted ? '遊戲音效：已靜音（點擊開啟）' : '遊戲音效：開啟中（點擊靜音）';
+    };
+    syncSfxButtonUI();
+    if (sfxToggle) {
+      sfxToggle.addEventListener('click', () => {
+        if (!window.FungSFX) return;
+        const nowMuted = window.FungSFX.toggleMute();
+        syncSfxButtonUI();
+        showToast(nowMuted ? '🔇 已靜音遊戲音效（朗讀語音不受影響）' : '🔊 已開啟溫和遊戲音效');
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!window.FungSFX) return;
+      const hit = e.target && e.target.closest
+        ? e.target.closest('.nav-tab, .mb-tab, .dash-tile:not(.dash-tile-soon), .sound-pill, .level-tab, .mtr-station-node')
+        : null;
+      if (hit) window.FungSFX.tap();
+    });
 
     const urlParams = new URLSearchParams(window.location.search);
     const qrCode = urlParams.get('code');
