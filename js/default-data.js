@@ -58,12 +58,90 @@ window.FUNG_DEFAULT_DATA = (function () {
     ],
 
     landmarks: [
-      { id: 'school', name: '魔法小學課室', cost: 0, badge: '出發起點', desc: '馮Sir與魔法寵物每天練習語言魔法的起點！' },
-      { id: 'cafe', name: '旺角魔法茶餐廳', cost: 5, badge: '地道美食站', desc: '香噴噴的飛天蛋撻與溫暖菠蘿包新鮮出爐！' },
-      { id: 'tram', name: '灣仔叮叮魔法站', cost: 12, badge: '港島探索站', desc: '乘坐天藍色雙層叮叮車，一邊聽清脆鈴聲一邊練習發音！' },
-      { id: 'ferry', name: '尖沙咀星光渡輪碼頭', cost: 20, badge: '維港航海站', desc: '迎着維港微風，在渡輪上講述一個精彩的小故事！' },
-      { id: 'peak', name: '太平山頂魔法花園', cost: 30, badge: '山頂榮譽站', desc: '俯瞰整個香港社區，解鎖閃耀語言勳章！' },
-      { id: 'ferris', name: '中環海濱星願摩天輪', cost: 45, badge: '終極魔法站', desc: '登上金色星願摩天輪，成為香港社區小魔法師！' }
+      {
+        id: 'school',
+        name: '魔法小學課室',
+        cost: 0,
+        badge: '出發起點',
+        stationNo: 1,
+        stationName: '校園出發站',
+        mtrLine: '魔法啟程線',
+        lineColor: '#10B981',
+        x: 11,
+        y: 74,
+        desc: '馮Sir與魔法寵物每天練習語言魔法的起點！',
+        questHint: '從魔法小學課室出發，完成發音或故事任務儲齊能量星，乘搭地鐵探索香港不同地方！'
+      },
+      {
+        id: 'cafe',
+        name: '旺角魔法茶餐廳',
+        cost: 5,
+        badge: '地道美食站',
+        stationNo: 2,
+        stationName: '旺角站',
+        mtrLine: '荃灣美食線',
+        lineColor: '#EF4444',
+        x: 27,
+        y: 38,
+        desc: '香噴噴的飛天蛋撻與溫暖菠蘿包新鮮出爐！',
+        questHint: '完成 2 次發音或 1 次故事練習即可儲夠 5 顆能量星，開啟旺角魔法茶餐廳！'
+      },
+      {
+        id: 'tram',
+        name: '灣仔叮叮魔法站',
+        cost: 12,
+        badge: '港島探索站',
+        stationNo: 3,
+        stationName: '灣仔站',
+        mtrLine: '港島叮叮線',
+        lineColor: '#0284C7',
+        x: 45,
+        y: 68,
+        desc: '乘坐天藍色雙層叮叮車，一邊聽清脆鈴聲一邊練習發音！',
+        questHint: '繼續累積能量星前往灣仔站，體驗天藍色雙層叮叮車與發音冒險！'
+      },
+      {
+        id: 'ferry',
+        name: '尖沙咀星光渡輪碼頭',
+        cost: 20,
+        badge: '維港航海站',
+        stationNo: 4,
+        stationName: '尖沙咀站',
+        mtrLine: '維港海風線',
+        lineColor: '#0EA5E9',
+        x: 61,
+        y: 34,
+        desc: '迎着維港微風，在渡輪上講述一個精彩的小故事！',
+        questHint: '到達尖沙咀星光渡輪碼頭，迎着海風暢遊維港兩岸！'
+      },
+      {
+        id: 'peak',
+        name: '太平山頂魔法花園',
+        cost: 30,
+        badge: '山頂榮譽站',
+        stationNo: 5,
+        stationName: '山頂纜車站',
+        mtrLine: '金星登山線',
+        lineColor: '#F59E0B',
+        x: 77,
+        y: 64,
+        desc: '俯瞰香港不同地方的美麗景色，解鎖閃耀語言勳章！',
+        questHint: '登上太平山頂魔法花園，俯瞰香港不同地方的美麗景色！'
+      },
+      {
+        id: 'ferris',
+        name: '中環海濱星願摩天輪',
+        cost: 45,
+        badge: '終極魔法站',
+        stationNo: 6,
+        stationName: '中環站',
+        mtrLine: '星願終極線',
+        lineColor: '#8B5CF6',
+        x: 90,
+        y: 30,
+        desc: '登上金色星願摩天輪，成為香港不同地方的語言小魔法師！',
+        questHint: '終極星願大站！集齊能量星登上中環海濱摩天輪，成為語言小魔法師！'
+      }
     ],
 
     parentArticles: [
@@ -81,7 +159,7 @@ window.FUNG_DEFAULT_DATA = (function () {
         title: '運用「故事文法 8 元素」與魔法句式積木陪伴孩子講完整故事',
         summary: '初小或語言表達較弱的同學不知道如何開頭？可先選擇「初階 4 格（附句式積木）」由句式框架起步，再逐步進階至 6 格波折故事。',
         content:
-          '親子共讀或分享校園生活時，家長可引導孩子思考 8 大元素：\n• 起因與計劃：「突然發生了什麼事？主角打算如何解決？」\n• 經過與感受：「過程中遇到什麼困難？最後結果如何？大家的心情怎樣？」\n• 所有提示文字旁均設有 🔊 朗讀按鈕，協助有讀寫困難的學童減輕閱讀負擔。'
+          '親子共讀或分享校園生活時，家長可引導孩子思考 8 大元素：\n• 起因與計劃：「突然發生了什麼事？主角打算如何解決？」\n• 經過與感受：「過程中遇到什麼困難？最後結果如何？大家的心情怎樣？」\n• 所有提示文字旁均設有朗讀按鈕，協助有讀寫困難的學童減輕閱讀負擔。'
       },
       {
         id: 'art-3',
@@ -89,7 +167,7 @@ window.FUNG_DEFAULT_DATA = (function () {
         title: '善用「本週專屬任務」與 QR 通行證建立每天 5 分鐘專注習慣',
         summary: '為協助注意力容易分散的學童專注學習，治療師指派本週目標後，首頁會先顯示指定練習，完成後隨即解鎖全站自由探索。',
         content:
-          '• 建議把印有 QR Code 的「學生通行證」貼於手冊或書桌當眼處，使用 iPad 或手機相機一掃即可登入。\n• 右上角「A+ 護眼大字體」及全介面廣東話讀題功能，專為初小及讀寫障礙（SpLD）學童設計。\n• 如有任何疑問，歡迎透過「私密聯絡馮Sir」留言，我會經學校手冊或電話一對一跟進。'
+          '• 建議把印有 QR Code 的「學生通行證」貼於手冊或書桌當眼處，使用 iPad 或手機相機一掃即可登入。\n• 右上角「A+ 護眼大字體」及全介面廣東話讀題功能，專為初小及讀寫障礙（SpLD）學童設計。\n• 如有任何疑問，歡迎透過「私密聯絡馮Sir」一對一對話框留言，我看到後會直接回覆。'
       }
     ],
 
@@ -103,11 +181,32 @@ window.FUNG_DEFAULT_DATA = (function () {
       ? []
       : [
           {
+            id: 'msg-demo-03489-1',
+            date: '2026-12-11 18:10',
+            code: '03489',
+            studentDisplay: '試用 - 勇敢的柴犬 (03489)',
+            topic: '家長',
+            sender: 'parent',
+            message: '馮Sir你好！孩子剛才試讀了 /g-/ 家家音單字「雞蛋」，舌位圖十分清晰易明，他練習了 5 次！',
+            status: '已回覆'
+          },
+          {
+            id: 'msg-demo-03489-2',
+            date: '2026-12-11 18:18',
+            code: '03489',
+            studentDisplay: '試用 - 勇敢的柴犬 (03489)',
+            topic: '馮Sir回覆',
+            sender: 'therapist',
+            message: '家長你好！做得非常好！可提醒孩子讀 /g-/ 時舌尖放鬆不要頂住牙齒，下階段可嘗試 L3 雙字詞「蛋糕」。',
+            status: '已回覆'
+          },
+          {
             id: 'msg-demo-1',
             date: '2026-12-10 19:20',
             code: '26111',
             studentDisplay: 'P1 - 勇敢的海豚 (26111)',
-            topic: '發音練習查詢',
+            topic: '家長',
+            sender: 'parent',
             message: '馮Sir你好！孩子今天掃描 QR 通行證登入練習了 /g-/ 家家音 L3 雙字詞，能夠自行找出目標字，很有成功感！',
             status: '未回覆'
           }

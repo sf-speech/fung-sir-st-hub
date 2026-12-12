@@ -9,6 +9,7 @@
  */
 
 var DEFAULT_ADMIN_PASSWORD = 'fung2026';
+var TEST_STUDENT_CODE = '03489';
 
 var ALL_118_CODES = [
   '26111', '26112', '26113', '26114', '26115', '26116', '26117',
@@ -107,6 +108,15 @@ function setupSheets() {
         '[]', '尚未登入'
       ];
     });
+    rows.push([
+      TEST_STUDENT_CODE, '試用', '勇敢', '柴犬', 'shiba', 16,
+      weekKey, 1, 3, '["星期一"]',
+      3, '[]', '[]',
+      '', 80, 85, 'wizard',
+      'school', '["none","wizard"]', '["school","cafe"]',
+      '{}', '{}', 0,
+      '[]', '馮Sir獨立試用編號'
+    ]);
     studentsSheet.getRange(2, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
   }
 
@@ -297,6 +307,23 @@ function doGet(e) {
       return jsonOut_({ ok: false, error: '找不到學生編號' });
     }
 
+    if (action === 'chat_thread') {
+      var chatCode = String(params.code || '').trim();
+      if (!chatCode) return jsonOut_({ ok: false, error: '缺少學生編號' });
+      var msgRows = readAllObjects_(ss.getSheetByName('PrivateMessages'), [
+        'id', 'date', 'code', 'studentDisplay', 'topic', 'message', 'status'
+      ]);
+      var thread = [];
+      msgRows.forEach(function (m) {
+        if (String(m.code || '').trim() === chatCode) {
+          m.code = chatCode;
+          m.sender = (String(m.topic || '') === '馮Sir回覆') ? 'therapist' : 'parent';
+          thread.push(m);
+        }
+      });
+      return jsonOut_({ ok: true, messages: thread });
+    }
+
     // Default: bootstrap (public anonymized school data ONLY — no private messages or student codes!)
     var settings = readSettings_(ss);
     var articles = readAllObjects_(ss.getSheetByName('Articles'), ['id', 'tag', 'title', 'summary', 'content']);
@@ -318,6 +345,7 @@ function doGet(e) {
     var totalStudentStars = 0;
     sRows.forEach(function (r) {
       var stu = rowToStudent_(r);
+      if (stu.code === TEST_STUDENT_CODE || stu.grade === '試用') return;
       totalStudentStars += stu.stars;
       leaderboard.push({
         grade: stu.grade,
@@ -408,17 +436,31 @@ function doPost(e) {
     if (action === 'private_message') {
       var msg = data.message || {};
       var msgSheet = ss.getSheetByName('PrivateMessages');
+      var entryId = String(msg.id || ('msg-' + Date.now()));
+      var nowStr = getNowHKString_();
       var entry = [
-        String(msg.id || ('msg-' + Date.now())),
-        getNowHKString_(),
-        String(msg.code || ''),
+        entryId,
+        nowStr,
+        String(msg.code || '').trim(),
         String(msg.studentDisplay || ''),
-        String(msg.topic || '一般查詢'),
+        String(msg.topic || '家長'),
         String(msg.message || ''),
         '未回覆'
       ];
       msgSheet.appendRow(entry);
-      return jsonOut_({ ok: true });
+      return jsonOut_({
+        ok: true,
+        message: {
+          id: entryId,
+          date: nowStr,
+          code: String(msg.code || '').trim(),
+          studentDisplay: String(msg.studentDisplay || ''),
+          topic: String(msg.topic || '家長'),
+          sender: 'parent',
+          message: String(msg.message || ''),
+          status: '未回覆'
+        }
+      });
     }
 
     // 所有 admin_* 操作須先驗證 Google 伺服器端管理密碼
@@ -435,7 +477,11 @@ function doPost(e) {
         var allStudents = allRows.map(rowToStudent_);
         var privateMessages = readAllObjects_(ss.getSheetByName('PrivateMessages'), [
           'id', 'date', 'code', 'studentDisplay', 'topic', 'message', 'status'
-        ]).reverse();
+        ]).map(function (m) {
+          m.code = String(m.code || '').trim();
+          m.sender = (String(m.topic || '') === '馮Sir回覆') ? 'therapist' : 'parent';
+          return m;
+        });
         var logs = readAllObjects_(ss.getSheetByName('PracticeLogs'), [
           'timestampHK', 'code', 'grade', 'activityType', 'targetId', 'levelKey', 'scoreSummary', 'starsEarned'
         ]);
@@ -504,6 +550,38 @@ function doPost(e) {
           }
         }
         return jsonOut_({ ok: false, error: '找不到該則留言' });
+      }
+
+      if (action === 'admin_reply_message') {
+        var targetCode = String(data.code || '').trim();
+        var replyText = String(data.message || '').trim();
+        var stuDisp = String(data.studentDisplay || ('編號 ' + targetCode));
+        if (!targetCode || !replyText) return jsonOut_({ ok: false, error: '缺少編號或回覆內容' });
+        var pmSheet = ss.getSheetByName('PrivateMessages');
+        if (pmSheet.getLastRow() > 1) {
+          var pmRows = pmSheet.getRange(2, 1, pmSheet.getLastRow() - 1, 7).getValues();
+          for (var p = 0; p < pmRows.length; p++) {
+            if (String(pmRows[p][2]).trim() === targetCode && String(pmRows[p][6]) === '未回覆') {
+              pmSheet.getRange(p + 2, 7).setValue('已回覆');
+            }
+          }
+        }
+        var replyId = 'reply-' + Date.now();
+        var replyNow = getNowHKString_();
+        pmSheet.appendRow([replyId, replyNow, targetCode, stuDisp, '馮Sir回覆', replyText, '已回覆']);
+        return jsonOut_({
+          ok: true,
+          message: {
+            id: replyId,
+            date: replyNow,
+            code: targetCode,
+            studentDisplay: stuDisp,
+            topic: '馮Sir回覆',
+            sender: 'therapist',
+            message: replyText,
+            status: '已回覆'
+          }
+        });
       }
 
       if (action === 'admin_add_word') {

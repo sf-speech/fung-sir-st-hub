@@ -28,6 +28,8 @@ window.FUNG_STUDENT_CODES = [
   '26641', '26642', '26643', '26644', '26645', '26646', '26647', '26648', '26649'
 ];
 
+window.FUNG_TEST_CODE = '03489';
+
 window.buildInitialStudents = function (pets, adjectives, weekKey, withDemoData = true) {
   const safeWeek = weekKey || '2026-W50';
   const students = window.FUNG_STUDENT_CODES.map((code, idx) => {
@@ -140,6 +142,36 @@ window.buildInitialStudents = function (pets, adjectives, weekKey, withDemoData 
       }
     });
   }
+
+  // 馮Sir專用學生介面獨立試用編號 03489（無論連線或離線皆可使用，且不列入學生努力榜）
+  students.push({
+    code: window.FUNG_TEST_CODE,
+    grade: '試用',
+    adjective: '勇敢',
+    animal: '柴犬',
+    petId: 'shiba',
+    stars: 16,
+    weeklyWeekKey: safeWeek,
+    weeklySessions: 1,
+    weeklyTarget: 3,
+    weeklyDays: ['星期一'],
+    totalSessions: 3,
+    assignedTargets: [],
+    weeklyCompletedTargets: [],
+    completedAssignedWeek: '',
+    petHunger: 80,
+    petMood: 85,
+    equippedHat: 'wizard',
+    equippedBg: 'school',
+    ownedHats: ['none', 'wizard'],
+    unlockedLandmarks: ['school', 'cafe'],
+    artStats: {},
+    artLevelProgress: {},
+    narrativeDone: 0,
+    completedStories: [],
+    isTestAccount: true,
+    lastActive: '馮Sir獨立試用編號'
+  });
 
   return students;
 };

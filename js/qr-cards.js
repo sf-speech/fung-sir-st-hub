@@ -32,10 +32,12 @@ window.FungQR = (function () {
       window.location.href.split('?')[0];
 
     const normalizedBase = cleanBase.split('?')[0];
-    const filtered = (students || []).filter((s) => gradeFilter === 'ALL' || s.grade === gradeFilter);
+    const filtered = (students || []).filter(
+      (s) => !s.isTestAccount && s.code !== '03489' && s.grade !== '試用' && (gradeFilter === 'ALL' || s.grade === gradeFilter)
+    );
 
     if (filtered.length === 0) {
-      return '<p style="color:var(--ink-500);">未有符合篩選年級嘅學生編號。</p>';
+      return '<p style="color:var(--ink-500);">未有符合篩選年級的學生編號。</p>';
     }
 
     const cards = filtered
@@ -46,7 +48,7 @@ window.FungQR = (function () {
         return `
           <article class="qr-pass-card">
             <div class="qr-pass-head">
-              <span class="qr-pass-brand">✨ 魔法言語小天地</span>
+              <span class="qr-pass-brand">魔法言語小天地</span>
               <span class="portal-tag tag-sky">${escapeHtml(s.grade)}</span>
             </div>
             <div class="qr-pass-body">
@@ -54,11 +56,11 @@ window.FungQR = (function () {
               <div class="qr-pass-info">
                 <div class="qr-code-label">學生編號</div>
                 <div class="qr-code-num">${escapeHtml(s.code)}</div>
-                <div class="qr-pet-badge">${pet.emoji} ${escapeHtml(s.adjective)}的${escapeHtml(s.animal)}</div>
+                <div class="qr-pet-badge">${escapeHtml(s.adjective)}的${escapeHtml(s.animal)}</div>
                 <div class="qr-name-blank">姓名：______________</div>
               </div>
             </div>
-            <div class="qr-pass-foot">📱 手機/iPad 掃描即自動登入 · 每週 3 次 · 每次 5 分鐘</div>
+            <div class="qr-pass-foot">手機 / iPad 掃描即自動登入 · 每週 3 次 · 每次 5 分鐘</div>
           </article>
         `;
       })

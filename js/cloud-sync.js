@@ -55,6 +55,16 @@ window.FungCloud = (function () {
     );
   }
 
+  async function fetchChatThread(code) {
+    const url = getEndpoint();
+    if (!url || !code) return { ok: false, offline: true };
+    const sep = url.includes('?') ? '&' : '?';
+    return requestWithTimeout(
+      `${url}${sep}action=chat_thread&code=${encodeURIComponent(code)}&_t=${Date.now()}`,
+      { method: 'GET' }
+    ).catch((err) => ({ ok: false, error: String(err) }));
+  }
+
   async function postJson(payload) {
     const url = getEndpoint();
     if (!url) return { ok: false, offline: true };
@@ -76,9 +86,14 @@ window.FungCloud = (function () {
 
   function sendPrivateMessage(messageObj) {
     if (!isConnected()) return Promise.resolve({ ok: false, offline: true });
+    const payload = {
+      ...messageObj,
+      topic: (messageObj && messageObj.topic) || '家長',
+      sender: 'parent'
+    };
     return postJson({
       action: 'private_message',
-      message: messageObj
+      message: payload
     }).catch((err) => ({ ok: false, error: String(err) }));
   }
 
@@ -97,6 +112,7 @@ window.FungCloud = (function () {
     isConnected,
     fetchBootstrap,
     fetchStudent,
+    fetchChatThread,
     syncStudent,
     sendPrivateMessage,
     adminCall
