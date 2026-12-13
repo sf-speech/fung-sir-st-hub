@@ -504,11 +504,13 @@ function doPost(e) {
         var logs = readAllObjects_(ss.getSheetByName('PracticeLogs'), [
           'timestampHK', 'code', 'grade', 'activityType', 'targetId', 'levelKey', 'scoreSummary', 'starsEarned'
         ]);
+        var articles = readAllObjects_(ss.getSheetByName('Articles'), ['id', 'tag', 'title', 'summary', 'content']);
         return jsonOut_({
           ok: true,
           students: allStudents,
           privateMessages: privateMessages,
           practiceLogs: logs.slice(-80).reverse(),
+          articles: articles,
           settings: readSettings_(ss)
         });
       }
@@ -637,6 +639,28 @@ function doPost(e) {
           String(res.url || '')
         ]);
         return jsonOut_({ ok: true });
+      }
+
+      if (action === 'admin_save_articles') {
+        var aList = Array.isArray(data.articles) ? data.articles : [];
+        var aSheet = ensureSheet_(ss, 'Articles', ['id', 'tag', 'title', 'summary', 'content']);
+        var lastA = aSheet.getLastRow();
+        if (lastA > 1) {
+          aSheet.getRange(2, 1, lastA - 1, 5).clearContent();
+        }
+        var aRows = aList.map(function (a) {
+          return [
+            String((a && a.id) || ('art-' + Date.now())),
+            String((a && a.tag) || '其他實用資訊'),
+            String((a && a.title) || ''),
+            String((a && a.summary) || ''),
+            String((a && a.content) || '')
+          ];
+        });
+        if (aRows.length > 0) {
+          aSheet.getRange(2, 1, aRows.length, 5).setValues(aRows);
+        }
+        return jsonOut_({ ok: true, count: aRows.length });
       }
     }
 

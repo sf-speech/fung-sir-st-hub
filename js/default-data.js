@@ -57,6 +57,123 @@ window.FUNG_DEFAULT_DATA = (function () {
       { id: 'crown', name: '語言小皇冠', cost: 12, icon: '👑' }
     ],
 
+    petFoods: [
+      {
+        id: 'eggtart',
+        name: '酥皮蛋撻',
+        country: '中國香港',
+        flag: '🇭🇰',
+        icon: '🥧',
+        cost: 2,
+        hungerGain: 18,
+        moodGain: 14,
+        ingredients: ['雞蛋', '鮮奶', '砂糖', '牛油', '麵粉'],
+        specialty: '香港茶餐廳及餅店的經典地道點心，常配熱飲作下午茶，新鮮出爐時最受歡迎。',
+        characteristics: '圓形小巧；金黃色蛋漿配啡黃色外皮；外皮層層酥脆、內餡嫩滑香甜；熱騰騰，散發濃郁蛋香與牛油香。'
+      },
+      {
+        id: 'hargow',
+        name: '晶瑩蝦餃',
+        country: '中國香港',
+        flag: '🇭🇰',
+        icon: '🥟',
+        cost: 2,
+        hungerGain: 20,
+        moodGain: 15,
+        ingredients: ['澄麵粉', '鮮蝦仁', '竹筍粒', '少許麻油'],
+        specialty: '香港傳統酒樓「一盅兩件」的招牌粵式點心，常放在竹籠內蒸熟，深受大人和小朋友喜愛。',
+        characteristics: '彎月形並帶有精細皺褶；外皮半透明雪白透出粉紅蝦肉；外皮煙韌爽滑、蝦肉彈牙鮮甜；熱呼呼，清香不油膩。'
+      },
+      {
+        id: 'sushi',
+        name: '三文魚壽司',
+        country: '日本',
+        flag: '🇯🇵',
+        icon: '🍣',
+        cost: 2,
+        hungerGain: 18,
+        moodGain: 16,
+        ingredients: ['珍珠米', '壽司醋', '三文魚', '紫菜'],
+        specialty: '日本傳統代表美食，將酸甜醋飯握成小飯糰再鋪上新鮮魚片，講求食材新鮮與精巧手作。',
+        characteristics: '長橢圓形、一口大小；橙白相間魚肉配雪白米飯；冰涼鮮甜、米飯軟糯微酸；質地嫩滑清爽。'
+      },
+      {
+        id: 'pizza',
+        name: '瑪格麗特薄餅',
+        country: '意大利',
+        flag: '🇮🇹',
+        icon: '🍕',
+        cost: 3,
+        hungerGain: 24,
+        moodGain: 18,
+        ingredients: ['薄餅麵團', '番茄醬', '水牛芝士', '羅勒葉'],
+        specialty: '源自意大利拿坡里的經典薄餅，以紅番茄、白芝士及綠羅勒代表意大利國旗三色，適合與家人朋友分享。',
+        characteristics: '大圓餅切成三角形；紅白綠色彩鮮豔；餅底香脆微煙韌、熱辣辣且有拉絲芝士；味道酸甜鹹香。'
+      },
+      {
+        id: 'croissant',
+        name: '牛角酥',
+        country: '法國',
+        flag: '🇫🇷',
+        icon: '🥐',
+        cost: 2,
+        hungerGain: 18,
+        moodGain: 15,
+        ingredients: ['高筋麵粉', '牛油', '牛奶', '砂糖', '酵母'],
+        specialty: '法國烘焙屋常見的經典早餐麵包，將麵團與牛油反覆摺疊烘烤成多層酥皮，外形如彎彎的新月。',
+        characteristics: '彎月牛角形狀；表面金黃油亮；外殼酥鬆輕脆、內裡呈蜂巢狀鬆軟；入口滿載牛油香氣，微甜微鹹。'
+      },
+      {
+        id: 'kimbap',
+        name: '紫菜包飯',
+        country: '韓國',
+        flag: '🇰🇷',
+        icon: '🍙',
+        cost: 2,
+        hungerGain: 20,
+        moodGain: 15,
+        ingredients: ['白飯', '烤紫菜', '雞蛋絲', '紅蘿蔔', '青瓜'],
+        specialty: '韓國人郊遊、野餐及運動會必備的便當美食，將色彩繽紛的蔬菜與米飯捲起切片，方便用手拿取。',
+        characteristics: '圓柱形切成一片片圓圈；黑色紫菜包着白飯及紅綠黃餡料；味道鹹香清爽帶麻油香；口感軟韌兼帶爽脆。'
+      },
+      {
+        id: 'mango_rice',
+        name: '芒果糯米飯',
+        country: '泰國',
+        flag: '🇹🇭',
+        icon: '🥭',
+        cost: 3,
+        hungerGain: 20,
+        moodGain: 20,
+        ingredients: ['熟芒果', '糯米', '椰漿', '砂糖', '脆綠豆'],
+        specialty: '泰國著名的傳統熱帶甜品，常於芒果當造季節享用，把清甜多汁的水果與香濃椰漿糯米巧妙配搭。',
+        characteristics: '金黃芒果片配雪白糯米；味道香甜濃郁帶微微椰香；芒果軟滑多汁、糯米煙韌溫熱、表面撒有脆口豆粒。'
+      },
+      {
+        id: 'taco',
+        name: '墨西哥玉米餅',
+        country: '墨西哥',
+        flag: '🇲🇽',
+        icon: '🌮',
+        cost: 3,
+        hungerGain: 22,
+        moodGain: 18,
+        ingredients: ['玉米餅皮', '番茄粒', '生菜絲', '芝士碎', '烤雞肉'],
+        specialty: '墨西哥家喻戶曉的街頭小食，以對摺的薄餅包住豐富餡料，可按喜好配搭不同蔬果與醬汁。',
+        characteristics: '半圓對摺形狀；黃色餅皮配五顏六色餡料；味道鹹香醒胃、微帶酸甜；外皮香脆或軟韌、內餡爽口多汁。'
+      }
+    ],
+
+    parentArticleCategories: [
+      '發音貼士',
+      '敍事技巧',
+      '語言理解與表達',
+      '複句與詞彙',
+      'SEN 家居支援',
+      '親子共讀',
+      '其他實用資訊'
+    ],
+
     landmarks: [
       {
         id: 'school',
@@ -147,7 +264,7 @@ window.FUNG_DEFAULT_DATA = (function () {
     parentArticles: [
       {
         id: 'art-1',
-        tag: '發音貼士 · 6級進階',
+        tag: '發音貼士',
         title: '由「單音 → 單字 → 雙字詞 → 句子 → 篇章」循序漸進練習粵語發音',
         summary: '孩子讀單音時很準確，但在詞語或句子中容易漏音？「發音魔法屋」按言語治療 6 級階梯編排，配以口腔側面舌位圖及目標字辨識，幫助建立自我監察力。',
         content:
@@ -155,7 +272,7 @@ window.FUNG_DEFAULT_DATA = (function () {
       },
       {
         id: 'art-2',
-        tag: '敍事技巧 · 家長錦囊',
+        tag: '敍事技巧',
         title: '運用「故事文法 8 元素」與魔法句式積木陪伴孩子講完整故事',
         summary: '初小或語言表達較弱的同學不知道如何開頭？可先選擇「初階 4 格（附句式積木）」由句式框架起步，再逐步進階至 6 格波折故事。',
         content:

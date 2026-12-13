@@ -584,19 +584,20 @@ window.FungArt = (function () {
 
   const HAT_ICONS = { wizard: '🧙', eggtart: '🥧', tram: '🚋', bow: '🎀', crown: '👑' };
 
-  function getPetStageMedia({ petId = 'shiba', hatId = 'none', bgId = 'school', happyBoost = false } = {}) {
+  function getPetStageMedia({ petId = 'shiba', hatId = 'none', bgId = 'school', happyBoost = false, foodIcon = '' } = {}) {
     const petUrl = getAssetUrl(`pet_${petId}`);
     if (petUrl) {
-      const hatBadge =
-        hatId && hatId !== 'none' && HAT_ICONS[hatId]
-          ? `<span class="pet-stage-hat-badge" aria-label="配戴帽飾">${HAT_ICONS[hatId]}</span>`
-          : '';
+      const stageBadge = foodIcon
+        ? `<span class="pet-stage-hat-badge" aria-label="剛享用的美食">${foodIcon}</span>`
+        : hatId && hatId !== 'none' && HAT_ICONS[hatId]
+        ? `<span class="pet-stage-hat-badge" aria-label="配戴帽飾">${HAT_ICONS[hatId]}</span>`
+        : '';
       return `
         <div class="pet-stage-layered">
           <div class="pet-stage-bg">${getLandmarkThumbMedia(bgId)}</div>
           <div class="pet-stage-medallion ${happyBoost ? 'is-happy' : ''}">
             <img src="${safeAttrUrl(petUrl)}" alt="我的日系魔法寵物" onerror="this.style.display='none';" />
-            ${hatBadge}
+            ${stageBadge}
           </div>
         </div>
       `;

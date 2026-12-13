@@ -77,9 +77,19 @@
           parsed.pets = base.pets;
           parsed.adjectives = base.adjectives;
           parsed.hats = base.hats;
+          parsed.petFoods = base.petFoods;
+          parsed.parentArticleCategories = base.parentArticleCategories;
           parsed.landmarks = base.landmarks;
           parsed.stories = base.stories;
-          parsed.parentArticles = base.parentArticles;
+          if (!Array.isArray(parsed.parentArticles) || parsed.parentArticles.length === 0) {
+            parsed.parentArticles = base.parentArticles;
+          } else {
+            parsed.parentArticles = parsed.parentArticles.map((a) => {
+              if (a && a.id === 'art-1' && a.tag === '發音貼士 · 6級進階') return { ...a, tag: '發音貼士' };
+              if (a && a.id === 'art-2' && a.tag === '敍事技巧 · 家長錦囊') return { ...a, tag: '敍事技巧' };
+              return a;
+            });
+          }
           if (!parsed.settings) parsed.settings = {};
           if (
             !parsed.settings.fungSirMessage ||
@@ -291,6 +301,15 @@
   let petHappyBoost = false;
   let draftAdj = null;
   let draftAnimal = null;
+  let petKitchenFoodId = '';
+  let petKitchenBowl = new Set();
+  let petKitchenJustFedId = '';
+
+  // Parent Encyclopedia & Admin Article CMS state
+  let selectedParentArticleId = null;
+  let parentArticleCategoryFilter = 'ALL';
+  let adminEditingArticleId = null;
+  let adminConfirmDeleteArticleId = null;
 
   function saveState() {
     try {
@@ -455,6 +474,16 @@
       merged._narrativeRecords = Array.from(recMap.values())
         .sort((a, b) => String(b.timestampHK || '').localeCompare(String(a.timestampHK || '')))
         .slice(0, 30);
+    }
+
+    const cCooked = (cloudProg && cloudProg._cookedFoods) || {};
+    const lCooked = (localProg && localProg._cookedFoods) || {};
+    if (Object.keys(cCooked).length > 0 || Object.keys(lCooked).length > 0) {
+      const mCooked = { ...cCooked };
+      Object.keys(lCooked).forEach((fid) => {
+        mCooked[fid] = Math.max(Number(mCooked[fid] || 0), Number(lCooked[fid] || 0));
+      });
+      merged._cookedFoods = mCooked;
     }
 
     return merged;
@@ -1333,6 +1362,9 @@
       draftAdj = stu.adjective;
       draftAnimal = stu.animal;
     }
+    if (tab === 'parents') {
+      selectedParentArticleId = null;
+    }
     if (tab === 'articulation' && !listenQuestion) {
       prepareListenQuestion();
     }
@@ -1836,14 +1868,14 @@
               <span class="portal-tag tag-sun">10 寵物 · 20 形容詞</span>
             </div>
             <h3 class="dash-title">我的魔法寵物</h3>
-            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。餵食香港小食、更換帽飾、挑選寵物及修改專屬名稱。</p>
+            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。炮製各國美食認識食物特徵、挑選寵物及修改專屬名稱。</p>
             <span class="dash-cta">探望我的寵物 ${ico('arrow-right')}</span>
           </button>
 
           <button type="button" class="dash-tile dash-tile-lavender" data-nav="parents">
             <div class="dash-tile-top">
               <span class="dash-art-box"><img src="./assets/images/dash_library.jpg" alt="" loading="lazy"></span>
-              <span class="portal-tag tag-sky">Tier 1 家長資訊</span>
+              <span class="portal-tag tag-sky">全校家長資訊</span>
             </div>
             <h3 class="dash-title">言語治療小百科</h3>
             <p class="dash-desc">6 級發音引導心法、故事文法共讀技巧、SEN 家居貼士與精選資源連結。</p>
@@ -1859,10 +1891,6 @@
             <p class="dash-desc">WhatsApp 式一對一私密對話直達馮Sir後台，絕不公開顯示，全面保障學童與家庭私隱。</p>
             <span class="dash-cta">與馮Sir對話 ${ico('arrow-right')}</span>
           </button>
-        </div>
-
-        <div style="text-align:right;margin-top:12px;">
-          <button type="button" class="btn btn-outline btn-sm" data-nav="admin">${ico('settings')} 馮Sir 治療師後台管理</button>
         </div>
       </section>
 
@@ -2747,7 +2775,7 @@
     const nextLm = (state.landmarks || []).find((lm) => !unlockedSet.has(lm.id));
     const goalHint = nextLm
       ? `儲齊能量星即可解鎖「${nextLm.name}」`
-      : `累積更多能量星幫「${pet.name}」買新帽子或餵食香港小食`;
+      : `累積更多能量星幫「${pet.name}」炮製各國美食及解鎖香港探索站`;
     const estStars = remainingStories * 5;
     if (remainingStories > 0) {
       return `你已完成 ${narQueueIdx} 個完整故事，還有 ${remainingStories} 個即可獲得最多 +${estStars} 顆星星，${goalHint}！`;
@@ -4178,7 +4206,7 @@
     `;
   }
 
-  // ---------- VIEW 4: MY PET & NICKNAME CUSTOMIZER (Daily Limit: 1x/day, Formal Copy) ----------
+  // ---------- VIEW 4: MY PET, INTERNATIONAL FOOD KITCHEN (SEMANTIC FEATURES) & NICKNAME CUSTOMIZER ----------
   function renderPetPage() {
     const stu = getCurrentStudent();
     const curPet = getPetMeta(stu.petId);
@@ -4190,25 +4218,119 @@
     const lastNickDate = stu.lastNicknameChangeDate || (stu.artLevelProgress && stu.artLevelProgress._lastNickDate) || '';
     const changedNickToday = lastNickDate === todayHK;
 
-    const hatsHTML = state.hats
-      .map((h) => {
-        const owned = stu.ownedHats.includes(h.id);
-        const equipped = stu.equippedHat === h.id;
+    const foods = state.petFoods || [];
+    if (!petKitchenFoodId || !foods.some((f) => f.id === petKitchenFoodId)) {
+      petKitchenFoodId = foods[0] ? foods[0].id : '';
+    }
+    const activeFood = foods.find((f) => f.id === petKitchenFoodId) || foods[0] || null;
+    const cookedMap = (stu.artLevelProgress && stu.artLevelProgress._cookedFoods) || {};
+    const cookedUniqueCount = foods.filter((f) => Number(cookedMap[f.id] || 0) > 0).length;
+    const lastFedFood = petKitchenJustFedId ? foods.find((f) => f.id === petKitchenJustFedId) : null;
+
+    const foodMenuHTML = foods
+      .map((f) => {
+        const selected = activeFood && activeFood.id === f.id;
+        const cookedCount = Number(cookedMap[f.id] || 0);
         return `
-          <div class="item-card ${equipped ? 'is-equipped' : ''}">
-            <div style="font-size:1.75rem;">${h.icon}</div>
-            <strong style="font-size:0.86rem;">${escapeHtml(h.name)}</strong>
-            ${
-              equipped
-                ? `<span class="portal-tag tag-sky">配戴中</span>`
-                : owned
-                ? `<button type="button" class="btn btn-soft btn-sm" data-equip-hat="${h.id}">戴上</button>`
-                : `<button type="button" class="btn btn-sun btn-sm" data-buy-hat="${h.id}">${ico('star')} ${h.cost}</button>`
-            }
-          </div>
+          <button type="button" class="pet-food-card ${selected ? 'is-selected' : ''}" data-select-food="${escapeHtml(f.id)}">
+            <span class="pet-food-emoji" aria-hidden="true">${f.icon}</span>
+            <span class="pet-food-meta">
+              <strong>${escapeHtml(f.name)}</strong>
+              <span class="pet-food-sub">
+                <span>${f.flag} ${escapeHtml(f.country)}</span>
+                <span class="pet-food-cost">-${f.cost}⭐</span>
+                ${cookedCount > 0 ? `<span class="pet-food-cooked-pill">已炮製 ×${cookedCount}</span>` : ''}
+              </span>
+            </span>
+          </button>
         `;
       })
       .join('');
+
+    let workbenchHTML = '';
+    if (activeFood) {
+      const ingList = Array.isArray(activeFood.ingredients) ? activeFood.ingredients : [];
+      const addedCount = ingList.filter((ing) => petKitchenBowl.has(ing)).length;
+      const allAdded = ingList.length > 0 && addedCount === ingList.length;
+      const speakFoodIntro = `這道食物叫做${activeFood.name}，來自${activeFood.country}。材料有${ingList.join('、')}。它的特色是：${activeFood.specialty} 它的特徵是：${activeFood.characteristics}`;
+
+      const ingButtonsHTML = ingList
+        .map((ing) => {
+          const isAdded = petKitchenBowl.has(ing);
+          return `
+            <button type="button" class="pet-ing-chip ${isAdded ? 'is-added' : ''}" data-toggle-ing="${escapeHtml(ing)}">
+              <span>${isAdded ? '✓' : '+'}</span>
+              <span>${escapeHtml(ing)}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      workbenchHTML = `
+        <div class="pet-kitchen-workbench" id="pet-kitchen-workbench">
+          <div class="pet-kitchen-head">
+            <div class="pet-kitchen-title-group">
+              <span class="pet-kitchen-hero-icon" aria-hidden="true">${activeFood.icon}</span>
+              <div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <strong style="font-size:1.12rem;color:var(--ink-900);">${escapeHtml(activeFood.name)}</strong>
+                  <span class="portal-tag tag-sun">${activeFood.flag} ${escapeHtml(activeFood.country)}</span>
+                  <span class="portal-tag tag-sky">${ico('star')} -${activeFood.cost}</span>
+                </div>
+                <small style="color:var(--ink-500);">食物語意特徵卡（Semantic Features）— 名稱、國家、材料、特色、特徵</small>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" data-speak-text="${escapeHtml(speakFoodIntro)}">${ico('volume')} 朗讀食物介紹</button>
+          </div>
+
+          <div class="sfa-feature-grid">
+            <div class="sfa-feature-item">
+              <span class="sfa-feature-label sfa-label-name">名稱</span>
+              <span class="sfa-feature-val">${escapeHtml(activeFood.name)}</span>
+            </div>
+            <div class="sfa-feature-item">
+              <span class="sfa-feature-label sfa-label-country">國家</span>
+              <span class="sfa-feature-val">${activeFood.flag} ${escapeHtml(activeFood.country)}</span>
+            </div>
+            <div class="sfa-feature-item">
+              <span class="sfa-feature-label sfa-label-ingredients">材料</span>
+              <span class="sfa-feature-val">${escapeHtml(ingList.join('、'))}</span>
+            </div>
+            <div class="sfa-feature-item is-wide">
+              <span class="sfa-feature-label sfa-label-specialty">特色</span>
+              <span class="sfa-feature-val">${escapeHtml(activeFood.specialty)}</span>
+            </div>
+            <div class="sfa-feature-item is-wide">
+              <span class="sfa-feature-label sfa-label-traits">特徵</span>
+              <span class="sfa-feature-val">${escapeHtml(activeFood.characteristics)}</span>
+            </div>
+          </div>
+
+          <div class="pet-cook-panel">
+            <strong style="font-size:0.94rem;color:var(--sky-700);">步驟 ①：點選材料放入魔法鍋中（已放入 ${addedCount} / ${ingList.length} 種）</strong>
+            <div class="pet-ing-tray">${ingButtonsHTML}</div>
+            <div class="action-row">
+              ${
+                !allAdded
+                  ? `<button type="button" class="btn btn-soft btn-sm" id="btn-kitchen-add-all">${ico('sparkles')} 一鍵放齊全部材料</button>`
+                  : ''
+              }
+              <button type="button" class="btn ${allAdded ? 'btn-sun' : 'btn-outline'} btn-sm" id="btn-kitchen-cook" data-cook-food="${escapeHtml(activeFood.id)}">
+                ${ico('heart')} 炮製「${escapeHtml(activeFood.name)}」並餵給${escapeHtml(curPet.name)}享用 (-${activeFood.cost}⭐)
+              </button>
+            </div>
+          </div>
+
+          ${
+            petKitchenJustFedId === activeFood.id
+              ? `<div class="pet-sfa-challenge">
+                   💬 <strong>親子語意小挑戰：</strong>「${escapeHtml(curPet.name)}」很喜歡這道來自${escapeHtml(activeFood.country)}的「${escapeHtml(activeFood.name)}」！你可以試着向家人說出它的材料、味道或外形特徵嗎？
+                 </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
 
     const petChoicesHTML = state.pets
       .map((p) => {
@@ -4249,50 +4371,54 @@
         <div class="section-head">
           <div>
             <h1 class="section-title">${ico('paw')} 我的魔法寵物：${escapeHtml(curPet.name)}</h1>
-            <p class="section-sub">你目前擁有 <strong>${ico('star')} ${stu.stars} 顆語言能量星</strong>，可以餵食香港小食、更換帽飾及施展魔法！</p>
+            <p class="section-sub">你目前擁有 <strong>${ico('star')} ${stu.stars} 顆語言能量星</strong>，可以親手炮製各國美食餵給寵物，並認識不同食物的特徵！</p>
           </div>
           <button type="button" class="btn btn-soft btn-sm" data-nav="map">${ico('train')} 前往任務地圖</button>
         </div>
 
         <div class="pet-stage-grid">
-          <div>
-            <div class="pet-canvas-box" id="pet-stage">
-              ${window.FungArt.getPetStageMedia({ petId: stu.petId, hatId: stu.equippedHat, bgId: stu.equippedBg, happyBoost: petHappyBoost })}
-              <div class="spell-particle-layer" id="spell-layer"></div>
-            </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;">
-              <span class="portal-tag tag-sky">${ico('pin')} 位置：${escapeHtml(curLandmark.name)}</span>
-              ${stu.petHunger >= 100 ? '<span class="portal-tag tag-mint">飽足滿分！</span>' : ''}
-            </div>
-            <div class="pet-meters-grid">
-              <div class="pet-meter-card">
-                <div class="pet-meter-head"><span>🥐 飽足度</span><span>${Math.min(100, Number(stu.petHunger || 0))}%</span></div>
-                <div class="pet-meter-track"><div class="pet-meter-fill is-hunger" style="width:${Math.min(100, Number(stu.petHunger || 0))}%;"></div></div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <div class="pet-canvas-box" id="pet-stage">
+                ${window.FungArt.getPetStageMedia({ petId: stu.petId, hatId: 'none', bgId: stu.equippedBg, happyBoost: petHappyBoost, foodIcon: lastFedFood ? lastFedFood.icon : '' })}
+                <div class="spell-particle-layer" id="spell-layer"></div>
               </div>
-              <div class="pet-meter-card">
-                <div class="pet-meter-head"><span>💖 開心心情</span><span>${Math.min(100, Number(stu.petMood || 0))}%</span></div>
-                <div class="pet-meter-track"><div class="pet-meter-fill is-mood" style="width:${Math.min(100, Number(stu.petMood || 0))}%;"></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;">
+                <span class="portal-tag tag-sky">${ico('pin')} 位置：${escapeHtml(curLandmark.name)}</span>
+                <span class="portal-tag tag-sun">${ico('utensils')} 已炮製 ${cookedUniqueCount}/${foods.length} 款美食</span>
+                ${stu.petHunger >= 100 ? '<span class="portal-tag tag-mint">飽足滿分！</span>' : ''}
+              </div>
+              <div class="pet-meters-grid">
+                <div class="pet-meter-card">
+                  <div class="pet-meter-head"><span>🥐 飽足度</span><span>${Math.min(100, Number(stu.petHunger || 0))}%</span></div>
+                  <div class="pet-meter-track"><div class="pet-meter-fill is-hunger" style="width:${Math.min(100, Number(stu.petHunger || 0))}%;"></div></div>
+                </div>
+                <div class="pet-meter-card">
+                  <div class="pet-meter-head"><span>💖 開心心情</span><span>${Math.min(100, Number(stu.petMood || 0))}%</span></div>
+                  <div class="pet-meter-track"><div class="pet-meter-fill is-mood" style="width:${Math.min(100, Number(stu.petMood || 0))}%;"></div></div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div style="display:flex;flex-direction:column;gap:14px;">
-            <div class="card" style="padding:16px;">
-              <h3 style="margin:0 0 10px;font-size:1.02rem;">${ico('gift')} 餵食香港小食與施展魔法</h3>
+            <div class="card" style="padding:14px;">
+              <h3 style="margin:0 0 8px;font-size:0.98rem;">${ico('sparkles')} 施展寵物魔法</h3>
               <div class="action-row">
-                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="蛋撻" data-emoji="🥧">${ico('heart')} 餵食蛋撻 (-2⭐)</button>
-                <button type="button" class="btn btn-sun btn-sm" data-feed-pet="菠蘿包" data-emoji="🥐">${ico('heart')} 餵食菠蘿包 (-2⭐)</button>
                 <button type="button" class="btn btn-soft btn-sm" data-cast-spell="stars">${ico('sparkles')} 彩虹星星雨 (-1⭐)</button>
                 <button type="button" class="btn btn-soft btn-sm" data-cast-spell="bubbles">${ico('sparkles')} 魔法泡泡 (-1⭐)</button>
               </div>
             </div>
+          </div>
 
-            <div class="card" style="padding:16px;">
-              <h3 style="margin:0 0 10px;font-size:1.02rem;">${ico('crown')} 寵物魔法帽衣櫥</h3>
-              <div class="wardrobe-grid">${hatsHTML}</div>
-            </div>
+          <div class="card" style="padding:16px;">
+            <h3 style="margin:0 0 4px;font-size:1.02rem;">${ico('utensils')} 寵物魔法美食廚房（選擇美食）</h3>
+            <p style="margin:0 0 10px;font-size:0.84rem;color:var(--ink-500);line-height:1.45;">
+              挑選一道各國美食，認識它的名稱、國家、材料、特色與特徵，再親手製作給「${escapeHtml(curPet.name)}」享用！
+            </p>
+            <div class="pet-food-menu-grid">${foodMenuHTML}</div>
           </div>
         </div>
+
+        ${workbenchHTML}
       </section>
 
       <section class="card">
@@ -4542,9 +4668,70 @@
 
   // ---------- VIEW 6: PARENT HUB ----------
   function renderParents() {
-    const articlesHTML = state.parentArticles
-      .map(
-        (a) => `
+    const activeArticle = selectedParentArticleId
+      ? state.parentArticles.find((a) => a.id === selectedParentArticleId) || null
+      : null;
+
+    if (activeArticle) {
+      const paragraphsHTML = String(activeArticle.content || '')
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line) => `<p>${escapeHtml(line)}</p>`)
+        .join('');
+
+      return `
+        <article class="card article-reader-card">
+          <div class="article-reader-top">
+            <button type="button" class="btn btn-soft btn-sm" data-article-back>${ico('arrow-left')} 返回</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="portal-tag tag-sky">${escapeHtml(activeArticle.tag)}</span>
+              <button type="button" class="btn btn-outline btn-sm" data-speak-text="${escapeHtml(activeArticle.title)}。${escapeHtml(activeArticle.summary)}。${escapeHtml(activeArticle.content)}">${ico('volume')} 朗讀全文</button>
+            </div>
+          </div>
+          <h1 class="article-reader-title">${escapeHtml(activeArticle.title)}</h1>
+          <div class="article-reader-summary">${escapeHtml(activeArticle.summary)}</div>
+          <div class="article-reader-body">${paragraphsHTML}</div>
+          <div class="action-row" style="justify-content:space-between;padding-top:14px;border-top:1px solid var(--border-soft);">
+            <button type="button" class="btn btn-primary btn-sm" data-article-back>${ico('arrow-left')} 返回言語治療小百科</button>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="contact">${ico('chat')} 前往私密聯絡馮Sir</button>
+          </div>
+        </article>
+      `;
+    }
+
+    const allTags = Array.from(
+      new Set(state.parentArticles.map((a) => String(a.tag || '').trim()).filter(Boolean))
+    );
+    if (parentArticleCategoryFilter !== 'ALL' && !allTags.includes(parentArticleCategoryFilter)) {
+      parentArticleCategoryFilter = 'ALL';
+    }
+    const visibleArticles =
+      parentArticleCategoryFilter === 'ALL'
+        ? state.parentArticles
+        : state.parentArticles.filter((a) => String(a.tag || '').trim() === parentArticleCategoryFilter);
+
+    const catBarHTML =
+      allTags.length > 0
+        ? `
+          <div class="article-cat-bar" role="group" aria-label="文章類別篩選">
+            <button type="button" class="btn btn-sm ${parentArticleCategoryFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}" data-article-cat="ALL">全部類別 (${state.parentArticles.length})</button>
+            ${allTags
+              .map((tag) => {
+                const count = state.parentArticles.filter((a) => String(a.tag || '').trim() === tag).length;
+                return `<button type="button" class="btn btn-sm ${parentArticleCategoryFilter === tag ? 'btn-primary' : 'btn-outline'}" data-article-cat="${escapeHtml(tag)}">${escapeHtml(tag)} (${count})</button>`;
+              })
+              .join('')}
+          </div>
+        `
+        : '';
+
+    const articlesHTML =
+      visibleArticles.length === 0
+        ? '<p style="color:var(--ink-500);margin:6px 0;">此類別暫時未有文章。</p>'
+        : visibleArticles
+            .map(
+              (a) => `
         <article class="article-card">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <span class="portal-tag tag-sky">${escapeHtml(a.tag)}</span>
@@ -4552,14 +4739,11 @@
           </div>
           <h3 style="margin:0;font-size:1.08rem;">${escapeHtml(a.title)}</h3>
           <p style="margin:0;color:var(--ink-500);font-size:0.9rem;">${escapeHtml(a.summary)}</p>
-          <details>
-            <summary style="cursor:pointer;font-weight:700;color:var(--sky-700);margin-top:4px;">${ico('book')} 展開閱讀全文</summary>
-            <p style="margin:10px 0 0;white-space:pre-line;font-size:0.92rem;color:var(--ink-700);background:var(--bg-wash-sky);padding:12px 14px;border-radius:12px;">${escapeHtml(a.content)}</p>
-          </details>
+          <button type="button" class="btn btn-soft btn-sm" data-open-article="${escapeHtml(a.id)}" style="align-self:flex-start;margin-top:auto;">${ico('book')} 閱讀全文 ${ico('arrow-right')}</button>
         </article>
       `
-      )
-      .join('');
+            )
+            .join('');
 
     const resourcesHTML = state.resources
       .map(
@@ -4578,11 +4762,12 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">${ico('library')} 言語治療小百科（全校家長資訊 · Tier 1）</h1>
-            <p class="section-sub">由馮Sir精選的香港校本家居語言引導文章與實用技巧</p>
+            <h1 class="section-title">${ico('library')} 言語治療小百科（全校家長資訊）</h1>
+            <p class="section-sub">由馮Sir分享的實用資訊及技巧</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" data-nav="contact">${ico('chat')} 前往私密聯絡馮Sir</button>
         </div>
+        ${catBarHTML}
         <div class="grid-3">${articlesHTML}</div>
       </section>
 
@@ -4590,7 +4775,7 @@
         <div class="section-head">
           <div>
             <h2 class="section-title">${ico('compass')} 精選言語治療資源連結</h2>
-            <p class="section-sub">免費香港粵語、繪本共讀及教育局家長支援連結</p>
+            <p class="section-sub">免費家長支援連結</p>
           </div>
         </div>
         <div class="grid-3">${resourcesHTML}</div>
@@ -4800,6 +4985,9 @@
         if (Array.isArray(res.practiceLogs)) {
           state.practiceLogs = res.practiceLogs.map((l) => ({ ...l, code: normalizeCode(l.code) }));
         }
+        if (Array.isArray(res.articles) && res.articles.length > 0) {
+          state.parentArticles = res.articles;
+        }
         if (res.settings) Object.assign(state.settings, res.settings);
         saveState();
         render();
@@ -4811,6 +4999,26 @@
     } catch (err) {
       if (showNotice) showToast('同步雲端失敗，請檢查網絡連線。');
     }
+  }
+
+  function syncArticlesToCloud(successToast = '') {
+    if (!window.FungCloud || !window.FungCloud.isConnected()) {
+      if (successToast) showToast(successToast, true);
+      return;
+    }
+    window.FungCloud.adminCall('admin_save_articles', adminPasswordSession, {
+      articles: state.parentArticles
+    })
+      .then((res) => {
+        if (res && res.ok) {
+          if (successToast) showToast(successToast, true);
+        } else {
+          showToast('文章已儲存於本機；如需同步至全校裝置，請將最新 Code.gs 更新至 Apps Script 並建立新版本部署。');
+        }
+      })
+      .catch(() => {
+        showToast('文章已儲存於本機，請檢查雲端連線。');
+      });
   }
 
   function renderDrawerQrCardHTML(stu) {
@@ -5591,7 +5799,112 @@
         </div>
       `;
     } else if (adminSubTab === 'content') {
+      const editingArticle = adminEditingArticleId
+        ? state.parentArticles.find((a) => a.id === adminEditingArticleId) || null
+        : null;
+      const baseCats = state.parentArticleCategories || [
+        '發音貼士',
+        '敍事技巧',
+        '語言理解與表達',
+        '複句與詞彙',
+        'SEN 家居支援',
+        '親子共讀',
+        '其他實用資訊'
+      ];
+      const existingTags = state.parentArticles.map((a) => String(a.tag || '').trim()).filter(Boolean);
+      const catOptions = Array.from(new Set([...baseCats, ...existingTags]));
+      const activeCat = editingArticle ? String(editingArticle.tag || catOptions[0] || '').trim() : (catOptions[0] || '');
+
+      const adminArticlesListHTML =
+        state.parentArticles.length === 0
+          ? '<p style="color:var(--ink-500);font-size:0.88rem;margin:8px 0;">目前未有任何文章，可使用上方表單發佈第一篇家長文章。</p>'
+          : state.parentArticles
+              .map((a) => {
+                const isEditing = adminEditingArticleId === a.id;
+                const isConfirmDel = adminConfirmDeleteArticleId === a.id;
+                return `
+                  <div class="admin-article-row ${isEditing ? 'is-editing' : ''}">
+                    <div class="admin-article-row-main">
+                      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="portal-tag tag-sky">${escapeHtml(a.tag)}</span>
+                        ${isEditing ? '<span class="portal-tag tag-sun">編輯中</span>' : ''}
+                      </div>
+                      <strong style="font-size:0.96rem;color:var(--ink-900);">${escapeHtml(a.title)}</strong>
+                      <small style="color:var(--ink-500);line-height:1.4;">${escapeHtml(String(a.summary || '').slice(0, 90))}${String(a.summary || '').length > 90 ? '…' : ''}</small>
+                    </div>
+                    <div class="action-row">
+                      <button type="button" class="btn btn-soft btn-sm" data-admin-preview-article="${escapeHtml(a.id)}">${ico('book')} 預覽</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-admin-edit-article="${escapeHtml(a.id)}">${ico('edit')} 編輯</button>
+                      ${
+                        isConfirmDel
+                          ? `<button type="button" class="btn btn-danger btn-sm" data-admin-confirm-delete-article="${escapeHtml(a.id)}">${ico('trash')} 確認刪除？</button>
+                             <button type="button" class="btn btn-outline btn-sm" data-admin-cancel-delete-article>取消</button>`
+                          : `<button type="button" class="btn btn-outline btn-sm" data-admin-delete-article="${escapeHtml(a.id)}">${ico('trash')} 刪除</button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
       subBody = `
+        <div class="card card-sky" style="padding:18px;margin-bottom:16px;">
+          <div class="section-head" style="margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;">${ico('library')} 管理言語治療小百科文章（新增／編輯／刪除）</h3>
+              <small style="color:var(--ink-500);">馮Sir可在此選擇文章類別、撰寫或修改家長資訊文章，家長點擊「閱讀全文」後將以獨立閱讀頁顯示。</small>
+            </div>
+            <span class="portal-tag tag-sky">共 ${state.parentArticles.length} 篇文章</span>
+          </div>
+
+          <form id="admin-article-form" class="form-stack">
+            <div class="grid-2">
+              <div class="field">
+                <label for="aa-category">選擇文章類別</label>
+                <select id="aa-category">
+                  ${catOptions.map((c) => `<option value="${escapeHtml(c)}" ${activeCat === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                  <option value="__custom__">＋ 自訂新類別…</option>
+                </select>
+              </div>
+              <div class="field" id="aa-category-custom-wrap" hidden>
+                <label for="aa-category-custom">自訂類別名稱</label>
+                <input id="aa-category-custom" placeholder="例：口腔肌功能小知識" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="aa-title">文章標題</label>
+              <input id="aa-title" value="${escapeHtml(editingArticle ? editingArticle.title : '')}" placeholder="例：如何在家運用生活情境引導孩子擴展句子長度？" required />
+            </div>
+
+            <div class="field">
+              <label for="aa-summary">文章簡介（顯示於小百科卡片）</label>
+              <textarea id="aa-summary" rows="2" placeholder="輸入簡短重點介紹..." required>${escapeHtml(editingArticle ? editingArticle.summary : '')}</textarea>
+            </div>
+
+            <div class="field">
+              <label for="aa-content">文章全文內容（每段可按 Enter 分行）</label>
+              <textarea id="aa-content" rows="6" placeholder="輸入完整文章內容..." required>${escapeHtml(editingArticle ? editingArticle.content : '')}</textarea>
+            </div>
+
+            <div class="action-row">
+              <button type="submit" class="btn btn-primary btn-sm">
+                ${editingArticle ? `${ico('save')} 儲存文章修改` : `${ico('plus')} 發佈新文章至小百科`}
+              </button>
+              ${
+                editingArticle
+                  ? `<button type="button" class="btn btn-outline btn-sm" id="btn-aa-cancel-edit">取消編輯</button>`
+                  : ''
+              }
+            </div>
+          </form>
+
+          <div class="admin-article-list">
+            <strong style="font-size:0.88rem;color:var(--ink-700);">現有小百科文章清單：</strong>
+            ${adminArticlesListHTML}
+          </div>
+        </div>
+
         <div class="grid-2">
           <div class="card" style="padding:18px;">
             <h3 style="margin:0 0 10px;">${ico('plus')} 新增發音詞卡（可自訂圖片及音檔網址）</h3>
@@ -5700,7 +6013,7 @@
           <button type="button" class="btn btn-sm ${adminSubTab === 'logs' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="logs">${ico('calendar')} 練習紀錄 (${practiceLogs.length})</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'qr' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="qr">${ico('qr')} 列印 QR 通行證</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'messages' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="messages">${ico('chat')} 家長私密對話 ${unreadCount > 0 ? `(${unreadCount} 待回覆)` : ''}</button>
-          <button type="button" class="btn btn-sm ${adminSubTab === 'content' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="content">${ico('puzzle')} 題庫與公告</button>
+          <button type="button" class="btn btn-sm ${adminSubTab === 'content' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="content">${ico('puzzle')} 題庫、文章與公告</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'sync' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="sync">${ico('cloud')} 雲端同步與備份</button>
         </div>
 
@@ -7798,27 +8111,74 @@
       });
     }
 
-    // ---- Pet, 10 Pets Picker & Daily-Limited Nickname Editor ----
-    document.querySelectorAll('[data-feed-pet]').forEach((btn) => {
+    // ---- Pet, International Food Kitchen (SFA), 10 Pets Picker & Daily-Limited Nickname Editor ----
+    document.querySelectorAll('[data-select-food]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const stu = getCurrentStudent();
-        if ((stu.petHunger || 0) >= 100) {
-          return showToast('🐾 寵物已經吃得很飽啦（飽足度 100%）！留起能量星買魔法帽或解鎖新地標吧！');
+        petKitchenFoodId = btn.dataset.selectFood;
+        petKitchenBowl = new Set();
+        petKitchenJustFedId = '';
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    });
+
+    document.querySelectorAll('[data-toggle-ing]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ing = btn.dataset.toggleIng;
+        if (!ing) return;
+        if (petKitchenBowl.has(ing)) petKitchenBowl.delete(ing);
+        else petKitchenBowl.add(ing);
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    });
+
+    const btnKitchenAddAll = document.getElementById('btn-kitchen-add-all');
+    if (btnKitchenAddAll) {
+      btnKitchenAddAll.addEventListener('click', () => {
+        const food = (state.petFoods || []).find((f) => f.id === petKitchenFoodId);
+        if (food && Array.isArray(food.ingredients)) {
+          petKitchenBowl = new Set(food.ingredients);
+          render();
+          if (window.FungSFX) window.FungSFX.gem();
         }
-        if (stu.stars < 2) return showToast('能量星不足 2 顆，請先完成練習以累積星星！');
-        stu.stars -= 2;
-        stu.petHunger = Math.min(100, stu.petHunger + 15);
-        stu.petMood = Math.min(100, stu.petMood + 12);
+      });
+    }
+
+    const btnKitchenCook = document.getElementById('btn-kitchen-cook');
+    if (btnKitchenCook) {
+      btnKitchenCook.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        const food = (state.petFoods || []).find((f) => f.id === btnKitchenCook.dataset.cookFood);
+        if (!stu || !food) return;
+        const missing = (food.ingredients || []).filter((ing) => !petKitchenBowl.has(ing));
+        if (missing.length > 0) {
+          return showToast('請先點選全部材料放入魔法鍋中，或按「一鍵放齊全部材料」！');
+        }
+        if (stu.stars < food.cost) {
+          return showToast(`能量星不足 ${food.cost} 顆，請先完成練習以累積星星！`);
+        }
+        stu.stars -= food.cost;
+        stu.petHunger = Math.min(100, (stu.petHunger || 0) + (food.hungerGain || 18));
+        stu.petMood = Math.min(100, (stu.petMood || 0) + (food.moodGain || 15));
+        if (!stu.artLevelProgress) stu.artLevelProgress = {};
+        if (!stu.artLevelProgress._cookedFoods) stu.artLevelProgress._cookedFoods = {};
+        stu.artLevelProgress._cookedFoods[food.id] = Number(stu.artLevelProgress._cookedFoods[food.id] || 0) + 1;
         petHappyBoost = true;
+        petKitchenBowl = new Set();
+        petKitchenJustFedId = food.id;
         saveState();
         syncCurrentStudentToCloud();
         render();
-        if (window.FungSFX) window.FungSFX.success();
-        triggerSpellParticles([btn.dataset.emoji, '💖', '✨']);
-        showToast(`🐾 寵物享用香噴噴的${btn.dataset.feedPet}後，開心極了！`);
-        setTimeout(() => { petHappyBoost = false; }, 2000);
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 24);
+        }
+        triggerSpellParticles([food.icon, '✨', '💖', '😋']);
+        showToast(`✨ 成功炮製${food.country}美食「${food.name}」！${getPetMeta(stu.petId).name}吃得非常開心！`, true);
+        setTimeout(() => { petHappyBoost = false; }, 2200);
       });
-    });
+    }
 
     document.querySelectorAll('[data-cast-spell]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -7834,37 +8194,6 @@
         }
         triggerSpellParticles(btn.dataset.castSpell === 'bubbles' ? ['🫧', '💧', '✨'] : ['⭐', '🌈', '✨', '🌟']);
         showToast('✨ 語言魔法施展成功，社區天空閃閃發光！', true);
-      });
-    });
-
-    document.querySelectorAll('[data-buy-hat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const stu = getCurrentStudent();
-        const hat = state.hats.find((h) => h.id === btn.dataset.buyHat);
-        if (!hat) return;
-        if (stu.stars < hat.cost) return showToast(`需要 ${hat.cost} 顆能量星方可兌換「${hat.name}」！`);
-        stu.stars -= hat.cost;
-        stu.ownedHats.push(hat.id);
-        stu.equippedHat = hat.id;
-        saveState();
-        syncCurrentStudentToCloud();
-        render();
-        if (window.FungSFX) {
-          window.FungSFX.celebrate();
-          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 22);
-        }
-        triggerSpellParticles(['✨', hat.icon, '🎉']);
-        showToast(`🎩 已成功配戴「${hat.name}」！`, true);
-      });
-    });
-
-    document.querySelectorAll('[data-equip-hat]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        getCurrentStudent().equippedHat = btn.dataset.equipHat;
-        saveState();
-        syncCurrentStudentToCloud();
-        render();
-        if (window.FungSFX) window.FungSFX.success();
       });
     });
 
@@ -8018,6 +8347,30 @@
       }
     }
 
+    // ---- Parent Encyclopedia Reader & Category Filter events ----
+    document.querySelectorAll('[data-open-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedParentArticleId = btn.dataset.openArticle;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-article-back]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedParentArticleId = null;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-article-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        parentArticleCategoryFilter = btn.dataset.articleCat || 'ALL';
+        render();
+      });
+    });
+
     // ---- Admin Panel events ----
     const adminLoginForm = document.getElementById('admin-login-form');
     if (adminLoginForm) {
@@ -8045,6 +8398,9 @@
               }
               if (Array.isArray(res.practiceLogs)) {
                 state.practiceLogs = res.practiceLogs.map((l) => ({ ...l, code: normalizeCode(l.code) }));
+              }
+              if (Array.isArray(res.articles) && res.articles.length > 0) {
+                state.parentArticles = res.articles;
               }
               if (res.settings) Object.assign(state.settings, res.settings);
               saveState();
@@ -8081,6 +8437,8 @@
         adminAssignTargetCode = null;
         adminCheckTargetCode = null;
         adminDrawerQrCode = null;
+        adminEditingArticleId = null;
+        adminConfirmDeleteArticleId = null;
         if (!getCurrentStudent()) navigate('login');
         else render();
       });
@@ -8424,6 +8782,127 @@
           }
           render();
         }
+      });
+    });
+
+    // ---- Admin Article CMS (言語治療小百科文章新增／編輯／刪除) ----
+    const aaCategoryEl = document.getElementById('aa-category');
+    const aaCustomWrap = document.getElementById('aa-category-custom-wrap');
+    if (aaCategoryEl && aaCustomWrap) {
+      aaCategoryEl.addEventListener('change', () => {
+        const isCustom = aaCategoryEl.value === '__custom__';
+        aaCustomWrap.hidden = !isCustom;
+        if (isCustom) {
+          const customInput = document.getElementById('aa-category-custom');
+          if (customInput) customInput.focus();
+        }
+      });
+    }
+
+    const adminArticleForm = document.getElementById('admin-article-form');
+    if (adminArticleForm) {
+      adminArticleForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const catSel = document.getElementById('aa-category');
+        const customInput = document.getElementById('aa-category-custom');
+        let tag = catSel ? String(catSel.value || '').trim() : '';
+        if (tag === '__custom__') {
+          tag = customInput ? String(customInput.value || '').trim() : '';
+          if (!tag) {
+            if (customInput) customInput.focus();
+            return showToast('請輸入自訂文章類別名稱！');
+          }
+          if (!Array.isArray(state.parentArticleCategories)) state.parentArticleCategories = [];
+          if (!state.parentArticleCategories.includes(tag)) {
+            state.parentArticleCategories.push(tag);
+          }
+        }
+        const title = String(document.getElementById('aa-title').value || '').trim();
+        const summary = String(document.getElementById('aa-summary').value || '').trim();
+        const content = String(document.getElementById('aa-content').value || '').trim();
+        if (!title || !summary || !content) {
+          return showToast('請填寫完整文章標題、簡介及內容！');
+        }
+        let msg = '';
+        if (adminEditingArticleId) {
+          const idx = state.parentArticles.findIndex((a) => a.id === adminEditingArticleId);
+          if (idx >= 0) {
+            state.parentArticles[idx] = { ...state.parentArticles[idx], tag: tag || '其他實用資訊', title, summary, content };
+          } else {
+            state.parentArticles.unshift({ id: 'art-' + Date.now(), tag: tag || '其他實用資訊', title, summary, content });
+          }
+          adminEditingArticleId = null;
+          msg = '已儲存文章修改！';
+        } else {
+          state.parentArticles.unshift({
+            id: 'art-' + Date.now(),
+            tag: tag || '其他實用資訊',
+            title,
+            summary,
+            content
+          });
+          msg = '已發佈新文章至言語治療小百科！';
+        }
+        adminConfirmDeleteArticleId = null;
+        saveState();
+        syncArticlesToCloud(msg);
+        render();
+      });
+    }
+
+    const btnCancelEditArt = document.getElementById('btn-aa-cancel-edit');
+    if (btnCancelEditArt) {
+      btnCancelEditArt.addEventListener('click', () => {
+        adminEditingArticleId = null;
+        render();
+      });
+    }
+
+    document.querySelectorAll('[data-admin-edit-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminEditingArticleId = btn.dataset.adminEditArticle;
+        adminConfirmDeleteArticleId = null;
+        render();
+        const formEl = document.getElementById('admin-article-form');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    document.querySelectorAll('[data-admin-preview-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetId = btn.dataset.adminPreviewArticle;
+        parentArticleCategoryFilter = 'ALL';
+        navigate('parents');
+        selectedParentArticleId = targetId;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    document.querySelectorAll('[data-admin-delete-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminConfirmDeleteArticleId = btn.dataset.adminDeleteArticle;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-admin-cancel-delete-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminConfirmDeleteArticleId = null;
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-admin-confirm-delete-article]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const delId = btn.dataset.adminConfirmDeleteArticle;
+        state.parentArticles = state.parentArticles.filter((a) => a.id !== delId);
+        if (adminEditingArticleId === delId) adminEditingArticleId = null;
+        if (selectedParentArticleId === delId) selectedParentArticleId = null;
+        adminConfirmDeleteArticleId = null;
+        saveState();
+        syncArticlesToCloud('已從言語治療小百科刪除該篇文章。');
+        render();
       });
     });
 

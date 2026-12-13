@@ -229,6 +229,17 @@ window.FungIcons = (function () {
     `,
     flame: `
       <path d="M12.3 3.5c.8 3.1-1.5 4.7-2.1 6.7-.4 1.3.1 2.6.9 3.3-.6-1.5.2-2.9 1.6-3.7 2.8 1.5 4.8 4.1 4.8 7a5.5 5.5 0 1 1-11 0c0-3.8 2.7-6.7 5.8-13.3z" fill="#FED7AA" stroke="#EA580C" stroke-width="1.75" stroke-linejoin="round"/>
+    `,
+    'arrow-left': `
+      <path d="M19 12H5M10.5 6.5L5 12l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    trash: `
+      <path d="M4.5 7h15M9.5 4.2h5M7.2 7l1 12.2a1.5 1.5 0 0 0 1.5 1.3h4.6a1.5 1.5 0 0 0 1.5-1.3L16.8 7" fill="#FFE4E6" stroke="#E11D48" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M10.2 10.5v6M13.8 10.5v6" stroke="#E11D48" stroke-width="1.65" stroke-linecap="round"/>
+    `,
+    utensils: `
+      <path d="M4.5 12.5h15a7.5 7.5 0 0 1-15 0z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M8 20h8M7.5 4.5v5M9.8 4.5v5M8.6 4.5v8M16.2 4.5c1.3 0 2 1.2 2 2.8 0 1.4-.7 2.4-2 2.4v2.8" fill="none" stroke="#D97706" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
     `
   };
 
