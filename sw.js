@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v17';
+const CACHE_NAME = 'fung-sir-st-hub-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -19,6 +19,12 @@ const ASSETS = [
   './js/qr-cards.js',
   './js/app.js',
   './assets/images/fung_sir.jpg',
+  './assets/images/dash_articulation.jpg',
+  './assets/images/dash_narrative.jpg',
+  './assets/images/dash_complex.jpg',
+  './assets/images/dash_map.jpg',
+  './assets/images/dash_library.jpg',
+  './assets/images/dash_contact.jpg',
   './assets/images/fung_sir_tip.jpg',
   './assets/images/fung_sir_celebrate.jpg',
   './assets/images/hk_scene_school.jpg',

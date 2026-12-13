@@ -1792,7 +1792,7 @@
         <div class="dashboard-grid">
           <button type="button" class="dash-tile dash-tile-peach" data-nav="articulation" ${mission.isRestricted && !mission.needsArticulation ? 'hidden' : ''}>
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('speech')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_articulation.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-peach">8 音組 · 6 級</span>
             </div>
             <h3 class="dash-title">發音魔法屋</h3>
@@ -1802,7 +1802,7 @@
 
           <button type="button" class="dash-tile dash-tile-honey" data-nav="narrative" ${mission.isRestricted && !mission.needsNarrative ? 'hidden' : ''}>
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('book')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_narrative.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-sun">6 個分級故事</span>
             </div>
             <h3 class="dash-title">故事小導演</h3>
@@ -1812,7 +1812,7 @@
 
           <button type="button" class="dash-tile dash-tile-lavender" data-nav="complex" ${mission.isRestricted && !mission.needsComplex ? 'hidden' : ''}>
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('puzzle')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_complex.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-sun">6 組連接詞 · 6 步進階</span>
             </div>
             <h3 class="dash-title">複句建築師</h3>
@@ -1822,7 +1822,7 @@
 
           <button type="button" class="dash-tile dash-tile-teal" data-nav="map">
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('train')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_map.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-mint">已解鎖 ${stu.unlockedLandmarks.length}/${state.landmarks.length}</span>
             </div>
             <h3 class="dash-title">任務地圖</h3>
@@ -1842,7 +1842,7 @@
 
           <button type="button" class="dash-tile dash-tile-lavender" data-nav="parents">
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('library')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_library.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-sky">Tier 1 家長資訊</span>
             </div>
             <h3 class="dash-title">言語治療小百科</h3>
@@ -1852,7 +1852,7 @@
 
           <button type="button" class="dash-tile dash-tile-blush" data-nav="contact">
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico('chat')}</span>
+              <span class="dash-art-box"><img src="./assets/images/dash_contact.jpg" alt="" loading="lazy"></span>
               <span class="portal-tag tag-blush">一對一私密對話</span>
             </div>
             <h3 class="dash-title">私密聯絡馮Sir</h3>
