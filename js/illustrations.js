@@ -54,7 +54,56 @@ window.FungArt = (function () {
     'story_mtr-3': './assets/images/story_mtr_3.jpg',
     'story_mtr-4': './assets/images/story_mtr_4.jpg',
     'story_peak-1': './assets/images/story_peak_1.jpg',
-    'story_peak-2': './assets/images/story_peak_2.jpg'
+    'story_peak-2': './assets/images/story_peak_2.jpg',
+    sg_el_time: './assets/images/sg_el_time.png',
+    sg_el_place: './assets/images/sg_el_place.png',
+    sg_el_character: './assets/images/sg_el_character.png',
+    sg_el_cause: './assets/images/sg_el_cause.png',
+    sg_el_plan: './assets/images/sg_el_plan.png',
+    sg_el_attempt: './assets/images/sg_el_attempt.png',
+    sg_el_result: './assets/images/sg_el_result.png',
+    sg_el_feeling: './assets/images/sg_el_feeling.png',
+    sg_el_reaction: './assets/images/sg_el_reaction.png',
+    story_nar_s01_1: './assets/images/nar_s01_1.jpg',
+    story_nar_s01_2: './assets/images/nar_s01_2.jpg',
+    story_nar_s01_3: './assets/images/nar_s01_3.jpg',
+    story_nar_s01_4: './assets/images/nar_s01_4.jpg',
+    story_nar_s02_1: './assets/images/nar_s02_1.jpg',
+    story_nar_s02_2: './assets/images/nar_s02_2.jpg',
+    story_nar_s02_3: './assets/images/nar_s02_3.jpg',
+    story_nar_s02_4: './assets/images/nar_s02_4.jpg',
+    story_nar_s03_1: './assets/images/nar_s03_1.jpg',
+    story_nar_s03_2: './assets/images/nar_s03_2.jpg',
+    story_nar_s03_3: './assets/images/nar_s03_3.jpg',
+    story_nar_s03_4: './assets/images/nar_s03_4.jpg',
+    story_nar_s04_1: './assets/images/nar_s04_1.jpg',
+    story_nar_s04_2: './assets/images/nar_s04_2.jpg',
+    story_nar_s04_3: './assets/images/nar_s04_3.jpg',
+    story_nar_s04_4: './assets/images/nar_s04_4.jpg',
+    story_nar_s05_1: './assets/images/nar_s05_1.jpg',
+    story_nar_s05_2: './assets/images/nar_s05_2.jpg',
+    story_nar_s05_3: './assets/images/nar_s05_3.jpg',
+    story_nar_s05_4: './assets/images/nar_s05_4.jpg',
+    story_nar_s06_1: './assets/images/nar_s06_1.jpg',
+    story_nar_s06_2: './assets/images/nar_s06_2.jpg',
+    story_nar_s06_3: './assets/images/nar_s06_3.jpg',
+    story_nar_s06_4: './assets/images/nar_s06_4.jpg',
+    story_nar_s07_1: './assets/images/nar_s07_1.jpg',
+    story_nar_s07_2: './assets/images/nar_s07_2.jpg',
+    story_nar_s07_3: './assets/images/nar_s07_3.jpg',
+    story_nar_s07_4: './assets/images/nar_s07_4.jpg',
+    story_nar_s08_1: './assets/images/nar_s08_1.jpg',
+    story_nar_s08_2: './assets/images/nar_s08_2.jpg',
+    story_nar_s08_3: './assets/images/nar_s08_3.jpg',
+    story_nar_s08_4: './assets/images/nar_s08_4.jpg',
+    story_nar_s09_1: './assets/images/nar_s09_1.jpg',
+    story_nar_s09_2: './assets/images/nar_s09_2.jpg',
+    story_nar_s09_3: './assets/images/nar_s09_3.jpg',
+    story_nar_s09_4: './assets/images/nar_s09_4.jpg',
+    story_nar_s10_1: './assets/images/nar_s10_1.jpg',
+    story_nar_s10_2: './assets/images/nar_s10_2.jpg',
+    story_nar_s10_3: './assets/images/nar_s10_3.jpg',
+    story_nar_s10_4: './assets/images/nar_s10_4.jpg'
   };
 
   function getAssetUrl(key) {
@@ -592,7 +641,7 @@ window.FungArt = (function () {
       'peak-6': `<rect width="320" height="240" fill="url(#sky-grad)"/><path d="M0 168 Q160 124 320 168 L320 240 L0 240 Z" fill="#86EFAC"/><circle cx="72" cy="150" r="6" fill="#FDE047"/><circle cx="102" cy="144" r="5" fill="#FDE047"/><circle cx="242" cy="148" r="6" fill="#FDE047"/><circle cx="272" cy="154" r="5" fill="#FDE047"/><rect x="114" y="176" width="94" height="20" rx="6" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/><rect x="64" y="132" width="34" height="50" rx="12" fill="#38BDF8"/><circle cx="81" cy="108" r="18" fill="#FFE6CE"/><rect x="220" y="138" width="30" height="44" rx="12" fill="#FBBF24"/><circle cx="235" cy="116" r="17" fill="#FFE6CE"/>`
     };
     const svg = `<svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="故事繪本插畫">${WC_DEFS}${scenes[panelKey] || ''}</svg>`;
-    const url = (customUrl && customUrl.trim()) || getAssetUrl(`story_${panelKey}`);
+    const url = (customUrl && customUrl.trim()) || getAssetUrl(`story_${panelKey}`) || getAssetUrl(panelKey);
     if (url) {
       return `<img src="${safeAttrUrl(url)}" alt="故事繪本圖卡" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
     }
@@ -673,6 +722,15 @@ window.FungArt = (function () {
     return fallbackSvg;
   }
 
+  function getStoryElementMedia(iconKey, label = '故事元素') {
+    const url = getAssetUrl(iconKey);
+    const safeLabel = String(label || '故事元素').replace(/"/g, '&quot;');
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="${safeLabel}" class="sg-el-img" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="sg-el-fallback" style="display:none;">${safeLabel}</span>`;
+    }
+    return `<span class="sg-el-fallback">${safeLabel}</span>`;
+  }
+
   return {
     getFungSirSVG,
     getFungSirMedia,
@@ -681,6 +739,7 @@ window.FungArt = (function () {
     getMagicPetSVG,
     getPetStageMedia,
     getStoryPanelSVG,
+    getStoryElementMedia,
     getWordArtSVG,
     getTongueModelMedia
   };

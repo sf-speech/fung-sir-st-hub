@@ -108,7 +108,7 @@ window.buildInitialStudents = function (pets, adjectives, weekKey, withDemoData 
         weeklySessions: 4,
         weeklyDays: ['星期一', '星期二', '星期三', '星期五'],
         totalSessions: 14,
-        assignedTargets: ['story-tart-4'],
+        assignedTargets: ['story-01', 'story-02'],
         equippedHat: 'tram',
         equippedBg: 'tram',
         ownedHats: ['none', 'wizard', 'tram'],

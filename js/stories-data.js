@@ -1,354 +1,348 @@
 /**
- * 馮Sir魔法言語小天地 v3.2 — 6 個分級香港社區敍事故事（全書面語）
- * 初階 4 格（附句式積木）× 2 / 中階 4 格 × 2 / 進階 6 格 × 2
+ * 馮Sir魔法言語小天地 v4.1 — 故事文法元素、示範故事與 10 個 4 格生活訓練故事（全書面語）
+ * - 故事文法兩級制：基本（7 元素）及完整（9 元素，加入反應、計劃）
+ * - 專用 4 格示範故事（茶餐廳的飛天蛋撻）＋ 10 個編號練習故事（#01–#10）
  */
+window.FUNG_STORY_ELEMENTS = [
+  {
+    key: 'time',
+    label: '時間',
+    zone: 'setting',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_time',
+    cueWord: '在甚麼時候？',
+    probingQuestion: '在甚麼時候？'
+  },
+  {
+    key: 'place',
+    label: '地點',
+    zone: 'setting',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_place',
+    cueWord: '在甚麼地方？',
+    probingQuestion: '在甚麼地方？'
+  },
+  {
+    key: 'character',
+    label: '人物',
+    zone: 'setting',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_character',
+    cueWord: '有甚麼人？',
+    probingQuestion: '有甚麼人？'
+  },
+  {
+    key: 'cause',
+    label: '起因',
+    zone: 'event',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_cause',
+    cueWord: '突然⋯⋯',
+    probingQuestion: '突然之間發生甚麼事？'
+  },
+  {
+    key: 'reaction',
+    label: '反應',
+    zone: 'event',
+    levels: ['full'],
+    iconKey: 'sg_el_reaction',
+    cueWord: '感到⋯⋯',
+    probingQuestion: '主角有甚麼反應或心情？'
+  },
+  {
+    key: 'plan',
+    label: '計劃',
+    zone: 'event',
+    levels: ['full'],
+    iconKey: 'sg_el_plan',
+    cueWord: '打算⋯⋯',
+    probingQuestion: '他打算做甚麼？'
+  },
+  {
+    key: 'attempt',
+    label: '經過',
+    zone: 'event',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_attempt',
+    cueWord: '之後⋯⋯',
+    probingQuestion: '之後發生甚麼事？'
+  },
+  {
+    key: 'result',
+    label: '結果',
+    zone: 'event',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_result',
+    cueWord: '最後⋯⋯',
+    probingQuestion: '最後如何？'
+  },
+  {
+    key: 'feeling',
+    label: '感受',
+    zone: 'feeling',
+    levels: ['basic', 'full'],
+    iconKey: 'sg_el_feeling',
+    cueWord: '覺得很⋯⋯',
+    probingQuestion: '他覺得很⋯⋯？'
+  }
+];
+
+window.FUNG_STORY_ZONES = [
+  {
+    key: 'setting',
+    label: '背景',
+    hint: '時間、地點、人物',
+    tone: 'peach'
+  },
+  {
+    key: 'event',
+    label: '事件',
+    hintBasic: '起因 → 經過 → 結果',
+    hintFull: '起因 → 反應 → 計劃 → 經過 → 結果',
+    tone: 'sky'
+  },
+  {
+    key: 'feeling',
+    label: '心情',
+    hint: '感受',
+    tone: 'lavender'
+  }
+];
+
+window.FUNG_STORY_LEVELS = {
+  basic: {
+    key: 'basic',
+    label: '基本（7 元素）',
+    shortLabel: '基本 7 元素',
+    count: 7,
+    desc: '時間、地點、人物、起因、經過、結果、感受'
+  },
+  full: {
+    key: 'full',
+    label: '完整（9 元素）',
+    shortLabel: '完整 9 元素',
+    count: 9,
+    desc: '時間、地點、人物、起因、反應、計劃、經過、結果、感受'
+  }
+};
+
+window.FUNG_STORY_DISTRACTORS = [
+  {
+    key: 'dist-math',
+    label: '數學算式',
+    emoji: '🧮',
+    hint: '這是數學題，並不是故事元素，再想一想！'
+  },
+  {
+    key: 'dist-price',
+    label: '商品價錢',
+    emoji: '🏷️',
+    hint: '價錢牌是購物資訊，並不是故事元素喔！'
+  },
+  {
+    key: 'dist-plate',
+    label: '巴士車牌',
+    emoji: '🚌',
+    hint: '車牌號碼並不是故事的必要元素，請再挑選！'
+  }
+];
+
+window.FUNG_DEMO_STORY = {
+  id: 'demo-tart',
+  codeLabel: '示範',
+  title: '茶餐廳的飛天蛋撻',
+  summary: '小明到茶餐廳買蛋撻遇上魔法微風，靈機一動接住蛋撻並一起分享',
+  description: '示範故事：透過 4 格繪本逐個問題思考，認識如何串連故事元素。',
+  level: '示範故事 · 4格',
+  panelsCount: 4,
+  thumbArtKey: 'tart-1',
+  panels: [
+    { id: 'demo-1', order: 1, artKey: 'tart-1', imageUrl: '' },
+    { id: 'demo-2', order: 2, artKey: 'tart-2', imageUrl: '' },
+    { id: 'demo-3', order: 3, artKey: 'tart-3', imageUrl: '' },
+    { id: 'demo-4', order: 4, artKey: 'tart-4', imageUrl: '' }
+  ]
+};
+
 window.FUNG_STORIES = [
   {
-    id: 'story-tart-4',
-    title: '茶餐廳的飛天蛋撻',
-    tier: 'beginner',
-    level: '初階 · 4格（附句式積木）',
+    id: 'story-01',
+    num: 1,
+    codeLabel: '#01',
+    title: '港鐵衝門險被夾',
+    summary: '哥哥在港鐵月台衝車門險被夾着，媽媽教導乘車安全',
+    description: '哥哥趕乘港鐵時不顧危險衝入即將關閉的車門，學習遵守月台安全守則。',
+    tier: '4panel',
+    level: '4 格故事 · 生活安全',
     panelsCount: 4,
-    description: '適合初小或剛起步練習故事文法的同學，每格均設「魔法句式積木」，協助串連時間、地點、人物、起因、計劃、經過、結果與感受。',
+    thumbArtKey: 'nar_s01_1',
     panels: [
-      {
-        id: 'tart-1',
-        order: 1,
-        artKey: 'tart-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👦 人物'],
-        connector: '有一天放學後…',
-        sentenceFrame: '「有一天放學後，[人物] 走進 [地點]，很想購買 ______。」',
-        prompt: '什麼時候？在什麼地方？有誰出現？他原本想做什麼？',
-        sampleHint: '有一天放學後，小明背着書包走進旺角一間茶餐廳，很想購買新鮮出爐的蛋撻。'
-      },
-      {
-        id: 'tart-2',
-        order: 2,
-        artKey: 'tart-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😮 感受'],
-        connector: '突然之間…',
-        sentenceFrame: '「突然之間，發生了 ______，小明感到十分 ______。」',
-        prompt: '發生了什麼意想不到的魔法事件？小明有什麼反應和感受？',
-        sampleHint: '突然之間，一陣閃閃發光的魔法微風吹進店內，把一個金黃蛋撻吹上半空，小明驚訝得目瞪口呆！'
-      },
-      {
-        id: 'tart-3',
-        order: 3,
-        artKey: 'tart-3',
-        imageUrl: '',
-        elements: ['💡 計劃', '🏃 經過'],
-        connector: '於是他想到一個辦法…',
-        sentenceFrame: '「於是小明決定使用 ______，最後順利 ______。」',
-        prompt: '小明想到什麼辦法解決難題？他採取了什麼行動？',
-        sampleHint: '於是小明靈機一動，借來藍色小網輕輕一跳，安全接住了飛天蛋撻。'
-      },
-      {
-        id: 'tart-4',
-        order: 4,
-        artKey: 'tart-4',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '最後…大家感到…',
-        sentenceFrame: '「最後小明與叔叔一起 ______，大家都感到十分 ______！」',
-        prompt: '事情最後如何結束？大家的心情怎樣？',
-        sampleHint: '最後小明與茶餐廳叔叔坐在圓桌旁分享熱騰騰的蛋撻，大家都笑得非常開心！'
-      }
+      { id: 's01-1', order: 1, artKey: 'nar_s01_1', imageUrl: '' },
+      { id: 's01-2', order: 2, artKey: 'nar_s01_2', imageUrl: '' },
+      { id: 's01-3', order: 3, artKey: 'nar_s01_3', imageUrl: '' },
+      { id: 's01-4', order: 4, artKey: 'nar_s01_4', imageUrl: '' }
     ]
   },
   {
-    id: 'story-park-4',
-    title: '維園風箏的魔法風',
-    tier: 'beginner',
-    level: '初階 · 4格（附句式積木）',
+    id: 'story-02',
+    num: 2,
+    codeLabel: '#02',
+    title: '炎夏浴室打水仗',
+    summary: '天氣酷熱兩兄弟在浴室玩水槍弄濕地板，被媽媽責備後一起抹乾',
+    description: '炎熱下午兩兄弟在浴室嬉水弄得滿地濕滑，犯錯後一同承擔責任抹乾地面。',
+    tier: '4panel',
+    level: '4 格故事 · 居家責任',
     panelsCount: 4,
-    description: '以週末到維多利亞公園放風箏為背景，透過「句式積木」協助初階同學表達起因、主動求助與問題解決。',
+    thumbArtKey: 'nar_s02_1',
     panels: [
-      {
-        id: 'park-1',
-        order: 1,
-        artKey: 'park-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👧 人物'],
-        connector: '星期日早上…',
-        sentenceFrame: '「星期日早上，[人物] 和 [家人] 來到 [地點] 放 ______。」',
-        prompt: '什麼時候？誰和誰來到哪個公園？他們正在做什麼活動？',
-        sampleHint: '星期日早上，晴晴和爸爸來到銅鑼灣維園草地，開心地放黃色星星風箏。'
-      },
-      {
-        id: 'park-2',
-        order: 2,
-        artKey: 'park-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😟 感受'],
-        connector: '不料突然之間…',
-        sentenceFrame: '「不料吹起一陣大風，風箏 ______，晴晴感到十分 ______。」',
-        prompt: '發生了什麼意外？風箏飛到哪裏？晴晴當時的心情怎樣？',
-        sampleHint: '不料突然吹起一陣魔法大風，風箏線脫手，風箏掛在高高的樹枝上，晴晴感到十分焦急！'
-      },
-      {
-        id: 'park-3',
-        order: 3,
-        artKey: 'park-3',
-        imageUrl: '',
-        elements: ['💡 計劃', '🏃 經過'],
-        connector: '於是她決定…',
-        sentenceFrame: '「於是晴晴冷靜想出辦法，請 ______ 協助用 ______ 取回風箏。」',
-        prompt: '晴晴如何有禮貌地解決問題？誰伸出援手？',
-        sampleHint: '於是晴晴深呼吸冷靜下來，請公園管理員伯伯幫忙，用長竹竿輕輕取回風箏。'
-      },
-      {
-        id: 'park-4',
-        order: 4,
-        artKey: 'park-4',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '最後…心裏感到…',
-        sentenceFrame: '「最後晴晴有禮貌地道謝，風箏 ______，她感到非常 ______！」',
-        prompt: '結果如何？晴晴有何禮貌表現及內心感受？',
-        sampleHint: '最後晴晴有禮貌地向伯伯道謝，星星風箏再次飛上藍天，她感到既開心又安心！'
-      }
+      { id: 's02-1', order: 1, artKey: 'nar_s02_1', imageUrl: '' },
+      { id: 's02-2', order: 2, artKey: 'nar_s02_2', imageUrl: '' },
+      { id: 's02-3', order: 3, artKey: 'nar_s02_3', imageUrl: '' },
+      { id: 's02-4', order: 4, artKey: 'nar_s02_4', imageUrl: '' }
     ]
   },
   {
-    id: 'story-tram-4',
-    title: '灣仔叮叮車迷路小貓',
-    tier: 'intermediate',
-    level: '中階 · 4格故事',
+    id: 'story-03',
+    num: 3,
+    codeLabel: '#03',
+    title: '操場奔跑撞翻茶點',
+    summary: '小息追逐撞跌女同學點心，清理後主動分享茶點和好',
+    description: '小息時在操場奔跑不小心撞翻同學食物，主動清理並分享小食修補友誼。',
+    tier: '4panel',
+    level: '4 格故事 · 校園友愛',
     panelsCount: 4,
-    description: '適合中階同學，嘗試不依靠句式填空，自行運用魔法連接詞描述如何協助灣仔叮叮車站的迷路小貓回家。',
+    thumbArtKey: 'nar_s03_1',
     panels: [
-      {
-        id: 'tram-1',
-        order: 1,
-        artKey: 'tram-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👦 人物'],
-        connector: '星期五黃昏…',
-        prompt: '誰在灣仔哪個地方等候什麼交通工具？周圍環境怎樣？',
-        sampleHint: '星期五黃昏，樂樂和外婆在灣仔街道等候天藍色雙層叮叮車回家。'
-      },
-      {
-        id: 'tram-2',
-        order: 2,
-        artKey: 'tram-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😮 感受'],
-        connector: '突然他發現…',
-        prompt: '樂樂在車站長椅下發現了誰？這隻小動物為什麼看起來不安？',
-        sampleHint: '突然樂樂聽見微弱的貓叫聲，發現一隻戴着藍色頸圈的迷路小橘貓瑟縮在椅下，感到十分憐惜。'
-      },
-      {
-        id: 'tram-3',
-        order: 3,
-        artKey: 'tram-3',
-        imageUrl: '',
-        elements: ['💡 計劃', '🏃 經過'],
-        connector: '於是他們決定…',
-        prompt: '樂樂和外婆如何檢查線索並採取安全行動協助小貓？',
-        sampleHint: '於是樂樂輕聲安撫小貓，發現頸圈上掛着鄰近麵包店的聯絡牌，外婆立即致電通知店主前來。'
-      },
-      {
-        id: 'tram-4',
-        order: 4,
-        artKey: 'tram-4',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '最後…大家都感到…',
-        prompt: '小貓順利回到主人身邊嗎？店主如何致謝？樂樂有何感受？',
-        sampleHint: '最後麵包店姐姐很快趕到抱起小貓，並送上溫暖的菠蘿包致謝，樂樂覺得能幫助別人十分滿足！'
-      }
+      { id: 's03-1', order: 1, artKey: 'nar_s03_1', imageUrl: '' },
+      { id: 's03-2', order: 2, artKey: 'nar_s03_2', imageUrl: '' },
+      { id: 's03-3', order: 3, artKey: 'nar_s03_3', imageUrl: '' },
+      { id: 's03-4', order: 4, artKey: 'nar_s03_4', imageUrl: '' }
     ]
   },
   {
-    id: 'story-mtr-4',
-    title: '港鐵月台的遺失八達通',
-    tier: 'intermediate',
-    level: '中階 · 4格故事',
+    id: 'story-04',
+    num: 4,
+    codeLabel: '#04',
+    title: '公園野餐擲球闖禍',
+    summary: '野餐時在餐桌旁與小狗拋球撞翻水壺，認錯後改到空地安全玩耍',
+    description: '公園野餐期間不慎把球拋向餐桌弄倒水壺，認識遊戲場地安全的重要。',
+    tier: '4panel',
+    level: '4 格故事 · 戶外安全',
     panelsCount: 4,
-    description: '貼近香港小學生乘搭港鐵的日常經驗，訓練清晰表達「發現問題 → 冷靜計劃 → 向職員求助 → 解決與反思」。',
+    thumbArtKey: 'nar_s04_1',
     panels: [
-      {
-        id: 'mtr-1',
-        order: 1,
-        artKey: 'mtr-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👧 人物'],
-        connector: '星期一早上上學時…',
-        prompt: '什麼時候？心心和哥哥在哪個地方準備做什麼？',
-        sampleHint: '星期一早上上學前，心心和哥哥急步來到港鐵站大堂，準備拍八達通入閘上學。'
-      },
-      {
-        id: 'mtr-2',
-        order: 2,
-        artKey: 'mtr-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😟 感受'],
-        connector: '不料拍卡時才發現…',
-        prompt: '發生了什麼事情令心心無法入閘？她當時的心情如何？',
-        sampleHint: '不料翻遍書包與校服口袋，仍找不到黃色八達通，眼見快要遲到，心心感到十分緊張又擔心！'
-      },
-      {
-        id: 'mtr-3',
-        order: 3,
-        artKey: 'mtr-3',
-        imageUrl: '',
-        elements: ['💡 計劃', '🏃 經過'],
-        connector: '幸好哥哥提醒她冷靜，於是…',
-        prompt: '心心如何保持冷靜？他們前往哪裏向哪位職員求助？',
-        sampleHint: '幸好哥哥安慰心心保持冷靜，兄妹倆一起走到客務中心，有禮貌地向港鐵職員查詢是否有人拾獲黃色小熊八達通。'
-      },
-      {
-        id: 'mtr-4',
-        order: 4,
-        artKey: 'mtr-4',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '結果…心心學會了…',
-        prompt: '最後八達通找回了嗎？心心學懂了什麼？心情怎樣？',
-        sampleHint: '結果真的有熱心乘客拾獲並交給職員！心心立即道謝並用卡套掛穩在書包上，準時回到學校，既安心又感恩！'
-      }
+      { id: 's04-1', order: 1, artKey: 'nar_s04_1', imageUrl: '' },
+      { id: 's04-2', order: 2, artKey: 'nar_s04_2', imageUrl: '' },
+      { id: 's04-3', order: 3, artKey: 'nar_s04_3', imageUrl: '' },
+      { id: 's04-4', order: 4, artKey: 'nar_s04_4', imageUrl: '' }
     ]
   },
   {
-    id: 'story-ferry-6',
-    title: '維港渡輪的魔法雨傘',
-    tier: 'advanced',
-    level: '進階 · 6格故事',
-    panelsCount: 6,
-    description: '適合高階或高小同學，加入「嘗試遇阻（波折經過）」與情緒轉折，練習運用豐富連接詞講述完整的 6 格故事。',
+    id: 'story-05',
+    num: 5,
+    codeLabel: '#05',
+    title: '漏吃早餐體育課頭暈',
+    summary: '起床太遲沒吃早餐上體育課頭暈，老師照顧後翌日提早吃早餐',
+    description: '因趕上學沒有吃早餐導致體育課體力不支，養成早起享用早餐的健康習慣。',
+    tier: '4panel',
+    level: '4 格故事 · 健康習慣',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s05_1',
     panels: [
-      {
-        id: 'ferry-1',
-        order: 1,
-        artKey: 'ferry-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👧 人物'],
-        connector: '星期六早上…',
-        prompt: '誰和誰在尖沙咀哪裏？他們正準備做什麼？',
-        sampleHint: '星期六早上，美美和媽媽來到尖沙咀天星碼頭，準備乘搭天星小輪橫渡維港。'
-      },
-      {
-        id: 'ferry-2',
-        order: 2,
-        artKey: 'ferry-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😟 感受'],
-        connector: '不料突然之間…',
-        prompt: '天氣出現什麼變化？美美發現遺失了什麼？她感到怎樣？',
-        sampleHint: '不料突然下起魔法藍雨，美美才發現心愛的黃色星星雨傘不見了，感到非常擔心。'
-      },
-      {
-        id: 'ferry-3',
-        order: 3,
-        artKey: 'ferry-3',
-        imageUrl: '',
-        elements: ['💡 計劃'],
-        connector: '於是美美決定…',
-        prompt: '美美冷靜下來後想出了什麼計劃去尋找雨傘？',
-        sampleHint: '於是美美深呼吸想出計劃，決定走向售票亭有禮貌地詢問船長伯伯，再沿路一起尋找。'
-      },
-      {
-        id: 'ferry-4',
-        order: 4,
-        artKey: 'ferry-4',
-        imageUrl: '',
-        elements: ['🏃 經過（波折）'],
-        connector: '正當他們找到時…',
-        prompt: '在碼頭長椅附近又出現了什麼新的波折？',
-        sampleHint: '正當美美在長椅下找到雨傘時，一陣大海風把雨傘吹到海邊欄杆外，差點掉進海裏！'
-      },
-      {
-        id: 'ferry-5',
-        order: 5,
-        artKey: 'ferry-5',
-        imageUrl: '',
-        elements: ['🦸 解決經過'],
-        connector: '幸好船長伯伯…',
-        prompt: '誰即時出手相助？他運用了什麼工具救回雨傘？',
-        sampleHint: '幸好船長伯伯眼明手快，拿起長木釣鉤，小心翼翼地把魔法雨傘勾回碼頭。'
-      },
-      {
-        id: 'ferry-6',
-        order: 6,
-        artKey: 'ferry-6',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '最後…心裏感到…',
-        prompt: '結果如何？天空出現了什麼景象？美美的心情怎樣？',
-        sampleHint: '最後美美誠懇感謝船長伯伯，撐着閃閃發光的魔法雨傘安全登船，還看見維港彩虹，感到又開心又安心！'
-      }
+      { id: 's05-1', order: 1, artKey: 'nar_s05_1', imageUrl: '' },
+      { id: 's05-2', order: 2, artKey: 'nar_s05_2', imageUrl: '' },
+      { id: 's05-3', order: 3, artKey: 'nar_s05_3', imageUrl: '' },
+      { id: 's05-4', order: 4, artKey: 'nar_s05_4', imageUrl: '' }
     ]
   },
   {
-    id: 'story-peak-6',
-    title: '太平山頂的星光野餐',
-    tier: 'advanced',
-    level: '進階 · 6格故事',
-    panelsCount: 6,
-    description: '進階 6 格香港社區冒險故事，考驗描述人物分工合作與解決突發波折的完整敍事連貫性。',
+    id: 'story-06',
+    num: 6,
+    codeLabel: '#06',
+    title: '兄弟爭玩具後一起摺紙',
+    summary: '兩兄弟爭奪模型飛機弄斷被責備，和好後一起摺紙飛機玩耍',
+    description: '兄弟因爭玩模型飛機而弄壞玩具，反省後改以合作摺紙重拾快樂。',
+    tier: '4panel',
+    level: '4 格故事 · 情緒解難',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s06_1',
     panels: [
-      {
-        id: 'peak-1',
-        order: 1,
-        artKey: 'peak-1',
-        imageUrl: '',
-        elements: ['⏰ 時間', '📍 地點', '👦 人物'],
-        connector: '中秋假期下午…',
-        prompt: '志豪與表妹在哪個香港景點準備進行什麼活動？',
-        sampleHint: '中秋假期下午，志豪與表妹帶着野餐籃來到太平山頂魔法花園草地，準備欣賞風景並野餐。'
-      },
-      {
-        id: 'peak-2',
-        order: 2,
-        artKey: 'peak-2',
-        imageUrl: '',
-        elements: ['⚡ 起因', '😮 感受'],
-        connector: '不料鋪開野餐墊時…',
-        prompt: '野餐籃裏發生了什麼意想不到的狀況？表妹有何感受？',
-        sampleHint: '不料兩隻好奇的山頂小鳥悄悄飛來，叼起裝着水果餅乾的藍色紙袋飛上涼亭頂！表妹驚呼一聲，十分失望。'
-      },
-      {
-        id: 'peak-3',
-        order: 3,
-        artKey: 'peak-3',
-        imageUrl: '',
-        elements: ['💡 計劃'],
-        connector: '於是志豪與表妹商量…',
-        prompt: '他們如何既不嚇怕小動物，又能想辦法取回食物袋？',
-        sampleHint: '於是志豪決定與表妹合作：不要大聲驅趕小鳥，而是放少許餅乾碎在遠處石桌上吸引牠們注意。'
-      },
-      {
-        id: 'peak-4',
-        order: 4,
-        artKey: 'peak-4',
-        imageUrl: '',
-        elements: ['🏃 經過（波折）'],
-        connector: '然而當小鳥飛開時…',
-        prompt: '小鳥離開後，他們又遇上什麼新困難？',
-        sampleHint: '然而當小鳥飛去吃餅乾碎時，食物袋卻卡在高高的涼亭屋簷上，志豪伸長手臂也觸碰不到！'
-      },
-      {
-        id: 'peak-5',
-        order: 5,
-        artKey: 'peak-5',
-        imageUrl: '',
-        elements: ['🦸 解決經過'],
-        connector: '正好巡邏的園藝姐姐經過…',
-        prompt: '他們如何向大人求助並一起解決問題？最後如何對待小鳥？',
-        sampleHint: '正好經過的園藝姐姐看見後，友善地用長柄夾替他們取回食物袋，大家亦分出一小碟水果粒給小鳥作伴。'
-      },
-      {
-        id: 'peak-6',
-        order: 6,
-        artKey: 'peak-6',
-        imageUrl: '',
-        elements: ['🎉 結果', '💖 感受'],
-        connector: '到了傍晚亮起燈光時…',
-        prompt: '野餐最後進行得怎樣？望着山下景色他們有何感想？',
-        sampleHint: '到了傍晚維港亮起金黃燈海，志豪與表妹開心地享受野餐，並學會愛護大自然動物，覺得這個假期格外難忘！'
-      }
+      { id: 's06-1', order: 1, artKey: 'nar_s06_1', imageUrl: '' },
+      { id: 's06-2', order: 2, artKey: 'nar_s06_2', imageUrl: '' },
+      { id: 's06-3', order: 3, artKey: 'nar_s06_3', imageUrl: '' },
+      { id: 's06-4', order: 4, artKey: 'nar_s06_4', imageUrl: '' }
+    ]
+  },
+  {
+    id: 'story-07',
+    num: 7,
+    codeLabel: '#07',
+    title: '乘搭港鐵主動讓座',
+    summary: '乘港鐵時看見拿拐杖的婆婆上車，哥哥主動讓座獲讚賞',
+    description: '在港鐵車廂主動觀察身邊有需要人士，以禮貌行動關愛長者。',
+    tier: '4panel',
+    level: '4 格故事 · 公民品德',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s07_1',
+    panels: [
+      { id: 's07-1', order: 1, artKey: 'nar_s07_1', imageUrl: '' },
+      { id: 's07-2', order: 2, artKey: 'nar_s07_2', imageUrl: '' },
+      { id: 's07-3', order: 3, artKey: 'nar_s07_3', imageUrl: '' },
+      { id: 's07-4', order: 4, artKey: 'nar_s07_4', imageUrl: '' }
+    ]
+  },
+  {
+    id: 'story-08',
+    num: 8,
+    codeLabel: '#08',
+    title: '幫累倒的爸爸蓋被',
+    summary: '爸爸講睡前故事太累睡着，兒子細心替爸爸蓋被暖心互動',
+    description: '爸爸讀睡前故事時疲倦睡着，孩子主動關懷替爸爸蓋好被子道晚安。',
+    tier: '4panel',
+    level: '4 格故事 · 孝順關愛',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s08_1',
+    panels: [
+      { id: 's08-1', order: 1, artKey: 'nar_s08_1', imageUrl: '' },
+      { id: 's08-2', order: 2, artKey: 'nar_s08_2', imageUrl: '' },
+      { id: 's08-3', order: 3, artKey: 'nar_s08_3', imageUrl: '' },
+      { id: 's08-4', order: 4, artKey: 'nar_s08_4', imageUrl: '' }
+    ]
+  },
+  {
+    id: 'story-09',
+    num: 9,
+    codeLabel: '#09',
+    title: '雨天吹壞雨傘同學共傘',
+    summary: '上學途中強風吹翻雨傘，同學主動邀請共撐彩虹傘回校',
+    description: '大雨上學途中雨傘被強風吹壞，同學伸出援手共撐雨傘互相照應。',
+    tier: '4panel',
+    level: '4 格故事 · 互助友善',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s09_1',
+    panels: [
+      { id: 's09-1', order: 1, artKey: 'nar_s09_1', imageUrl: '' },
+      { id: 's09-2', order: 2, artKey: 'nar_s09_2', imageUrl: '' },
+      { id: 's09-3', order: 3, artKey: 'nar_s09_3', imageUrl: '' },
+      { id: 's09-4', order: 4, artKey: 'nar_s09_4', imageUrl: '' }
+    ]
+  },
+  {
+    id: 'story-10',
+    num: 10,
+    codeLabel: '#10',
+    title: '踢完足球沒洗手吃蛋糕',
+    summary: '踢波後未洗手便吃紙杯蛋糕導致肚痛，看醫生後學會飯前洗手',
+    description: '運動後忽略清潔雙手直接進食引致腹痛，就診後切實培養飯前洗手習慣。',
+    tier: '4panel',
+    level: '4 格故事 · 個人衛生',
+    panelsCount: 4,
+    thumbArtKey: 'nar_s10_1',
+    panels: [
+      { id: 's10-1', order: 1, artKey: 'nar_s10_1', imageUrl: '' },
+      { id: 's10-2', order: 2, artKey: 'nar_s10_2', imageUrl: '' },
+      { id: 's10-3', order: 3, artKey: 'nar_s10_3', imageUrl: '' },
+      { id: 's10-4', order: 4, artKey: 'nar_s10_4', imageUrl: '' }
     ]
   }
 ];

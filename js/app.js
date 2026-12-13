@@ -212,14 +212,38 @@
   let listenQuestion = null;
   let listenFeedback = null;
 
-  // Narrative runtime state
-  let storyTierFilter = 'ALL';
-  let narrativeStoryId = state.stories[0].id;
-  let narrativeStep = 1;
-  let narrativeOrder = [];
+  // Narrative Story Grammar runtime state (v4.1)
+  let narSessionCode = '';
+  let narPhase = 'select_elements';
+  let narLevelOverride = null;
+  let narSelectCards = [];
+  let narSelectedElKeys = new Set();
+  let narWrongDistractorKey = null;
+  let narOrderSlots = [];
+  let narOrderTray = [];
+  let narSelectedTrayKey = null;
+  let narOrderChecked = false;
+  let narDemoProbed = {};
+  let narDemoOpenPromptKey = null;
+  let narParentTicks = {};
+  let narAttempt1Used = [];
+  let narAttempt1Missed = [];
+  let narCurrentAttempt = 1;
+  let narQueue = [];
+  let narQueueIdx = 0;
+  let narStoryStage = 'arrange';
+  let narScaffold = 'base';
+  let narNextScaffoldPreview = '';
+  let narOrder = [];
   let selectedSwapIndex = null;
   let orderChecked = false;
-  let narrativeChecklist = {};
+  let narIs1Countdown = 10;
+  let narIs1TimerId = null;
+  let narRecCountdown = 0;
+  let narRecCountdownTimerId = null;
+  let narSessionStartedAt = 0;
+  let narSessionStarsEarned = 0;
+  let narSessionRecords = [];
 
   // Complex Sentences Architect runtime state
   let csConnId = 'cs-because';
@@ -391,6 +415,48 @@
     } else if (lDR && (!cDR || lDR.date >= cDR.date)) {
       merged._dailyRewards = lDR;
     }
+    const cLv = cloudProg && cloudProg._narrativeLevel;
+    const lLv = localProg && localProg._narrativeLevel;
+    const cLvAt = Number((cloudProg && cloudProg._narrativeLevelEditedAt) || 0);
+    const lLvAt = Number((localProg && localProg._narrativeLevelEditedAt) || 0);
+    if (lLv && (!cLv || lLvAt > cLvAt)) {
+      merged._narrativeLevel = lLv;
+      merged._narrativeLevelEditedAt = lLvAt;
+    } else if (cLv) {
+      merged._narrativeLevel = cLv;
+      merged._narrativeLevelEditedAt = cLvAt;
+    }
+
+    const cHist = (cloudProg && cloudProg._assignedStoryHistory) || {};
+    const lHist = (localProg && localProg._assignedStoryHistory) || {};
+    if (Object.keys(cHist).length > 0 || Object.keys(lHist).length > 0) {
+      const mHist = { ...cHist };
+      Object.keys(lHist).forEach((sid) => {
+        if (!mHist[sid] || lHist[sid] > mHist[sid]) mHist[sid] = lHist[sid];
+      });
+      merged._assignedStoryHistory = mHist;
+    }
+
+    const cWarm = (cloudProg && cloudProg._narWarmupDate) || '';
+    const lWarm = (localProg && localProg._narWarmupDate) || '';
+    if (cWarm || lWarm) {
+      merged._narWarmupDate = lWarm >= cWarm ? lWarm : cWarm;
+    }
+
+    const cRecs = (cloudProg && Array.isArray(cloudProg._narrativeRecords) && cloudProg._narrativeRecords) || [];
+    const lRecs = (localProg && Array.isArray(localProg._narrativeRecords) && localProg._narrativeRecords) || [];
+    if (cRecs.length > 0 || lRecs.length > 0) {
+      const recMap = new Map();
+      [...lRecs, ...cRecs].forEach((r) => {
+        if (!r) return;
+        const rk = `${r.timestampHK || ''}|${r.storyId || ''}|${r.attempt || 1}|${r.scaffold || ''}`;
+        if (!recMap.has(rk)) recMap.set(rk, r);
+      });
+      merged._narrativeRecords = Array.from(recMap.values())
+        .sort((a, b) => String(b.timestampHK || '').localeCompare(String(a.timestampHK || '')))
+        .slice(0, 30);
+    }
+
     return merged;
   }
 
@@ -704,6 +770,18 @@
     window.speechSynthesis.speak(utter);
   }
 
+  function clearNarTimers() {
+    if (narIs1TimerId) {
+      clearInterval(narIs1TimerId);
+      narIs1TimerId = null;
+    }
+    if (narRecCountdownTimerId) {
+      clearInterval(narRecCountdownTimerId);
+      narRecCountdownTimerId = null;
+    }
+    narRecCountdown = 0;
+  }
+
   function clearRecordingTimers() {
     if (recordingTimerId) {
       clearInterval(recordingTimerId);
@@ -716,6 +794,7 @@
   }
 
   function stopAllPlayback() {
+    clearNarTimers();
     if (activeAudioPlayer) {
       try {
         activeAudioPlayer.pause();
@@ -904,7 +983,7 @@
     const story = state.stories.find((s) => s.id === baseId);
     if (story) {
       return {
-        label: `故事《${story.title}》`,
+        label: `故事 ${story.codeLabel || ''} 《${story.title}》`.replace(/\s+/g, ' ').trim(),
         type: 'narrative',
         baseId: story.id,
         levelKey: null
@@ -989,7 +1068,7 @@
         needsNarrative = true;
         if (info.baseId === 'narrative') {
           state.stories.forEach((s) => allowedStories.add(s.id));
-        } else {
+        } else if (state.stories.some((s) => s.id === info.baseId)) {
           allowedStories.add(info.baseId);
         }
       } else if (info.type === 'complex') {
@@ -1161,10 +1240,7 @@
         artLevelKey = firstAssignedArt.levelKey;
       }
     }
-    if (mission.isRestricted && mission.allowedStories.size > 0 && !mission.allowedStories.has(narrativeStoryId)) {
-      narrativeStoryId = [...mission.allowedStories][0];
-      initNarrativeStory(narrativeStoryId);
-    }
+    initNarrativeSession(stu);
     if (mission.isRestricted && mission.allowedComplexIds && mission.allowedComplexIds.size > 0) {
       const targetCid = mission.allowedComplexIds.has(csConnId) ? csConnId : [...mission.allowedComplexIds][0];
       resetComplexRuntimeForConnective(targetCid);
@@ -1199,8 +1275,11 @@
   }
 
   function logoutToGate() {
+    clearNarTimers();
     activeStudentCode = null;
     loginInputVal = '';
+    narSessionCode = '';
+    narQueue = [];
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch (e) {}
@@ -1209,6 +1288,7 @@
 
   function navigate(tab) {
     stopAllPlayback();
+    clearNarTimers();
     if (tab !== 'login' && tab !== 'admin' && !getCurrentStudent()) {
       currentTab = 'login';
       updateHeaderUI();
@@ -1227,8 +1307,10 @@
     }
     if (stu && tab === 'narrative') {
       const m = getMissionState(stu);
-      if (m.isRestricted && !m.allowedStories.has(narrativeStoryId) && m.allowedStories.size > 0) {
-        initNarrativeStory([...m.allowedStories][0]);
+      const hasValidQueue = Array.isArray(narQueue) && narQueue.length > 0 && narSessionCode === stu.code;
+      const queueMatchesMission = !m.isRestricted || narQueue.every((sid) => m.allowedStories.has(sid));
+      if (!hasValidQueue || !queueMatchesMission) {
+        initNarrativeSession(stu);
       }
     }
     if (stu && tab === 'complex') {
@@ -1250,9 +1332,6 @@
     if (tab === 'pet' && stu) {
       draftAdj = stu.adjective;
       draftAnimal = stu.animal;
-    }
-    if (tab === 'narrative' && narrativeOrder.length === 0) {
-      initNarrativeStory(narrativeStoryId);
     }
     if (tab === 'articulation' && !listenQuestion) {
       prepareListenQuestion();
@@ -1807,7 +1886,7 @@
     const mission = getMissionState(stu);
     const fallbackCatalog = [
       { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
-      { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '6 個分級故事', reward: '+5⭐', desc: '運用時、地、人、起因、計劃、經過、結果、感受 8 大故事元素，完成 4 格／6 格排圖與本機錄音。', missionType: 'narrative' },
+      { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
       { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
       { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
@@ -2361,244 +2440,1110 @@
     `;
   }
 
-  // ---------- VIEW 3: NARRATIVE (6 Tiered HK Stories + SpLD Full Audio Support) ----------
-  function getActiveStory() {
-    return state.stories.find((s) => s.id === narrativeStoryId) || state.stories[0];
+  // ---------- VIEW 3: NARRATIVE STORY GRAMMAR ENGINE (v4.1 — 9 Cards, 10 Stories, 6-Stage Adaptive Flow) ----------
+  function shuffleArray(arr) {
+    const out = [...(arr || [])];
+    for (let i = out.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = out[i];
+      out[i] = out[j];
+      out[j] = tmp;
+    }
+    return out;
   }
 
-  function initNarrativeStory(storyId) {
-    narrativeStoryId = storyId;
-    const story = getActiveStory();
+  function getNarrativeConfig() {
+    return {
+      elements: window.FUNG_STORY_ELEMENTS || [],
+      zones: window.FUNG_STORY_ZONES || [],
+      levels: window.FUNG_STORY_LEVELS || {},
+      distractors: window.FUNG_STORY_DISTRACTORS || [],
+      demoStory: window.FUNG_DEMO_STORY || (state.stories && state.stories[0])
+    };
+  }
+
+  function getNarrativeLevel(stu) {
+    const assignedLv = (stu && stu.artLevelProgress && stu.artLevelProgress._narrativeLevel) || 'basic';
+    const mission = getMissionState(stu);
+    if (mission.isRestricted && mission.needsNarrative) {
+      return assignedLv === 'full' ? 'full' : 'basic';
+    }
+    const lv = narLevelOverride || assignedLv || 'basic';
+    return lv === 'full' ? 'full' : 'basic';
+  }
+
+  function getLevelElements(levelKey) {
+    const cfg = getNarrativeConfig();
+    const lv = levelKey === 'full' ? 'full' : 'basic';
+    return (cfg.elements || []).filter((el) => Array.isArray(el.levels) && el.levels.includes(lv));
+  }
+
+  function getElementMeta(elKey) {
+    const cfg = getNarrativeConfig();
+    return (cfg.elements || []).find((e) => e.key === elKey) || null;
+  }
+
+  function getActivePracticeStory() {
+    const curId = narQueue && narQueue[narQueueIdx];
+    return state.stories.find((s) => s.id === curId) || state.stories[0];
+  }
+
+  function setupNarrativeSelectAndOrder(levelKey) {
+    const cfg = getNarrativeConfig();
+    const lvEls = getLevelElements(levelKey);
+    const distractors = (cfg.distractors || []).map((d) => ({ ...d, isDistractor: true }));
+    narSelectCards = shuffleArray([
+      ...lvEls.map((e) => ({ ...e, isDistractor: false })),
+      ...distractors
+    ]);
+    narSelectedElKeys = new Set();
+    narWrongDistractorKey = null;
+    narOrderSlots = new Array(lvEls.length).fill(null);
+    narOrderTray = shuffleArray(lvEls.map((e) => e.key));
+    narSelectedTrayKey = null;
+    narOrderChecked = false;
+  }
+
+  function setupPracticeStoryStep(storyId) {
+    const story = state.stories.find((s) => s.id === storyId) || state.stories[0];
+    if (!story) return;
     const ids = story.panels.map((p) => p.id);
     if (ids.length === 4) {
-      narrativeOrder = [ids[2], ids[0], ids[3], ids[1]];
-    } else if (ids.length >= 6) {
-      narrativeOrder = [ids[1], ids[4], ids[0], ids[5], ids[2], ids[3]];
+      narOrder = [ids[2], ids[0], ids[3], ids[1]];
     } else {
-      narrativeOrder = [...ids].reverse();
+      narOrder = [...ids].reverse();
     }
-    narrativeStep = 1;
     selectedSwapIndex = null;
     orderChecked = false;
-    narrativeChecklist = {
-      time: false,
-      place: false,
-      character: false,
-      cause: false,
-      plan: false,
-      action: false,
-      result: false,
-      feeling: false
+    narStoryStage = 'arrange';
+    narParentTicks = {};
+    narAttempt1Used = [];
+    narAttempt1Missed = [];
+    narCurrentAttempt = 1;
+    narIs1Countdown = 10;
+  }
+
+  function initNarrativeSession(stu, forceStoryId = null) {
+    clearNarTimers();
+    const s = stu || getCurrentStudent();
+    narSessionCode = s ? s.code : '';
+    const assignedLv = (s && s.artLevelProgress && s.artLevelProgress._narrativeLevel) || 'basic';
+    narLevelOverride = assignedLv === 'full' ? 'full' : 'basic';
+
+    const mission = getMissionState(s);
+    const assignedStoryIds = (s && Array.isArray(s.assignedTargets) ? s.assignedTargets : [])
+      .map(parseAssignedTarget)
+      .filter((p) => p && p.baseId && state.stories.some((st) => st.id === p.baseId))
+      .map((p) => p.baseId);
+
+    if (mission.isRestricted && assignedStoryIds.length > 0) {
+      narQueue = assignedStoryIds;
+    } else {
+      const doneSet = new Set((s && s.completedStories) || []);
+      const uncompleted = state.stories.filter((st) => !doneSet.has(st.id)).map((st) => st.id);
+      if (forceStoryId && state.stories.some((st) => st.id === forceStoryId)) {
+        const rest = uncompleted.filter((id) => id !== forceStoryId);
+        const fallbackRest = state.stories.map((st) => st.id).filter((id) => id !== forceStoryId && !rest.includes(id));
+        narQueue = [forceStoryId, ...rest, ...fallbackRest].slice(0, 3);
+      } else if (uncompleted.length > 0) {
+        const fill = state.stories.map((st) => st.id).filter((id) => !uncompleted.includes(id));
+        narQueue = [...uncompleted, ...fill].slice(0, 3);
+      } else {
+        narQueue = state.stories.slice(0, 3).map((st) => st.id);
+      }
+    }
+
+    narQueueIdx = 0;
+    narScaffold = 'base';
+    narNextScaffoldPreview = '';
+    narPhase = 'select_elements';
+    narDemoProbed = {};
+    narDemoOpenPromptKey = null;
+    narParentTicks = {};
+    narAttempt1Used = [];
+    narAttempt1Missed = [];
+    narCurrentAttempt = 1;
+    narSessionStartedAt = Date.now();
+    narSessionStarsEarned = 0;
+    narSessionRecords = [];
+
+    setupNarrativeSelectAndOrder(getNarrativeLevel(s));
+    if (narQueue.length > 0) {
+      setupPracticeStoryStep(narQueue[0]);
+    }
+  }
+
+  function launchEnergyOrb(fromEl, toEl) {
+    if (!fromEl || !toEl) return;
+    const fromRect = fromEl.getBoundingClientRect();
+    const toRect = toEl.getBoundingClientRect();
+    const orb = document.createElement('div');
+    orb.className = 'sg-energy-orb';
+    orb.textContent = '⚡';
+    const startX = fromRect.left + fromRect.width / 2 - 15;
+    const startY = fromRect.top + fromRect.height / 2 - 15;
+    const endX = toRect.right - 16;
+    const endY = toRect.top + toRect.height / 2 - 15;
+    orb.style.left = `${startX}px`;
+    orb.style.top = `${startY}px`;
+    document.body.appendChild(orb);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        orb.style.transform = `translate3d(${endX - startX}px, ${endY - startY}px, 0) scale(1.2)`;
+        orb.style.opacity = '0.2';
+      });
+    });
+    setTimeout(() => {
+      if (orb && orb.parentNode) orb.parentNode.removeChild(orb);
+    }, 460);
+  }
+
+  function getScaffoldMeta(scaffoldKey) {
+    const map = {
+      DS1: {
+        key: 'DS1',
+        label: 'DS1 · 提示字詞支援',
+        tagClass: 'tag-sun',
+        desc: '為你加上連接提示字詞（例如「突然⋯⋯」、「之後⋯⋯」），幫助說得更完整！'
+      },
+      base: {
+        key: 'base',
+        label: '標準 · 元素圖卡＋語音問題提示',
+        tagClass: 'tag-sky',
+        desc: '右方保留故事元素圖卡，點按圖卡可直接聆聽提示問題！'
+      },
+      IS1: {
+        key: 'IS1',
+        label: 'IS1 · 10秒記憶無圖卡挑戰',
+        tagClass: 'tag-mint',
+        desc: '排好圖畫後會顯示 10 秒元素提醒及口頭提示，隨後挑戰不用圖卡說故事！'
+      },
+      IS2: {
+        key: 'IS2',
+        label: 'IS2 · 純口頭提示獨立挑戰',
+        tagClass: 'tag-mint',
+        desc: '最高階獨立挑戰！僅提供口頭提示「記得運用所有故事元素呀！」。'
+      }
     };
+    return map[scaffoldKey] || map.base;
+  }
+
+  function getNextScaffoldForAttempt1(curScaffold, hadAllElements) {
+    const ladder = ['DS1', 'base', 'IS1', 'IS2'];
+    const curIdx = Math.max(0, ladder.indexOf(curScaffold || 'base'));
+    if (hadAllElements) {
+      const nextIdx = Math.min(ladder.length - 1, curIdx + 1);
+      const nextScaffold = ladder[nextIdx];
+      return {
+        nextScaffold,
+        direction: nextIdx > curIdx ? 'up' : 'max',
+        message:
+          nextScaffold === 'IS1'
+            ? '⬆️ 太出色！你運用了全部故事元素！下一題將升級至「IS1（10 秒記憶無圖卡挑戰）」！'
+            : nextScaffold === 'IS2'
+            ? '🌟 滿分表現！下一題將進入最高級「IS2（純口頭提示獨立挑戰）」！'
+            : '👑 已達最高獨立級別「IS2」，繼續保持出色表現！'
+      };
+    }
+    const nextIdx = Math.max(0, curIdx - 1);
+    const nextScaffold = ladder[nextIdx];
+    return {
+      nextScaffold,
+      direction: nextIdx < curIdx ? 'down' : 'support',
+      message:
+        nextScaffold === 'DS1'
+          ? '⬇️ 不用擔心！下一題會進入「DS1（提示字詞支援）」，加上提示字詞協助你！'
+          : `⬇️ 下一題會調整至「${getScaffoldMeta(nextScaffold).label}」，讓你有更穩固的提示支援！`
+    };
+  }
+
+  function recordNarrativeGrammarAttempt(stu, payload) {
+    if (!stu || !payload) return;
+    ensureStudentWeekFresh(stu);
+    if (!stu.artLevelProgress) stu.artLevelProgress = {};
+    if (!Array.isArray(stu.artLevelProgress._narrativeRecords)) {
+      stu.artLevelProgress._narrativeRecords = [];
+    }
+    const rec = {
+      timestampHK: getNowHKTimestampString(),
+      storyId: payload.story ? payload.story.id : '',
+      storyLabel: payload.story ? (payload.story.codeLabel || payload.story.id) : '',
+      storyTitle: payload.story ? payload.story.title : '',
+      isDemo: Boolean(payload.isDemo),
+      level: payload.level === 'full' ? 'full' : 'basic',
+      scaffold: payload.scaffold || 'base',
+      attempt: Number(payload.attempt || 1),
+      usedKeys: [...(payload.usedKeys || [])],
+      missingKeys: [...(payload.missingKeys || [])],
+      starsEarned: Number(payload.starsEarned || 0)
+    };
+    stu.artLevelProgress._narrativeRecords.unshift(rec);
+    if (stu.artLevelProgress._narrativeRecords.length > 30) {
+      stu.artLevelProgress._narrativeRecords = stu.artLevelProgress._narrativeRecords.slice(0, 30);
+    }
+    saveState();
+  }
+
+  function completeCurrentPracticeStory(stu, story, lv, usedKeys, missingKeys, attemptNum) {
+    if (!stu || !story) return;
+    recordCompletedSession(stu);
+    stu.narrativeDone = (stu.narrativeDone || 0) + 1;
+    if (!Array.isArray(stu.completedStories)) stu.completedStories = [];
+    if (!stu.completedStories.includes(story.id)) {
+      stu.completedStories.push(story.id);
+    }
+    markMissionActivityCompleted(stu, 'narrative', story.id);
+    const granted = claimDailyReward(stu, `nar:${story.id}`, 5, `完成《${story.title}》故事敍事練習！`);
+    narSessionStarsEarned += granted;
+
+    const totalElCount = usedKeys.length + missingKeys.length;
+    const missedLabels = missingKeys.map((k) => {
+      const m = getElementMeta(k);
+      return m ? m.label : k;
+    });
+
+    recordNarrativeGrammarAttempt(stu, {
+      story,
+      isDemo: false,
+      level: lv,
+      scaffold: narScaffold,
+      attempt: attemptNum,
+      usedKeys,
+      missingKeys,
+      starsEarned: granted
+    });
+
+    narSessionRecords.push({
+      storyId: story.id,
+      codeLabel: story.codeLabel || '',
+      title: story.title,
+      thumbArtKey: story.thumbArtKey || (story.panels[0] && story.panels[0].artKey) || '',
+      scaffoldLabel: getScaffoldMeta(narScaffold).label,
+      attempt1Used: [...narAttempt1Used],
+      attempt1Missed: [...narAttempt1Missed],
+      finalUsed: [...usedKeys],
+      totalElCount,
+      starsEarned: granted
+    });
+
+    const transition = getNextScaffoldForAttempt1(narScaffold, narAttempt1Missed.length === 0);
+    narNextScaffoldPreview = transition.message;
+
+    syncCurrentStudentToCloud({
+      activityType: 'narrative',
+      targetId: story.id,
+      levelKey: `${lv}|${narScaffold}`,
+      scoreSummary: `${lv === 'full' ? '完整9元素' : '基本7元素'} · ${narScaffold} · ${usedKeys.length}/${totalElCount}${missedLabels.length ? ` (欠：${missedLabels.join('、')})` : ' (全齊)'}`,
+      starsEarned: granted
+    });
+
+    narStoryStage = 'story_done';
+  }
+
+  function getStoryPetIncentiveText(stu, remainingStories) {
+    if (!stu) return '';
+    const pet = getPetMeta(stu.petId);
+    const unlockedSet = new Set(stu.unlockedLandmarks || ['school']);
+    const nextLm = (state.landmarks || []).find((lm) => !unlockedSet.has(lm.id));
+    const goalHint = nextLm
+      ? `儲齊能量星即可解鎖「${nextLm.name}」`
+      : `累積更多能量星幫「${pet.name}」買新帽子或餵食香港小食`;
+    const estStars = remainingStories * 5;
+    if (remainingStories > 0) {
+      return `你已完成 ${narQueueIdx} 個完整故事，還有 ${remainingStories} 個即可獲得最多 +${estStars} 顆星星，${goalHint}！`;
+    }
+    return `正在挑戰今日最後 1 個故事！完成即可獲得 +5 顆星星，${goalHint}！`;
   }
 
   function renderNarrative() {
     const stu = getCurrentStudent();
-    const mission = getMissionState(stu);
-    const story = getActiveStory();
-    if (narrativeOrder.length !== story.panels.length) {
-      initNarrativeStory(story.id);
+    if (!narSessionCode || (stu && narSessionCode !== stu.code) || !Array.isArray(narQueue) || narQueue.length === 0) {
+      initNarrativeSession(stu);
     }
+    const mission = getMissionState(stu);
+    const lv = getNarrativeLevel(stu);
+    const lvCfg = getNarrativeConfig();
+    const lvMeta = (lvCfg.levels && lvCfg.levels[lv]) || { shortLabel: '基本 7 元素', count: 7 };
+    const lvEls = getLevelElements(lv);
+    const canWarmupSkip = Boolean(stu && stu.artLevelProgress && stu.artLevelProgress._narWarmupDate === getTodayDateHK());
 
-    const availableStories = state.stories.filter(
-      (s) =>
-        (!mission.isRestricted || mission.allowedStories.has(s.id)) &&
-        (storyTierFilter === 'ALL' || s.tier === storyTierFilter)
-    );
-    const listToShow =
-      availableStories.length > 0
-        ? availableStories
-        : state.stories.filter((s) => !mission.isRestricted || mission.allowedStories.has(s.id));
-
-    const tierFilterHTML = mission.isRestricted
-      ? ''
-      : `
-      <div class="tier-filter-row">
-        <button type="button" class="btn btn-sm ${storyTierFilter === 'ALL' ? 'btn-primary' : 'btn-outline'}" data-story-tier="ALL">全部 (${state.stories.length})</button>
-        <button type="button" class="btn btn-sm ${storyTierFilter === 'beginner' ? 'btn-primary' : 'btn-outline'}" data-story-tier="beginner">初階 · 4格（附句式積木）</button>
-        <button type="button" class="btn btn-sm ${storyTierFilter === 'intermediate' ? 'btn-primary' : 'btn-outline'}" data-story-tier="intermediate">中階 · 4格</button>
-        <button type="button" class="btn btn-sm ${storyTierFilter === 'advanced' ? 'btn-primary' : 'btn-outline'}" data-story-tier="advanced">進階 · 6格</button>
-      </div>`;
-
-    const storySwitcher = listToShow
-      .map(
-        (s) => `
-        <button type="button" class="sound-pill ${s.id === story.id ? 'is-selected' : ''}" data-story-select="${s.id}">
-          <strong>${ico('book')} ${escapeHtml(s.title)}</strong>
-          <small>${escapeHtml(s.level)}</small>
-        </button>
-      `
-      )
-      .join('');
-
-    const stepIndicator = `
-      <div class="mode-switch" style="margin-bottom:18px;">
-        <button type="button" class="mode-btn ${narrativeStep === 1 ? 'is-active' : ''}" data-nar-step="1">① 魔法排圖序</button>
-        <button type="button" class="mode-btn ${narrativeStep === 2 ? 'is-active' : ''}" data-nar-step="2">② 8大故事元素燈塔</button>
-        <button type="button" class="mode-btn ${narrativeStep === 3 ? 'is-active' : ''}" data-nar-step="3">③ 小小說書人錄音 (+5⭐)</button>
+    // Top stepper bar
+    const stepMap = [
+      { id: 'select', label: '① 認識元素', active: narPhase === 'select_elements' },
+      { id: 'order', label: '② 排列順序', active: narPhase === 'order_elements' },
+      { id: 'demo', label: '③ 示範故事', active: narPhase.startsWith('demo_') },
+      { id: 'practice', label: `④ 練習故事 (${Math.min(narQueueIdx + 1, narQueue.length)}/${narQueue.length})`, active: narPhase === 'practice' },
+      { id: 'summary', label: '⑤ 總結進度', active: narPhase === 'session_summary' }
+    ];
+    const ribbonHTML = `
+      <div class="sg-progress-ribbon">
+        ${stepMap.map((s) => `<span class="sg-ribbon-step ${s.active ? 'is-active' : ''}">${s.label}</span>`).join('')}
       </div>
     `;
 
-    let stepBody = '';
-    if (narrativeStep === 1) {
-      const panelsHTML = narrativeOrder
-        .map((pid, idx) => {
-          const panel = story.panels.find((p) => p.id === pid);
-          const isSelected = selectedSwapIndex === idx;
-          const isRightSpot = orderChecked && panel.order === idx + 1;
+    const levelBadgeHTML =
+      mission.isRestricted && mission.needsNarrative
+        ? `<span class="portal-tag tag-sun">${ico('target')} 指定級別：${escapeHtml(lvMeta.shortLabel)}</span>`
+        : `<div class="sg-level-switch">
+             <button type="button" class="btn btn-sm ${lv === 'basic' ? 'btn-primary' : 'btn-outline'}" data-nar-set-level="basic">基本 7 元素</button>
+             <button type="button" class="btn btn-sm ${lv === 'full' ? 'btn-primary' : 'btn-outline'}" data-nar-set-level="full">完整 9 元素</button>
+           </div>`;
+
+    let phaseBodyHTML = '';
+
+    // -------- STAGE 1: SELECT ELEMENTS --------
+    if (narPhase === 'select_elements') {
+      const targetTotal = lvEls.length;
+      const pickedCount = narSelectedElKeys.size;
+      const cardsHTML = narSelectCards
+        .map((c) => {
+          const isPicked = narSelectedElKeys.has(c.key);
+          const isWrong = narWrongDistractorKey === c.key;
+          const artHTML = c.isDistractor
+            ? `<div class="sg-distractor-art">${c.emoji || '❓'}</div>`
+            : `<div class="sg-select-art">${window.FungArt.getStoryElementMedia(c.iconKey, c.label)}</div>`;
           return `
-            <div class="story-panel-card ${isSelected ? 'is-selected' : ''} ${isRightSpot ? 'is-correct' : ''}">
-              <div class="story-panel-art">${window.FungArt.getStoryPanelSVG(panel.artKey, panel.imageUrl)}</div>
-              <div class="story-panel-body">
-                <div class="panel-order-bar">
-                  <span class="order-badge">${idx + 1}</span>
-                  <div style="display:flex;gap:4px;">
-                    <button type="button" class="btn btn-outline btn-sm" data-move-panel="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>◀</button>
-                    <button type="button" class="btn btn-soft btn-sm" data-swap-panel="${idx}">${isSelected ? '已選取' : '調位'}</button>
-                    <button type="button" class="btn btn-outline btn-sm" data-move-panel="${idx}" data-dir="1" ${idx === narrativeOrder.length - 1 ? 'disabled' : ''}>▶</button>
-                  </div>
-                </div>
-                <small style="color:var(--ink-500);">${isRightSpot ? '此格順序正確！' : '點擊「調位」或 ◀▶ 排列圖畫先後順序'}</small>
-              </div>
-            </div>
+            <button type="button" class="sg-select-card ${isPicked ? 'is-picked' : ''} ${isWrong ? 'is-wrong-shake' : ''}" data-nar-pick-card="${escapeHtml(c.key)}">
+              ${isPicked ? '<span class="sg-picked-badge">✓ 已選出</span>' : ''}
+              ${artHTML}
+              <span class="sg-select-label">${escapeHtml(c.label)}</span>
+            </button>
           `;
         })
         .join('');
 
-      stepBody = `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
-          <p style="margin:0;color:var(--ink-700);">
-            <strong>任務第一步：</strong>魔法微風吹亂了 ${story.panelsCount} 張繪本圖畫！請點選兩張圖卡「調位」或使用 ◀ ▶ 排回正確次序。
-          </p>
-          <button type="button" class="speak-inline-btn" data-speak-text="魔法微風吹亂了圖畫次序，請使用調位按鈕或左右箭頭排列正確順序，再按檢查故事順序。">${ico('volume')} 聽指引</button>
-        </div>
-        <div class="story-panels-grid">${panelsHTML}</div>
-        <div class="action-row" style="margin-top:18px;">
-          <button type="button" class="btn btn-primary" id="btn-check-order">${ico('sparkles')} 檢查故事順序</button>
-          <button type="button" class="btn btn-soft" id="btn-auto-order">${ico('badge-talk')} 由馮Sir排列示範</button>
-        </div>
-      `;
-    } else if (narrativeStep === 2) {
-      const orderedPanels = [...story.panels].sort((a, b) => a.order - b.order);
-      const cardsHTML = orderedPanels
-        .map(
-          (panel) => `
-          <div class="story-panel-card">
-            <div class="story-panel-art">${window.FungArt.getStoryPanelSVG(panel.artKey, panel.imageUrl)}</div>
-            <div class="story-panel-body">
-              <div class="panel-order-bar">
-                <span class="order-badge">${panel.order}</span>
-                <button type="button" class="connector-pill" style="border:none;cursor:pointer;" data-speak-prompt="${escapeHtml(panel.connector)}">
-                  ${escapeHtml(panel.connector)} ${ico('volume')}
-                </button>
-              </div>
-              <div class="grammar-chips">
-                ${panel.elements.map((e) => `<span class="grammar-chip">${escapeHtml(e)}</span>`).join('')}
-              </div>
-              <p style="margin:4px 0;font-size:0.9rem;font-weight:700;color:var(--ink-900);">${escapeHtml(panel.prompt)}</p>
+      phaseBodyHTML = `
+        <div class="sg-stage-intro card card-sky">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h2 class="sg-question-main">還記得如何說一個動聽的故事嗎？</h2>
+              <p class="sg-question-sub">請選出故事中需要包含的故事元素。（已選出 <strong>${pickedCount} / ${targetTotal}</strong> 個）</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="speak-inline-btn" data-speak-text="還記得如何說一個動聽的故事嗎？請選出故事中需要包含的故事元素。">${ico('volume')} 聽題目</button>
               ${
-                panel.sentenceFrame
-                  ? `<div class="sentence-frame-box">
-                       <div>${ico('puzzle')} 魔法句式積木：${escapeHtml(panel.sentenceFrame)}</div>
-                       <button type="button" class="speak-inline-btn" style="margin-top:4px;" data-speak-prompt="${escapeHtml(panel.sentenceFrame.replace(/\[|\]|_|「|」/g, ' '))}">${ico('volume')} 聽句式框架</button>
-                     </div>`
+                canWarmupSkip
+                  ? `<button type="button" class="btn btn-outline btn-sm" id="btn-nar-skip-warmup">直接進入故事練習 ➡️</button>`
                   : ''
               }
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
-                <button type="button" class="btn btn-soft btn-sm" data-speak-prompt="${escapeHtml(panel.prompt)}">${ico('volume')} 聽提示問題</button>
-                <button type="button" class="btn btn-outline btn-sm" data-speak-prompt="${escapeHtml(panel.sampleHint)}">${ico('sparkles')} 聽示範句</button>
-              </div>
             </div>
-          </div>
-        `
-        )
-        .join('');
-
-      stepBody = `
-        <div class="tip-banner">
-          <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
-          <div style="flex:1;min-width:0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-              <strong style="color:var(--sky-700);">${ico('target')} 故事文法 8 元素燈塔：時間 · 地點 · 人物 · 起因 · 計劃 · 經過 · 結果 · 感受</strong>
-              <button type="button" class="speak-inline-btn" data-speak-text="請逐格細看每張圖畫的故事元素，點擊喇叭即可聆聽提示問題、連接詞及示範句子。">${ico('volume')} 聽說明</button>
-            </div>
-            <p style="margin:4px 0 0;color:var(--ink-700);">請逐格細看每張圖畫需要包含的故事元素，並善用藍色「魔法連接詞」串連完整故事；所有提示均可點擊朗讀按鈕聆聽。</p>
           </div>
         </div>
-        <div class="story-panels-grid">${cardsHTML}</div>
-        <div class="action-row" style="margin-top:18px;">
-          <button type="button" class="btn btn-sun" data-nar-step="3">${ico('mic')} 準備完成，前往第三步講故事 ${ico('arrow-right')}</button>
+        <div class="sg-select-grid">${cardsHTML}</div>
+        <div class="action-row" style="margin-top:18px;justify-content:space-between;align-items:center;">
+          <span class="portal-tag ${pickedCount >= targetTotal ? 'tag-mint' : 'tag-sky'}">
+            ${pickedCount >= targetTotal ? `✓ 已找齊全部 ${targetTotal} 個故事元素！` : `請選出 ${targetTotal} 個正確元素（小心干擾卡喔）`}
+          </span>
+          <button type="button" class="btn ${pickedCount >= targetTotal ? 'btn-sun' : 'btn-soft'}" id="btn-nar-to-order" ${pickedCount >= targetTotal ? '' : 'disabled'}>
+            ${ico('arrow-right')} 下一步：排列故事元素順序
+          </button>
         </div>
       `;
-    } else {
-      const orderedPanels = [...story.panels].sort((a, b) => a.order - b.order);
-      const miniStrip = orderedPanels
+    }
+
+    // -------- STAGE 2: ORDER ELEMENTS INTO 3 ZONES (背景 / 事件 / 心情) --------
+    else if (narPhase === 'order_elements') {
+      const eventCount = lv === 'full' ? 5 : 3;
+      const isSlotValidAt = (idx, key) => {
+        if (!key) return false;
+        if (idx < 3) return key === 'time' || key === 'place' || key === 'character';
+        const evExp = lv === 'full'
+          ? ['cause', 'reaction', 'plan', 'attempt', 'result']
+          : ['cause', 'attempt', 'result'];
+        const off = idx - 3;
+        if (off >= 0 && off < evExp.length) return key === evExp[off];
+        return idx === 3 + evExp.length && key === 'feeling';
+      };
+
+      const renderSlotHTML = (idx, placeholder) => {
+        const key = narOrderSlots[idx];
+        const meta = key ? getElementMeta(key) : null;
+        const valid = narOrderChecked ? isSlotValidAt(idx, key) : false;
+        const stateCls = !narOrderChecked ? '' : valid ? 'is-right' : 'is-wrong';
+        return `
+          <button
+            type="button"
+            class="sg-order-slot ${meta ? 'is-filled' : 'is-empty'} ${narSelectedTrayKey && !meta ? 'is-ready-drop' : ''} ${stateCls}"
+            data-slot-idx="${idx}"
+            draggable="${meta ? 'true' : 'false'}"
+          >
+            ${
+              meta
+                ? `<div class="sg-slot-card-inner">
+                     ${window.FungArt.getStoryElementMedia(meta.iconKey, meta.label)}
+                     <span class="sg-slot-name">${escapeHtml(meta.label)}</span>
+                     <span class="sg-slot-remove" aria-hidden="true">✕ 移走</span>
+                   </div>`
+                : `<span class="sg-slot-placeholder">${escapeHtml(placeholder)}</span>`
+            }
+          </button>
+        `;
+      };
+
+      const settingSlotsHTML = [0, 1, 2].map((i) => renderSlotHTML(i, `背景 ${i + 1}`)).join('');
+      const eventPlaceholders = lv === 'full'
+        ? ['1. 起因', '2. 反應', '3. 計劃', '4. 經過', '5. 結果']
+        : ['1. 起因', '2. 經過', '3. 結果'];
+      const eventSlotsHTML = eventPlaceholders.map((lbl, i) => renderSlotHTML(3 + i, lbl)).join('');
+      const feelingSlotHTML = renderSlotHTML(3 + eventCount, '感受');
+
+      const trayHTML = narOrderTray
+        .map((key) => {
+          const meta = getElementMeta(key);
+          if (!meta) return '';
+          const active = narSelectedTrayKey === key;
+          return `
+            <button type="button" class="sg-tray-card ${active ? 'is-selected' : ''}" data-tray-pick="${escapeHtml(key)}" draggable="true">
+              ${window.FungArt.getStoryElementMedia(meta.iconKey, meta.label)}
+              <span>${escapeHtml(meta.label)}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      phaseBodyHTML = `
+        <div class="card card-sky" style="padding:16px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <h2 style="margin:0;font-size:1.12rem;color:var(--sky-700);">把故事元素按左至右放入「背景」、「事件」、「心情」格子內！</h2>
+              <p style="margin:4px 0 0;font-size:0.88rem;color:var(--ink-700);">
+                可點選下方卡片再按格子放入（或直接拖曳入格）；「背景」可任選順序放入時、地、人，再按順序排好事件與感受。
+              </p>
+            </div>
+            <button type="button" class="speak-inline-btn" data-speak-text="請按由左到右的順序，把故事元素分別放入背景、事件及心情三個部分。">${ico('volume')} 聽說明</button>
+          </div>
+        </div>
+
+        <div class="sg-zones-track">
+          <div class="sg-zone-box is-setting">
+            <div class="sg-zone-head">
+              <strong>① 背景</strong>
+              <small>時間 · 地點 · 人物</small>
+            </div>
+            <div class="sg-zone-slots">${settingSlotsHTML}</div>
+          </div>
+          <div class="sg-zone-arrow" aria-hidden="true">➡️</div>
+          <div class="sg-zone-box is-event">
+            <div class="sg-zone-head">
+              <strong>② 事件</strong>
+              <small>${lv === 'full' ? '起因 → 反應 → 計劃 → 經過 → 結果' : '起因 → 經過 → 結果'}</small>
+            </div>
+            <div class="sg-zone-slots">${eventSlotsHTML}</div>
+          </div>
+          <div class="sg-zone-arrow" aria-hidden="true">➡️</div>
+          <div class="sg-zone-box is-feeling">
+            <div class="sg-zone-head">
+              <strong>③ 心情</strong>
+              <small>感受</small>
+            </div>
+            <div class="sg-zone-slots">${feelingSlotHTML}</div>
+          </div>
+        </div>
+
+        <div class="sg-tray-panel" id="sg-order-tray">
+          <div style="font-weight:700;font-size:0.88rem;color:var(--ink-700);margin-bottom:8px;">
+            ${narOrderTray.length > 0 ? '👇 待擺放的故事元素卡（點擊選取後，輕按上方空位）：' : '✅ 全部故事元素卡已放入上方格子！點擊任何一格可移走重放。'}
+          </div>
+          <div class="sg-tray-grid">${trayHTML}</div>
+        </div>
+
+        <div class="action-row" style="margin-top:16px;">
+          <button type="button" class="btn btn-primary" id="btn-nar-check-el-order">${ico('check-circle')} 檢查故事順序</button>
+          <button type="button" class="btn btn-soft" id="btn-nar-auto-el-order">${ico('sparkles')} 由馮Sir協助排好順序</button>
+          ${narOrderChecked ? `<button type="button" class="btn btn-sun" id="btn-nar-to-demo">${ico('play')} 前往示範故事</button>` : ''}
+        </div>
+      `;
+    }
+
+    // -------- STAGE 3: DEMO STORY (PROBE / TELL / FEEDBACK / RETRY / DONE) --------
+    else if (narPhase.startsWith('demo_')) {
+      const demo = lvCfg.demoStory;
+      const orderedDemoPanels = [...demo.panels].sort((a, b) => a.order - b.order);
+      const demoPanelsHTML = orderedDemoPanels
         .map(
           (p) => `
           <div class="story-panel-card">
             <div class="story-panel-art">${window.FungArt.getStoryPanelSVG(p.artKey, p.imageUrl)}</div>
             <div class="story-panel-body" style="padding:8px 10px;">
-              <button type="button" class="connector-pill" style="border:none;cursor:pointer;" data-speak-prompt="${escapeHtml(p.connector)}">${p.order}. ${escapeHtml(p.connector)} ${ico('volume')}</button>
+              <div class="panel-order-bar"><span class="order-badge">${p.order}</span><small style="color:var(--ink-500);">第 ${p.order} 格圖畫</small></div>
             </div>
           </div>
         `
         )
         .join('');
 
-      const checkItems = [
-        { key: 'time', label: '時間（什麼時候？）', speak: '時間，即故事在什麼時候發生。' },
-        { key: 'place', label: '地點（在什麼地方？）', speak: '地點，即故事在什麼地方發生。' },
-        { key: 'character', label: '人物（有誰出現？）', speak: '人物，即故事中有哪些主角。' },
-        { key: 'cause', label: '起因（發生了什麼事？）', speak: '起因，即突然發生了什麼事情或意外。' },
-        { key: 'plan', label: '計劃（想到什麼辦法？）', speak: '計劃，即主角想到什麼解決辦法。' },
-        { key: 'action', label: '經過（如何行動？）', speak: '經過，即主角如何一步步解決難題。' },
-        { key: 'result', label: '結果（最後怎樣？）', speak: '結果，即事情最後如何收結。' },
-        { key: 'feeling', label: '感受（心情如何？）', speak: '感受，即主角最後內心的感受。' }
-      ];
-      const checkedCount = Object.values(narrativeChecklist).filter(Boolean).length;
+      if (narPhase === 'demo_probe') {
+        const probedCount = lvEls.filter((e) => narDemoProbed[e.key]).length;
+        const pct = Math.round((probedCount / Math.max(1, lvEls.length)) * 100);
+        const railHTML = lvEls
+          .map((el) => {
+            const probed = Boolean(narDemoProbed[el.key]);
+            const isOpen = narDemoOpenPromptKey === el.key;
+            return `
+              <div class="sg-probe-item ${probed ? 'is-probed' : ''}">
+                <div class="sg-probe-main">
+                  <div class="sg-rail-thumb">${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}</div>
+                  <div class="sg-probe-info">
+                    <strong>${escapeHtml(el.label)}</strong>
+                    <div class="sg-probe-actions">
+                      <button type="button" class="btn btn-soft btn-xs" data-nar-probe-toggle="${escapeHtml(el.key)}" aria-expanded="${isOpen}">💡 提示問題</button>
+                      <button type="button" class="btn ${probed ? 'btn-mint' : 'btn-outline'} btn-xs" data-nar-probe-tick="${escapeHtml(el.key)}">
+                        ${probed ? `${ico('check-circle')} 已回答 ✓` : '✓ 已回答'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div class="sg-probe-bubble" data-nar-probe-panel="${escapeHtml(el.key)}" ${isOpen ? '' : 'hidden'}>
+                  <span>${escapeHtml(el.probingQuestion)}</span>
+                  <button type="button" class="speak-inline-btn" data-speak-prompt="${escapeHtml(el.probingQuestion)}">${ico('volume')} 朗讀</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
 
-      stepBody = `
-        <div class="story-panels-grid" style="margin-bottom:18px;">${miniStrip}</div>
-        <div class="card card-sky" style="padding:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-            <h3 style="margin:0;">${ico('mic')} 小小說書人時間（100% 本機錄音，絕不上傳雲端）</h3>
-            <button type="button" class="speak-inline-btn" data-speak-text="請望着上方排好的圖畫，從第一格順序講述至最後一格，按黃色按鈕即可錄音回放。">${ico('volume')} 聽指引</button>
+        phaseBodyHTML = `
+          <div class="tip-banner" style="margin-bottom:14px;">
+            <div class="tip-avatar">${window.FungArt.getFungSirMedia('happy')}</div>
+            <div style="flex:1;min-width:0;">
+              <strong style="color:var(--sky-700);">示範故事：《${escapeHtml(demo.title)}》· 思考元素問答熱身</strong>
+              <p style="margin:4px 0 0;color:var(--ink-700);">
+                已按正確順序排列好故事文法元素！請家長引導孩子（或自己思考）逐項回答右方問題，有需要可按「💡 提示問題」。每次按下「✓ 已回答」，即會為下方按鈕注入魔法能量！
+              </p>
+            </div>
           </div>
-          <p style="margin:0 0 12px;font-size:0.92rem;color:var(--ink-700);">請望着上方排好的圖畫，由第 1 格順序講述至最後一格！錄音只會留存於本機裝置作自我回放，充分保障私隱。</p>
-          <div class="action-row">
-            <button type="button" class="btn ${isRecording && recordingTarget === 'narrative' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-nar">
-              ${isRecording && recordingTarget === 'narrative' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 開始錄製故事`}
+
+          <div class="nar-split-layout">
+            <div>
+              <div class="story-panels-grid is-2x2">${demoPanelsHTML}</div>
+            </div>
+            <aside class="sg-rail-card" aria-label="故事元素問題欄">
+              <div class="sg-rail-head">
+                <strong>故事元素順序（${lvEls.length} 項）</strong>
+                <small>由上至下逐項回答</small>
+              </div>
+              <div class="sg-probe-list">${railHTML}</div>
+            </aside>
+          </div>
+
+          <div class="nar-energy-dock">
+            <div class="nar-energy-status-row">
+              <strong id="nar-energy-count-label">已注入故事能量：${probedCount} / ${lvEls.length}</strong>
+              <small>回答全部問題即可啟動試講按鈕</small>
+            </div>
+            <div class="nar-energy-track">
+              <div class="nar-energy-fill" id="nar-energy-bar-fill" style="width:${pct}%;"></div>
+            </div>
+            <button type="button" class="btn ${probedCount >= lvEls.length ? 'btn-sun' : 'btn-soft'} btn-lg" id="btn-demo-to-tell" ${probedCount >= lvEls.length ? '' : 'disabled'}>
+              ${probedCount >= lvEls.length ? `${ico('sparkles')} 能量已注滿！試講示範故事 ${ico('arrow-right')}` : `回答全部 ${lvEls.length} 個元素即可繼續 ➡️`}
             </button>
+          </div>
+        `;
+      } else if (narPhase === 'demo_tell' || narPhase === 'demo_retry') {
+        const isRetry = narPhase === 'demo_retry';
+        const tickedTotal = lvEls.filter((e) => narParentTicks[e.key]).length;
+        const missedSet = new Set(narAttempt1Missed || []);
+        const railTickHTML = lvEls
+          .map((el) => {
+            const ticked = Boolean(narParentTicks[el.key]);
+            const wasMissed = isRetry && missedSet.has(el.key);
+            return `
+              <button type="button" class="sg-tick-row ${ticked ? 'is-ticked' : ''} ${wasMissed ? 'is-cue-focus' : ''}" data-nar-parent-tick="${escapeHtml(el.key)}" aria-pressed="${ticked}">
+                <div class="sg-rail-thumb">${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}</div>
+                <div class="sg-tick-meta">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <strong>${escapeHtml(el.label)}</strong>
+                    ${wasMissed ? '<span class="portal-tag tag-sun" style="font-size:0.72rem;">建議補充</span>' : ''}
+                  </div>
+                  ${isRetry ? `<span class="sg-cue-pill">💬 提示字詞：${escapeHtml(el.cueWord)}</span>` : `<span class="sg-tick-sub">有說出時請點按記錄</span>`}
+                </div>
+                <span class="sg-tick-badge" data-tick-mark>${ticked ? '✓ 已運用' : '未點選'}</span>
+              </button>
+            `;
+          })
+          .join('');
+
+        phaseBodyHTML = `
+          <div class="card card-sky" style="padding:16px;margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;font-size:1.15rem;color:var(--sky-700);">
+                  ${isRetry ? '加入提示字詞，再試說一次完整故事！' : '現在，請你由第一張圖開始，嘗試完整說一次又長、又動聽的故事！'}
+                </h2>
+                <p style="margin:6px 0 0;font-size:0.9rem;color:var(--ink-700);">
+                  ${
+                    isRetry
+                      ? '右方已附上每個元素的「提示字詞」（如「突然⋯⋯」、「之後⋯⋯」），用不齊也沒有關係！'
+                      : '在學生說故事時，請家長一聽到有運用到某個元素，在右方按下相應的元素！若沒有，請留空。'
+                  }
+                </p>
+              </div>
+              <button type="button" class="speak-inline-btn" data-speak-text="現在，請你由第一張圖開始，嘗試完整說一次又長、又動聽的故事！">${ico('volume')} 聽指引</button>
+            </div>
+          </div>
+
+          <div class="nar-split-layout">
+            <div>
+              <div class="story-panels-grid is-2x2">${demoPanelsHTML}</div>
+              <div class="nar-rec-bar">
+                <button type="button" class="btn ${isRecording && recordingTarget === 'narrative' ? 'recording-pulse' : 'btn-sun'}" id="btn-nar-rec-321">
+                  ${isRecording && recordingTarget === 'narrative' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 倒數 3-2-1 開始錄音`}
+                </button>
+                <span class="rec-live-pill" id="nar-rec-countdown-badge" hidden>⏱️ 準備：3⋯</span>
+                ${renderRecordingTimerHTML('narrative')}
+                ${lastRecordingUrl && recordingTarget === 'narrative' ? `<button type="button" class="btn btn-mint" id="btn-play-rec">${ico('play')} 按這裏聽回故事錄音</button>` : ''}
+              </div>
+            </div>
+            <aside class="sg-rail-card">
+              <div class="sg-rail-head">
+                <strong id="nar-ticked-count">已記錄元素：${tickedTotal} / ${lvEls.length}</strong>
+                <small>${isRetry ? '含提示字詞支援' : '家長即時點選記錄'}</small>
+              </div>
+              <div class="sg-tick-list">${railTickHTML}</div>
+            </aside>
+          </div>
+
+          <div class="action-row" style="margin-top:16px;justify-content:center;">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-nar-done-telling">${ico('check-circle')} 我已經說完故事了！</button>
+          </div>
+        `;
+      } else if (narPhase === 'demo_feedback') {
+        const usedEls = (narAttempt1Used || []).map(getElementMeta).filter(Boolean);
+        const missedEls = (narAttempt1Missed || []).map(getElementMeta).filter(Boolean);
+        phaseBodyHTML = `
+          <div class="sg-feedback-card card">
+            <div class="sg-feedback-hero">
+              <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+              <div>
+                <h2 style="margin:0;color:var(--sky-700);">太棒了！你勇敢地說完示範故事了！</h2>
+                <p style="margin:4px 0 0;color:var(--ink-700);">你剛才成功運用了 <strong>${usedEls.length}</strong> 個故事元素：</p>
+              </div>
+            </div>
+            <div class="sg-used-chips">
+              ${usedEls.length > 0 ? usedEls.map((e) => `<span class="portal-tag tag-mint">✓ ${escapeHtml(e.label)}</span>`).join('') : '<span class="portal-tag tag-cream">剛開始熱身，繼續加油！</span>'}
+            </div>
+            <div class="sg-missed-box">
+              <h3 style="margin:0 0 8px;font-size:1rem;color:var(--sun-700);">💡 還可以加入這些元素令故事更精彩：</h3>
+              <div class="sg-missed-grid">
+                ${missedEls
+                  .map(
+                    (el) => `
+                  <div class="sg-missed-item">
+                    <div class="sg-rail-thumb">${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}</div>
+                    <div style="flex:1;min-width:0;">
+                      <strong>${escapeHtml(el.label)}</strong>
+                      <p style="margin:2px 0 4px;font-size:0.86rem;color:var(--ink-700);">提示問題：${escapeHtml(el.probingQuestion)}</p>
+                      <button type="button" class="speak-inline-btn" data-speak-prompt="${escapeHtml(el.probingQuestion)}">${ico('volume')} 聽問題</button>
+                    </div>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+              <p style="margin:12px 0 0;font-weight:700;color:var(--ink-900);">
+                想好之後請按「OK！」，我們會加上「提示字詞」（如「突然⋯⋯」、「之後⋯⋯」）再試說一次，用不齊也沒有關係！
+              </p>
+            </div>
+            <div class="action-row" style="margin-top:16px;justify-content:center;">
+              <button type="button" class="btn btn-sun btn-lg" id="btn-nar-retry-cues">${ico('sparkles')} OK！加上提示字詞再試講一次</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // demo_done
+        const hasAudio = Boolean(lastRecordingUrl && recordingTarget === 'narrative');
+        phaseBodyHTML = `
+          <div class="sg-feedback-card card">
+            <div class="sg-feedback-hero">
+              <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+              <div>
+                <h2 style="margin:0;color:var(--mint-600);">示範熱身完成！做得非常棒！</h2>
+                <p style="margin:4px 0 0;color:var(--ink-700);">
+                  你已經掌握說好一個故事的方法，無論用齊多少個元素，勇敢開口表達就是最值得讚賞的進步！
+                </p>
+              </div>
+            </div>
+            <div class="action-row" style="margin-top:18px;justify-content:center;flex-wrap:wrap;">
+              ${hasAudio ? `<button type="button" class="btn btn-mint btn-lg" id="btn-play-rec">${ico('play')} 按這裏聽回故事錄音</button>` : ''}
+              <button type="button" class="btn btn-primary btn-lg" id="btn-nar-demo-start-practice">
+                ${ico('play')} 開始練習故事（故事 1 / ${narQueue.length}）
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // -------- STAGE 4 & 5: PRACTICE STORIES (1 of x .. x of x + Adaptive IS1/IS2/DS1) --------
+    else if (narPhase === 'practice') {
+      const story = getActivePracticeStory();
+      const totalStories = narQueue.length;
+      const curNum = narQueueIdx + 1;
+      const remainingStories = Math.max(0, totalStories - curNum);
+      const scaffoldMeta = getScaffoldMeta(narScaffold);
+      const incentiveText = getStoryPetIncentiveText(stu, remainingStories);
+
+      const freePickerHTML =
+        mission.isRestricted && mission.needsNarrative
+          ? ''
+          : `<details class="sg-free-picker">
+               <summary>📚 自由更換題目：目前為「${escapeHtml(story.codeLabel)} ${escapeHtml(story.title)}」（共 10 個故事可選）</summary>
+               <div class="sg-free-grid">
+                 ${state.stories
+                   .map(
+                     (st) => `
+                   <button type="button" class="sg-free-chip ${st.id === story.id ? 'is-selected' : ''}" data-nar-free-story="${escapeHtml(st.id)}">
+                     <div class="sg-free-thumb">${window.FungArt.getStoryPanelSVG(st.thumbArtKey)}</div>
+                     <span><strong>${escapeHtml(st.codeLabel)}</strong> ${escapeHtml(st.title)}</span>
+                   </button>`
+                   )
+                   .join('')}
+               </div>
+             </details>`;
+
+      const headerBannerHTML = `
+        <div class="sg-practice-head card card-sky" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span class="portal-tag tag-sun">故事 ${curNum} / ${totalStories}</span>
+              <strong style="font-size:1.12rem;color:var(--sky-700);">${escapeHtml(story.codeLabel)} 《${escapeHtml(story.title)}》</strong>
+            </div>
+            <span class="portal-tag ${scaffoldMeta.tagClass}">${escapeHtml(scaffoldMeta.label)}</span>
+          </div>
+          <p style="margin:6px 0 0;font-size:0.9rem;color:var(--ink-700);">${escapeHtml(incentiveText)}</p>
+        </div>
+        ${freePickerHTML}
+      `;
+
+      let practiceBody = '';
+      if (narStoryStage === 'arrange') {
+        const panelsHTML = narOrder
+          .map((pid, idx) => {
+            const panel = story.panels.find((p) => p.id === pid);
+            if (!panel) return '';
+            const isSelected = selectedSwapIndex === idx;
+            const isRightSpot = orderChecked && panel.order === idx + 1;
+            return `
+              <div class="story-panel-card ${isSelected ? 'is-selected' : ''} ${isRightSpot ? 'is-correct' : ''}">
+                <div class="story-panel-art">${window.FungArt.getStoryPanelSVG(panel.artKey, panel.imageUrl)}</div>
+                <div class="story-panel-body">
+                  <div class="panel-order-bar">
+                    <span class="order-badge">${idx + 1}</span>
+                    <div style="display:flex;gap:4px;">
+                      <button type="button" class="btn btn-outline btn-sm" data-nar-move-panel="${idx}" data-dir="-1" ${idx === 0 ? 'disabled' : ''}>◀</button>
+                      <button type="button" class="btn btn-soft btn-sm" data-nar-swap-panel="${idx}">${isSelected ? '已選取' : '調位'}</button>
+                      <button type="button" class="btn btn-outline btn-sm" data-nar-move-panel="${idx}" data-dir="1" ${idx === narOrder.length - 1 ? 'disabled' : ''}>▶</button>
+                    </div>
+                  </div>
+                  <small style="color:var(--ink-500);">${isRightSpot ? '此格位置正確！' : '點擊「調位」或 ◀▶ 排好先後次序'}</small>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        practiceBody = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+            <p style="margin:0;color:var(--ink-700);"><strong>第一步：排圖卡次序</strong> — 請先排好這 4 張故事圖卡的正確先後次序，再開始說故事。</p>
+            <button type="button" class="speak-inline-btn" data-speak-text="請先把這四張故事圖卡排好正確次序，再按檢查故事順序。">${ico('volume')} 聽指引</button>
+          </div>
+          <div class="story-panels-grid">${panelsHTML}</div>
+          <div class="action-row" style="margin-top:16px;">
+            <button type="button" class="btn btn-primary" id="btn-nar-check-panel-order">${ico('check-circle')} 檢查故事順序</button>
+            <button type="button" class="btn btn-soft" id="btn-nar-auto-panel-order">${ico('sparkles')} 由馮Sir協助排列</button>
+          </div>
+        `;
+      } else if (narStoryStage === 'is1_flash') {
+        const flashCardsHTML = lvEls
+          .map(
+            (el) => `
+            <div class="sg-flash-card">
+              ${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}
+              <span>${escapeHtml(el.label)}</span>
+            </div>`
+          )
+          .join('');
+        const pct = Math.max(0, Math.round((narIs1Countdown / 10) * 100));
+        practiceBody = `
+          <div class="nar-is1-overlay" role="dialog" aria-modal="true" aria-labelledby="nar-is1-title">
+            <div class="nar-is1-card">
+              <span class="portal-tag tag-mint">⬆️ 進階挑戰 IS1</span>
+              <h2 id="nar-is1-title" style="margin:8px 0 4px;color:var(--sky-700);">💬 記得運用所有故事元素呀！</h2>
+              <p style="margin:0 0 12px;color:var(--ink-700);font-size:0.92rem;">
+                請趁這 10 秒記住這 ${lvEls.length} 個元素，倒數結束後圖卡提示會自動收起喔！
+              </p>
+              <div class="nar-is1-grid">${flashCardsHTML}</div>
+              <div class="nar-energy-track" style="margin:14px 0 8px;">
+                <div class="nar-energy-fill" id="nar-is1-bar-fill" style="width:${pct}%;"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <strong style="color:var(--sky-700);">倒數 <span id="nar-is1-sec">${narIs1Countdown}</span> 秒後自動開始⋯</strong>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-nar-is1-close-now">我記住了，立即開始 ➡️</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (narStoryStage === 'tell' || narStoryStage === 'retry') {
+        const isRetry = narStoryStage === 'retry';
+        const orderedPanels = [...story.panels].sort((a, b) => a.order - b.order);
+        const panels2x2HTML = orderedPanels
+          .map(
+            (p) => `
+            <div class="story-panel-card">
+              <div class="story-panel-art">${window.FungArt.getStoryPanelSVG(p.artKey, p.imageUrl)}</div>
+              <div class="story-panel-body" style="padding:8px 10px;">
+                <div class="panel-order-bar"><span class="order-badge">${p.order}</span><small style="color:var(--ink-500);">第 ${p.order} 格</small></div>
+              </div>
+            </div>`
+          )
+          .join('');
+
+        const tickedTotal = lvEls.filter((e) => narParentTicks[e.key]).length;
+        const missedSet = new Set(narAttempt1Missed || []);
+        const isHighScaffoldNoVisualBar = (narScaffold === 'IS1' || narScaffold === 'IS2') && !isRetry;
+        const showCueWords = narScaffold === 'DS1' || isRetry;
+
+        const recBarHTML = `
+          <div class="nar-rec-bar">
+            <button type="button" class="btn ${isRecording && recordingTarget === 'narrative' ? 'recording-pulse' : 'btn-sun'}" id="btn-nar-rec-321">
+              ${isRecording && recordingTarget === 'narrative' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 倒數 3-2-1 開始錄音`}
+            </button>
+            <span class="rec-live-pill" id="nar-rec-countdown-badge" hidden>⏱️ 準備：3⋯</span>
             ${renderRecordingTimerHTML('narrative')}
+            ${lastRecordingUrl && recordingTarget === 'narrative' ? `<button type="button" class="btn btn-mint" id="btn-play-rec">${ico('play')} 按這裏聽回故事錄音</button>` : ''}
+          </div>
+        `;
+
+        if (isHighScaffoldNoVisualBar) {
+          const textOnlyChecksHTML = lvEls
+            .map((el) => {
+              const checked = Boolean(narParentTicks[el.key]);
+              return `
+                <label class="nar-textonly-chip ${checked ? 'is-ticked' : ''}">
+                  <input type="checkbox" data-nar-parent-tick="${escapeHtml(el.key)}" ${checked ? 'checked' : ''} />
+                  <span>${escapeHtml(el.label)}</span>
+                </label>
+              `;
+            })
+            .join('');
+
+          practiceBody = `
+            <div class="sg-verbal-cue-banner">
+              <div>
+                <strong>${narScaffold === 'IS2' ? '🌟 獨立挑戰（IS2 · 純口頭提示）' : '⚡ 升級挑戰（IS1 · 無視覺圖卡）'}</strong>
+                <p style="margin:4px 0 0;">💬 「記得運用所有故事元素呀！」請先聽完提示並看著圖畫說出完整故事！</p>
+              </div>
+              <button type="button" class="speak-inline-btn" data-speak-text="記得運用所有故事元素呀！請由第一張圖開始，嘗試完整說一次又長、又動聽的故事。">${ico('volume')} 聽提示</button>
+            </div>
+            <div class="story-panels-grid is-2x2">${panels2x2HTML}</div>
+            ${recBarHTML}
+            <div class="nar-textonly-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                <strong style="color:var(--sky-700);">請家長／學生在說完故事後，點選剛才有用到的元素：</strong>
+                <span class="portal-tag tag-sky" id="nar-ticked-count">已記錄元素：${tickedTotal} / ${lvEls.length}</span>
+              </div>
+              <div class="nar-textonly-grid">${textOnlyChecksHTML}</div>
+            </div>
+            <div class="action-row" style="margin-top:16px;justify-content:center;">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-nar-done-telling">${ico('check-circle')} 我已經說完故事了！</button>
+            </div>
+          `;
+        } else {
+          const visualRailHTML = lvEls
+            .map((el) => {
+              const ticked = Boolean(narParentTicks[el.key]);
+              const wasMissed = isRetry && missedSet.has(el.key);
+              return `
+                <div class="sg-practice-el-row ${ticked ? 'is-ticked' : ''} ${wasMissed ? 'is-cue-focus' : ''}">
+                  <button type="button" class="sg-el-speak-btn" data-speak-el-probe="${escapeHtml(el.key)}" title="按此直接聽提示問題錄音">
+                    <div class="sg-rail-thumb">${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}</div>
+                    <div class="sg-tick-meta">
+                      <strong>${escapeHtml(el.label)} ${ico('volume')}</strong>
+                      ${
+                        showCueWords
+                          ? `<span class="sg-cue-pill">💬 提示字詞：${escapeHtml(el.cueWord)}</span>`
+                          : `<span class="sg-tick-sub">點圖卡可聽問題錄音</span>`
+                      }
+                    </div>
+                  </button>
+                  <button type="button" class="sg-el-tick-btn ${ticked ? 'is-ticked' : ''}" data-nar-parent-tick="${escapeHtml(el.key)}" aria-pressed="${ticked}">
+                    <span data-tick-mark>${ticked ? '✓ 已運用' : '未點選'}</span>
+                  </button>
+                </div>
+              `;
+            })
+            .join('');
+
+          practiceBody = `
+            <div class="tip-banner" style="margin-bottom:14px;">
+              <div class="tip-avatar">${window.FungArt.getFungSirMedia('happy')}</div>
+              <div style="flex:1;min-width:0;">
+                <strong style="color:var(--sky-700);">${isRetry ? '加上提示字詞，再試講一次故事！' : '現在，請你由第一張圖開始，嘗試完整說一次又長、又動聽的故事！'}</strong>
+                <p style="margin:4px 0 0;color:var(--ink-700);">
+                  輕按右方任何元素圖卡可直接聆聽提示問題語音；家長聽到學生運用到某個元素時，請按右邊「未點選」記錄（沒有用到則留空）。
+                </p>
+              </div>
+            </div>
+            <div class="nar-split-layout">
+              <div>
+                <div class="story-panels-grid is-2x2">${panels2x2HTML}</div>
+                ${recBarHTML}
+              </div>
+              <aside class="sg-rail-card">
+                <div class="sg-rail-head">
+                  <strong id="nar-ticked-count">已記錄元素：${tickedTotal} / ${lvEls.length}</strong>
+                  <small>${showCueWords ? 'DS1 / 提示字詞模式' : '點圖聽問題 · 右邊記錄'}</small>
+                </div>
+                <div class="sg-tick-list">${visualRailHTML}</div>
+              </aside>
+            </div>
+            <div class="action-row" style="margin-top:16px;justify-content:center;">
+              <button type="button" class="btn btn-primary btn-lg" id="btn-nar-done-telling">${ico('check-circle')} 我已經說完故事了！</button>
+            </div>
+          `;
+        }
+      } else if (narStoryStage === 'feedback') {
+        const usedEls = (narAttempt1Used || []).map(getElementMeta).filter(Boolean);
+        const missedEls = (narAttempt1Missed || []).map(getElementMeta).filter(Boolean);
+        practiceBody = `
+          <div class="sg-feedback-card card">
+            <div class="sg-feedback-hero">
+              <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+              <div>
+                <h2 style="margin:0;color:var(--sky-700);">你非常努力地說完了《${escapeHtml(story.title)}》！</h2>
+                <p style="margin:4px 0 0;color:var(--ink-700);">今次成功運用了 <strong>${usedEls.length} / ${lvEls.length}</strong> 個元素：</p>
+              </div>
+            </div>
+            <div class="sg-used-chips">
+              ${usedEls.length > 0 ? usedEls.map((e) => `<span class="portal-tag tag-mint">✓ ${escapeHtml(e.label)}</span>`).join('') : '<span class="portal-tag tag-cream">已勇敢完成第一次嘗試！</span>'}
+            </div>
+            <div class="sg-missed-box">
+              <h3 style="margin:0 0 8px;font-size:1rem;color:var(--sun-700);">💡 試試加入以下未用到的元素：</h3>
+              <div class="sg-missed-grid">
+                ${missedEls
+                  .map(
+                    (el) => `
+                  <div class="sg-missed-item">
+                    <div class="sg-rail-thumb">${window.FungArt.getStoryElementMedia(el.iconKey, el.label)}</div>
+                    <div style="flex:1;min-width:0;">
+                      <strong>${escapeHtml(el.label)}</strong>
+                      <p style="margin:2px 0 4px;font-size:0.86rem;color:var(--ink-700);">提示問題：${escapeHtml(el.probingQuestion)}</p>
+                      <button type="button" class="speak-inline-btn" data-speak-prompt="${escapeHtml(el.probingQuestion)}">${ico('volume')} 聽問題</button>
+                    </div>
+                  </div>`
+                  )
+                  .join('')}
+              </div>
+              <p style="margin:12px 0 0;font-weight:700;color:var(--ink-900);">
+                想好之後請按「OK！」，我們會加上「提示字詞」協助你再試說一次，用不齊也沒有關係！
+              </p>
+            </div>
+            <div class="action-row" style="margin-top:16px;justify-content:center;">
+              <button type="button" class="btn btn-sun btn-lg" id="btn-nar-retry-cues">${ico('sparkles')} OK！加上提示字詞再試講一次</button>
+            </div>
+          </div>
+        `;
+      } else {
+        // story_done
+        const hasAudio = Boolean(lastRecordingUrl && recordingTarget === 'narrative');
+        const lastRec = narSessionRecords[narSessionRecords.length - 1];
+        const finalEls = (lastRec ? lastRec.finalUsed : []).map(getElementMeta).filter(Boolean);
+        const isLast = narQueueIdx >= narQueue.length - 1;
+        practiceBody = `
+          <div class="sg-feedback-card card">
+            <div class="sg-feedback-hero">
+              <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+              <div>
+                <h2 style="margin:0;color:var(--mint-600);">👏 ${escapeHtml(story.codeLabel)} 《${escapeHtml(story.title)}》完成啦！</h2>
+                <p style="margin:4px 0 0;color:var(--ink-700);">
+                  你的表達非常用心！無論使用了多少個元素，每一次完整講故事都在鍛鍊你的組織與語言能力！
+                  ${lastRec && lastRec.starsEarned > 0 ? `<strong style="color:var(--sun-700);">（已獲得 +${lastRec.starsEarned} 顆語言能量星！）</strong>` : ''}
+                </p>
+              </div>
+            </div>
+            <div class="sg-used-chips">
+              ${finalEls.map((e) => `<span class="portal-tag tag-mint">✓ ${escapeHtml(e.label)}</span>`).join('')}
+            </div>
             ${
-              lastRecordingUrl && recordingTarget === 'narrative'
-                ? `<button type="button" class="btn btn-mint" id="btn-play-rec">${ico('play')} 播放我的故事</button>`
+              !isLast && narNextScaffoldPreview
+                ? `<div class="privacy-callout" style="margin-top:12px;">${escapeHtml(narNextScaffoldPreview)}</div>`
                 : ''
             }
+            <div class="action-row" style="margin-top:18px;justify-content:center;flex-wrap:wrap;">
+              ${hasAudio ? `<button type="button" class="btn btn-mint btn-lg" id="btn-play-rec">${ico('play')} 按這裏聽回故事錄音</button>` : ''}
+              <button type="button" class="btn btn-primary btn-lg" id="btn-nar-next-story">
+                ${isLast ? `${ico('sparkles')} 完成今日全部故事！查看總結報告` : `前往下一個故事（故事 ${narQueueIdx + 2} / ${narQueue.length}） ${ico('arrow-right')}`}
+              </button>
+            </div>
           </div>
-        </div>
-        <div style="margin-top:18px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
-            <h3 style="margin:0;">${ico('check-circle')} 故事元素自評表（已包含 ${checkedCount} / 8 個元素）</h3>
-            <button type="button" class="speak-inline-btn" data-speak-text="請與家長一同核對剛才是否包含以下故事元素，勾選最少四項即可完成任務並獲得五顆能量星。">${ico('volume')} 聽說明</button>
+        `;
+      }
+
+      phaseBodyHTML = `${headerBannerHTML}${practiceBody}`;
+    }
+
+    // -------- STAGE 6: SESSION SUMMARY / PROGRESS PAGE --------
+    else {
+      const elapsedSec = Math.max(1, Math.round((Date.now() - (narSessionStartedAt || Date.now())) / 1000));
+      const mins = Math.floor(elapsedSec / 60);
+      const secs = elapsedSec % 60;
+      const durationStr = mins > 0 ? `${mins} 分 ${secs} 秒` : `${secs} 秒`;
+      const uniqueUsedKeys = Array.from(
+        new Set(narSessionRecords.flatMap((r) => [...(r.attempt1Used || []), ...(r.finalUsed || [])]))
+      );
+      const pet = stu ? getPetMeta(stu.petId) : { name: '小寵物' };
+
+      phaseBodyHTML = `
+        <div class="sg-summary-card card">
+          <div class="sg-summary-hero">
+            <div class="hero-mascot-frame" style="width:92px;height:92px;">${window.FungArt.getFungSirMedia('celebrate')}</div>
+            ${stu ? `<div class="hero-mascot-frame" style="width:92px;height:92px;">${window.FungArt.getPetAvatarSVG(stu.petId)}</div>` : ''}
           </div>
-          <p style="margin:0 0 10px;font-size:0.9rem;color:var(--ink-500);">請與家長一同核對剛才是否說出以下元素，勾選最少 4 項即可完成任務並領取 +5 能量星（點擊朗讀按鈕可聽取項目）。</p>
-          <div class="checklist-grid">
-            ${checkItems
+          <h2 style="margin:10px 0 4px;font-size:1.45rem;color:var(--sky-700);">🎉 今日故事小導演大功告成！</h2>
+          <p style="margin:0 0 14px;color:var(--ink-700);">
+            ${stu ? `${escapeHtml(formatStudentDisplay(stu))}，你和「${escapeHtml(pet.name)}」完成了今天的全部故事任務，表現值得大力嘉許！` : '你完成了今天的全部故事任務！'}
+          </p>
+
+          <div class="sg-summary-kpis">
+            <div class="sg-kpi-pill"><strong>📖 ${narSessionRecords.length} 個故事</strong><small>今日完成數量</small></div>
+            <div class="sg-kpi-pill is-sun"><strong>⭐ +${narSessionStarsEarned} 顆</strong><small>今日獲得能量星</small></div>
+            <div class="sg-kpi-pill is-mint"><strong>⏱️ ${durationStr}</strong><small>專注練習時間</small></div>
+            <div class="sg-kpi-pill"><strong>🧩 ${uniqueUsedKeys.length} / ${lvEls.length}</strong><small>成功運用故事元素</small></div>
+          </div>
+
+          <div style="margin:16px 0;text-align:left;">
+            <strong style="font-size:0.9rem;color:var(--sky-700);display:block;margin-bottom:6px;">✨ 今日成功運用到的故事元素：</strong>
+            <div class="sg-used-chips">
+              ${uniqueUsedKeys
+                .map((k) => getElementMeta(k))
+                .filter(Boolean)
+                .map((e) => `<span class="portal-tag tag-mint">✓ ${escapeHtml(e.label)}</span>`)
+                .join('') || '<span class="portal-tag tag-cream">已勇敢開口練習說故事</span>'}
+            </div>
+          </div>
+
+          <div class="sg-summary-list">
+            ${narSessionRecords
               .map(
-                (item) => `
-                <label class="check-tile ${narrativeChecklist[item.key] ? 'is-checked' : ''}" style="justify-content:space-between;">
-                  <span style="display:flex;align-items:center;gap:8px;">
-                    <input type="checkbox" data-nar-check="${item.key}" ${narrativeChecklist[item.key] ? 'checked' : ''}/>
-                    <span>${item.label}</span>
-                  </span>
-                  <button type="button" class="speak-inline-btn" data-speak-checklist="${escapeHtml(item.speak)}" aria-label="朗讀 ${escapeHtml(item.label)}">${ico('volume')}</button>
-                </label>
-              `
+                (r) => `
+              <div class="sg-summary-row">
+                <div class="sg-summary-thumb">${window.FungArt.getStoryPanelSVG(r.thumbArtKey)}</div>
+                <div style="flex:1;min-width:0;">
+                  <strong>${escapeHtml(r.codeLabel)} 《${escapeHtml(r.title)}》</strong>
+                  <div style="font-size:0.8rem;color:var(--ink-500);">${escapeHtml(r.scaffoldLabel)} · 成功運用 ${r.finalUsed.length}/${r.totalElCount} 元素</div>
+                </div>
+                <span class="portal-tag tag-sun">+${r.starsEarned} ⭐</span>
+              </div>`
               )
               .join('')}
           </div>
-          <button type="button" class="btn btn-primary" id="btn-finish-story">${ico('star')} 完成故事敍事任務 (+5 語言能量星)</button>
+
+          <div class="action-row" style="margin-top:20px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sun btn-lg" data-nav="pet">${ico('paw')} 去打扮我的寵物</button>
+            <button type="button" class="btn btn-primary btn-lg" data-nav="map">${ico('map')} 前往香港任務地圖</button>
+            <button type="button" class="btn btn-soft" id="btn-nar-restart-session">🔄 再練習一組故事</button>
+            <button type="button" class="btn btn-outline" data-nav="home">${ico('home')} 返回首頁</button>
+          </div>
         </div>
       `;
     }
@@ -2610,15 +3555,13 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">${ico('book')} 故事小導演（6 個分級香港故事）</h1>
-            <p class="section-sub">${escapeHtml(story.description)}</p>
+            <h1 class="section-title">${ico('book')} 故事小導演 · 故事文法訓練室</h1>
+            <p class="section-sub">從認識故事文法元素、排列順序、示範熱身到 10 個生活 4 格故事動態進階練習。</p>
           </div>
-          <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(story.title)}。${escapeHtml(story.description)}">${ico('volume')} 聽故事介紹</button>
+          ${levelBadgeHTML}
         </div>
-        ${tierFilterHTML}
-        <div class="sound-pills">${storySwitcher}</div>
-        ${stepIndicator}
-        ${stepBody}
+        ${ribbonHTML}
+        ${phaseBodyHTML}
       </section>
     `;
   }
@@ -3751,6 +4694,8 @@
     const baseSite =
       ((window.FUNG_CONFIG && window.FUNG_CONFIG.siteBaseUrl) || window.location.href.split('?')[0]).split('?')[0];
     const loginUrl = `${baseSite}?code=${encodeURIComponent(stu.code)}`;
+    const hasStory = cleanTargets.some((t) => /^story-|^narrative$/.test(String(t)));
+    const narLv = stu && stu.artLevelProgress && stu.artLevelProgress._narrativeLevel === 'full' ? '完整（9 元素）' : '基本（7 元素）';
     const targetLines =
       cleanTargets.length > 0
         ? cleanTargets.map((t, idx) => `${idx + 1}. ${describeTarget(t).label}`).join('\n')
@@ -3760,9 +4705,12 @@
       `學生編號：${stu.code}（${formatStudentDisplay(stu)}）`,
       `本週指定練習目標（建議每週 ${targetCount} 次 · 每次約 5 分鐘）：`,
       targetLines,
+      hasStory ? `故事元素級別：${narLv}` : '',
       `專屬一按登入連結（或掃描手冊 QR 通行證）：`,
       loginUrl
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
   }
 
   function copyTextWithToast(text, successMsg) {
@@ -3913,13 +4861,36 @@
       })
       .join('');
 
+    const stuProg = targetStu.artLevelProgress || {};
+    const curNarLevel = stuProg._narrativeLevel === 'full' ? 'full' : 'basic';
+    const storyHistoryMap = stuProg._assignedStoryHistory || {};
+    const completedStoriesSet = new Set(targetStu.completedStories || []);
+
     const storyChecks = state.stories
       .map((st) => {
         const checked = currentSet.has(st.id);
+        const prevDate = storyHistoryMap[st.id] || '';
+        const isDone = completedStoriesSet.has(st.id);
+        const thumbHTML = window.FungArt.getStoryPanelSVG(st.thumbArtKey || (st.panels && st.panels[0] && st.panels[0].artKey) || '');
         return `
-        <label class="assign-check-pill">
-          <input type="checkbox" name="assign-target" value="${escapeHtml(st.id)}" ${checked ? 'checked' : ''} />
-          <span>${ico('book')} ${escapeHtml(st.title)}</span>
+        <label class="assign-story-card ${checked ? 'is-selected' : ''}">
+          <div class="assign-story-check-top">
+            <span class="assign-story-code-wrap">
+              <input type="checkbox" name="assign-target" value="${escapeHtml(st.id)}" ${checked ? 'checked' : ''} />
+              <span class="assign-story-code">${escapeHtml(st.codeLabel || st.id)}</span>
+            </span>
+            <div class="assign-story-tags">
+              ${prevDate ? `<span class="portal-tag tag-sun" title="曾於 ${escapeHtml(prevDate)} 指派過給此學生">📌 曾派 ${escapeHtml(prevDate)}</span>` : ''}
+              ${isDone ? `<span class="portal-tag tag-mint">✅ 已完成</span>` : ''}
+            </div>
+          </div>
+          <div class="assign-story-preview">
+            <div class="assign-story-thumb">${thumbHTML}</div>
+            <div class="assign-story-meta">
+              <strong class="assign-story-title">${escapeHtml(st.title)}</strong>
+              <span class="assign-story-summary">${escapeHtml(st.summary || st.description || '')}</span>
+            </div>
+          </div>
         </label>`;
       })
       .join('');
@@ -3954,7 +4925,7 @@
           <button type="button" class="btn btn-outline btn-sm" id="btn-close-assign">✕ 關閉</button>
         </div>
         <p style="margin:6px 0 10px;font-size:0.86rem;color:var(--ink-700);">
-          剔選目標音組、故事或複句連接詞（可選指定步驟）後，學生首頁會置頂顯示「馮Sir本週任務」；<strong>全部不勾選則開放全部練習</strong>。
+          剔選目標音組、故事（已附第一格縮圖及曾派紀錄）或複句連接詞後，學生首頁會置頂顯示「馮Sir本週任務」；<strong>全部不勾選則開放全部練習</strong>。
         </p>
         <form id="admin-assign-form" class="form-stack">
           <div>
@@ -3962,8 +4933,17 @@
             <div class="assign-pills-grid">${artChecks}</div>
           </div>
           <div>
-            <strong style="font-size:0.88rem;color:var(--sun-700);">分級故事：</strong>
-            <div class="assign-pills-grid">${storyChecks}</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:0.88rem;color:var(--sun-700);">說故事訓練（10 個 4 格生活故事 · 附第 1 格縮圖與曾派紀錄）：</strong>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;font-weight:700;color:var(--ink-900);">
+                <span>故事文法級別：</span>
+                <select id="assign-narrative-level" style="padding:5px 10px;border-radius:10px;border:1.5px solid var(--border-soft);background:#fff;font-weight:700;">
+                  <option value="basic" ${curNarLevel === 'basic' ? 'selected' : ''}>基本（7 元素：時/地/人/起因/經過/結果/感受）</option>
+                  <option value="full" ${curNarLevel === 'full' ? 'selected' : ''}>完整（9 元素：加入反應、計劃）</option>
+                </select>
+              </label>
+            </div>
+            <div class="assign-story-grid">${storyChecks}</div>
           </div>
           <div>
             <strong style="font-size:0.88rem;color:#7c3aed;">複句建築師（6 組核心連接詞，可指定步驟）：</strong>
@@ -4089,6 +5069,76 @@
             </div>
           </div>
         </div>
+
+        ${(() => {
+          const prog = targetStu.artLevelProgress || {};
+          const nLv = prog._narrativeLevel === 'full' ? 'full' : 'basic';
+          const nLvLabel = nLv === 'full' ? '完整（9 元素）' : '基本（7 元素）';
+          const histMap = prog._assignedStoryHistory || {};
+          const histKeys = Object.keys(histMap);
+          const recs = Array.isArray(prog._narrativeRecords) ? prog._narrativeRecords : [];
+          const allEls = window.FUNG_STORY_ELEMENTS || [];
+          const hitCounts = {};
+          const totalCounts = {};
+          recs.forEach((r) => {
+            (r.usedKeys || []).forEach((k) => {
+              hitCounts[k] = (hitCounts[k] || 0) + 1;
+              totalCounts[k] = (totalCounts[k] || 0) + 1;
+            });
+            (r.missingKeys || []).forEach((k) => {
+              totalCounts[k] = (totalCounts[k] || 0) + 1;
+            });
+          });
+          const elMasteryHTML = allEls
+            .filter((el) => nLv === 'full' || (el.levels && el.levels.includes('basic')))
+            .map((el) => {
+              const tot = totalCounts[el.key] || 0;
+              const hit = hitCounts[el.key] || 0;
+              const pctRate = tot > 0 ? Math.round((hit / tot) * 100) : null;
+              const cls = tot === 0 ? 'tag-cream' : pctRate >= 80 ? 'tag-mint' : pctRate >= 50 ? 'tag-sun' : 'tag-rose';
+              return `<span class="portal-tag ${cls}">${escapeHtml(el.label)}：${tot === 0 ? '未記錄' : `${hit}/${tot} (${pctRate}%)`}</span>`;
+            })
+            .join('');
+          const recentRecsHTML = recs
+            .slice(0, 6)
+            .map((r) => {
+              const missedNames = (r.missingKeys || [])
+                .map((k) => {
+                  const found = allEls.find((e) => e.key === k);
+                  return found ? found.label : k;
+                })
+                .join('、');
+              const totalElCount = (r.usedKeys || []).length + (r.missingKeys || []).length;
+              return `<div style="font-size:0.8rem;padding:6px 10px;border-radius:10px;background:#fff;border:1px solid var(--sky-100);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+                <span><strong>${escapeHtml(r.storyLabel || r.storyId)} ${escapeHtml(r.storyTitle || '')}</strong> · ${escapeHtml(r.scaffold || '標準')} · 第 ${Number(r.attempt || 1)} 次</span>
+                <span style="font-weight:700;color:${missedNames ? 'var(--rose-600)' : 'var(--mint-600)'};">${(r.usedKeys || []).length}/${totalElCount}${missedNames ? `（欠：${escapeHtml(missedNames)}）` : ' ✓ 全齊'}</span>
+              </div>`;
+            })
+            .join('');
+          return `
+            <div class="check-stat-box" style="margin-bottom:12px;background:var(--cream-50);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                <strong style="font-size:0.86rem;color:var(--sky-700);">📖 故事文法元素檢視（目前級別：${escapeHtml(nLvLabel)}）</strong>
+                ${
+                  histKeys.length > 0
+                    ? `<span style="font-size:0.78rem;color:var(--ink-700);">曾派故事：${histKeys
+                        .map((sid) => {
+                          const stObj = state.stories.find((s) => s.id === sid);
+                          return `${stObj ? stObj.codeLabel : sid}(${histMap[sid]})`;
+                        })
+                        .join('、')}</span>`
+                    : ''
+                }
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px;">${elMasteryHTML}</div>
+              ${
+                recs.length === 0
+                  ? '<p style="margin:0;font-size:0.8rem;color:var(--ink-500);">暫未有詳細故事元素評估紀錄（學生完成示範或故事練習後會自動寫入）。</p>'
+                  : `<div style="display:flex;flex-direction:column;gap:4px;">${recentRecsHTML}</div>`
+              }
+            </div>
+          `;
+        })()}
 
         <div style="margin-bottom:12px;">
           <strong style="font-size:0.84rem;color:var(--ink-700);display:block;margin-bottom:6px;">📋 最近練習紀錄（最多顯示 6 筆）：</strong>
@@ -5141,7 +6191,7 @@
     document.querySelectorAll('[data-launch-story]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const sid = btn.dataset.launchStory;
-        if (sid && sid !== 'narrative') initNarrativeStory(sid);
+        initNarrativeSession(getCurrentStudent(), sid && sid !== 'narrative' ? sid : null);
         navigate('narrative');
       });
     });
@@ -5518,116 +6568,655 @@
     const btnListenNext = document.getElementById('btn-listen-next');
     if (btnListenNext) btnListenNext.addEventListener('click', () => { prepareListenQuestion(); render(); });
 
-    // ---- Narrative events ----
-    document.querySelectorAll('[data-story-tier]').forEach((btn) => {
+    // ---- Narrative Story Grammar 6-Stage Clinical Engine (v4.1) events ----
+    document.querySelectorAll('[data-nar-set-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        storyTierFilter = btn.dataset.storyTier;
-        const match = state.stories.find((s) => storyTierFilter === 'ALL' || s.tier === storyTierFilter);
-        if (match) initNarrativeStory(match.id);
+        const nextLv = btn.dataset.narSetLevel === 'full' ? 'full' : 'basic';
+        narLevelOverride = nextLv;
+        setupNarrativeSelectAndOrder(nextLv);
+        narPhase = 'select_elements';
+        showToast(`已切換為「${nextLv === 'full' ? '完整（9 元素）' : '基本（7 元素）'}」訓練模式`);
         render();
       });
     });
-    document.querySelectorAll('[data-story-select]').forEach((btn) => {
-      btn.addEventListener('click', () => { initNarrativeStory(btn.dataset.storySelect); render(); });
-    });
-    document.querySelectorAll('[data-nar-step]').forEach((btn) => {
-      btn.addEventListener('click', () => { narrativeStep = Number(btn.dataset.narStep); render(); });
-    });
-    document.querySelectorAll('[data-swap-panel]').forEach((btn) => {
+
+    const btnSkipWarmup = document.getElementById('btn-nar-skip-warmup');
+    if (btnSkipWarmup) {
+      btnSkipWarmup.addEventListener('click', () => {
+        if (!Array.isArray(narQueue) || narQueue.length === 0) {
+          initNarrativeSession(getCurrentStudent());
+        }
+        narPhase = 'practice';
+        narQueueIdx = 0;
+        narScaffold = 'base';
+        narNextScaffoldPreview = '';
+        if (recordingTarget === 'narrative') lastRecordingUrl = null;
+        setupPracticeStoryStep(narQueue[0]);
+        render();
+      });
+    }
+
+    // Stage 1: Element Selection
+    document.querySelectorAll('[data-nar-pick-card]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.swapPanel);
+        const key = btn.dataset.narPickCard;
+        const cfg = getNarrativeConfig();
+        const dist = (cfg.distractors || []).find((d) => d.key === key);
+        if (dist) {
+          narWrongDistractorKey = key;
+          showToast(`💡 ${dist.hint}`);
+          render();
+          setTimeout(() => {
+            if (narWrongDistractorKey === key) {
+              narWrongDistractorKey = null;
+              const wrongEl = document.querySelector(`[data-nar-pick-card="${key}"]`);
+              if (wrongEl) wrongEl.classList.remove('is-wrong-shake');
+            }
+          }, 620);
+          return;
+        }
+        if (!narSelectedElKeys.has(key)) {
+          narSelectedElKeys.add(key);
+          if (window.FungSFX) window.FungSFX.gem(narSelectedElKeys.size);
+          const lvEls = getLevelElements(getNarrativeLevel(getCurrentStudent()));
+          if (narSelectedElKeys.size === lvEls.length) {
+            showToast('🎉 太棒了！你已找出全部故事元素！', true);
+          }
+          render();
+        }
+      });
+    });
+
+    const btnNarToOrder = document.getElementById('btn-nar-to-order');
+    if (btnNarToOrder) {
+      btnNarToOrder.addEventListener('click', () => {
+        const lv = getNarrativeLevel(getCurrentStudent());
+        const lvEls = getLevelElements(lv);
+        if (narSelectedElKeys.size < lvEls.length) {
+          showToast(`請先選出全部 ${lvEls.length} 個故事元素！`);
+          return;
+        }
+        narOrderSlots = new Array(lvEls.length).fill(null);
+        narOrderTray = shuffleArray(lvEls.map((e) => e.key));
+        narSelectedTrayKey = null;
+        narOrderChecked = false;
+        narPhase = 'order_elements';
+        render();
+      });
+    }
+
+    // Stage 2: Element Ordering (Tap + Drag-and-Drop across Setting / Event / Feeling)
+    const placeElementIntoSlot = (elKey, slotIdx) => {
+      if (!elKey || slotIdx < 0 || slotIdx >= narOrderSlots.length) return;
+      const existingIdx = narOrderSlots.indexOf(elKey);
+      if (existingIdx !== -1) narOrderSlots[existingIdx] = null;
+      narOrderTray = narOrderTray.filter((k) => k !== elKey);
+      const displaced = narOrderSlots[slotIdx];
+      if (displaced && displaced !== elKey) {
+        narOrderTray.push(displaced);
+      }
+      narOrderSlots[slotIdx] = elKey;
+      narSelectedTrayKey = null;
+      narOrderChecked = false;
+      if (window.FungSFX) window.FungSFX.tap();
+      render();
+    };
+
+    document.querySelectorAll('[data-tray-pick]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const key = card.dataset.trayPick;
+        narSelectedTrayKey = narSelectedTrayKey === key ? null : key;
+        render();
+      });
+      card.addEventListener('dragstart', (e) => {
+        if (e.dataTransfer) {
+          e.dataTransfer.setData('text/plain', card.dataset.trayPick);
+          e.dataTransfer.effectAllowed = 'move';
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-slot-idx]').forEach((slotEl) => {
+      const slotIdx = Number(slotEl.dataset.slotIdx);
+      slotEl.addEventListener('click', () => {
+        if (narSelectedTrayKey) {
+          placeElementIntoSlot(narSelectedTrayKey, slotIdx);
+          return;
+        }
+        const curKey = narOrderSlots[slotIdx];
+        if (curKey) {
+          narOrderSlots[slotIdx] = null;
+          if (!narOrderTray.includes(curKey)) narOrderTray.push(curKey);
+          narOrderChecked = false;
+          render();
+        } else {
+          showToast('請先點選下方的故事元素卡，再輕按此格放入！');
+        }
+      });
+      slotEl.addEventListener('dragstart', (e) => {
+        const curKey = narOrderSlots[slotIdx];
+        if (curKey && e.dataTransfer) {
+          e.dataTransfer.setData('text/plain', curKey);
+          e.dataTransfer.effectAllowed = 'move';
+        }
+      });
+      slotEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slotEl.classList.add('is-drag-over');
+      });
+      slotEl.addEventListener('dragleave', () => {
+        slotEl.classList.remove('is-drag-over');
+      });
+      slotEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slotEl.classList.remove('is-drag-over');
+        const droppedKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+        if (droppedKey) placeElementIntoSlot(droppedKey, slotIdx);
+      });
+    });
+
+    const trayDropArea = document.getElementById('sg-order-tray');
+    if (trayDropArea) {
+      trayDropArea.addEventListener('dragover', (e) => { e.preventDefault(); });
+      trayDropArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const droppedKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+        if (!droppedKey) return;
+        const idx = narOrderSlots.indexOf(droppedKey);
+        if (idx !== -1) {
+          narOrderSlots[idx] = null;
+          if (!narOrderTray.includes(droppedKey)) narOrderTray.push(droppedKey);
+          narOrderChecked = false;
+          render();
+        }
+      });
+    }
+
+    const isSlotCorrectAt = (slotIdx, key, lv) => {
+      if (!key) return false;
+      if (slotIdx < 3) return key === 'time' || key === 'place' || key === 'character';
+      const eventExpected = lv === 'full'
+        ? ['cause', 'reaction', 'plan', 'attempt', 'result']
+        : ['cause', 'attempt', 'result'];
+      const eventOffset = slotIdx - 3;
+      if (eventOffset >= 0 && eventOffset < eventExpected.length) {
+        return key === eventExpected[eventOffset];
+      }
+      return slotIdx === 3 + eventExpected.length && key === 'feeling';
+    };
+
+    const btnCheckElOrder = document.getElementById('btn-nar-check-el-order');
+    if (btnCheckElOrder) {
+      btnCheckElOrder.addEventListener('click', () => {
+        const lv = getNarrativeLevel(getCurrentStudent());
+        if (narOrderSlots.some((k) => !k)) {
+          showToast('請先把全部故事元素放進「背景」、「事件」、「心情」格子內！');
+          return;
+        }
+        narOrderChecked = true;
+        const settingSet = new Set(narOrderSlots.slice(0, 3));
+        const settingValid = settingSet.has('time') && settingSet.has('place') && settingSet.has('character');
+        const restValid = narOrderSlots.every((k, idx) => idx < 3 || isSlotCorrectAt(idx, k, lv));
+        if (settingValid && restValid) {
+          if (window.FungSFX) {
+            window.FungSFX.celebrate();
+            window.FungSFX.burstConfetti(btnCheckElOrder, 24);
+          }
+          narDemoProbed = {};
+          narDemoOpenPromptKey = null;
+          narParentTicks = {};
+          narCurrentAttempt = 1;
+          narPhase = 'demo_probe';
+          showToast('✨ 太棒了！故事元素順序完全正確，進入示範故事！', true);
+        } else {
+          showToast('💡 紅色邊框的位置未正確，先想一想故事的「背景 → 起因⋯經過⋯結果 → 心情」順序！');
+        }
+        render();
+      });
+    }
+
+    const btnAutoElOrder = document.getElementById('btn-nar-auto-el-order');
+    if (btnAutoElOrder) {
+      btnAutoElOrder.addEventListener('click', () => {
+        const lvEls = getLevelElements(getNarrativeLevel(getCurrentStudent()));
+        narOrderSlots = lvEls.map((e) => e.key);
+        narOrderTray = [];
+        narSelectedTrayKey = null;
+        narOrderChecked = true;
+        showToast('✨ 馮Sir已示範正確順序，一起細看「背景 → 事件 → 心情」吧！');
+        render();
+      });
+    }
+
+    const btnNarToDemo = document.getElementById('btn-nar-to-demo');
+    if (btnNarToDemo) {
+      btnNarToDemo.addEventListener('click', () => {
+        narDemoProbed = {};
+        narDemoOpenPromptKey = null;
+        narParentTicks = {};
+        narCurrentAttempt = 1;
+        narPhase = 'demo_probe';
+        render();
+      });
+    }
+
+    // Stage 3: Demo Probe (inline prompt toggle + flying energy injection)
+    document.querySelectorAll('[data-nar-probe-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.narProbeToggle;
+        const meta = getElementMeta(key);
+        narDemoOpenPromptKey = narDemoOpenPromptKey === key ? null : key;
+        document.querySelectorAll('[data-nar-probe-panel]').forEach((panelEl) => {
+          const pKey = panelEl.dataset.narProbePanel;
+          panelEl.hidden = pKey !== narDemoOpenPromptKey;
+        });
+        document.querySelectorAll('[data-nar-probe-toggle]').forEach((tBtn) => {
+          const active = tBtn.dataset.narProbeToggle === narDemoOpenPromptKey;
+          tBtn.setAttribute('aria-expanded', String(active));
+        });
+        if (narDemoOpenPromptKey === key && meta) {
+          speakCantonese(meta.probingQuestion, 0.9);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-nar-probe-tick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.narProbeTick;
+        if (narDemoProbed[key]) return;
+        narDemoProbed[key] = true;
+        const rowEl = btn.closest('.sg-probe-item');
+        if (rowEl) rowEl.classList.add('is-probed');
+        btn.classList.remove('btn-outline');
+        btn.classList.add('btn-mint');
+        btn.innerHTML = `${ico('check-circle')} 已回答 ✓`;
+        if (window.FungIcons) window.FungIcons.hydrate(btn);
+
+        const lvEls = getLevelElements(getNarrativeLevel(getCurrentStudent()));
+        const doneCount = lvEls.filter((e) => narDemoProbed[e.key]).length;
+        const total = lvEls.length;
+        const fillEl = document.getElementById('nar-energy-bar-fill');
+        const proceedBtn = document.getElementById('btn-demo-to-tell');
+
+        launchEnergyOrb(btn, fillEl || proceedBtn);
+        if (window.FungSFX) window.FungSFX.gem(doneCount);
+
+        setTimeout(() => {
+          const latestLvEls = getLevelElements(getNarrativeLevel(getCurrentStudent()));
+          const latestTotal = latestLvEls.length;
+          const latestDone = latestLvEls.filter((e) => narDemoProbed[e.key]).length;
+          const latestPct = Math.round((latestDone / Math.max(1, latestTotal)) * 100);
+          const freshFill = document.getElementById('nar-energy-bar-fill');
+          const freshLabel = document.getElementById('nar-energy-count-label');
+          const freshProceed = document.getElementById('btn-demo-to-tell');
+          if (freshFill) {
+            freshFill.style.width = `${latestPct}%`;
+            freshFill.classList.add('is-pulsing');
+            setTimeout(() => freshFill.classList.remove('is-pulsing'), 380);
+          }
+          if (freshLabel) {
+            freshLabel.textContent = `已注入故事能量：${latestDone} / ${latestTotal}`;
+          }
+          if (latestDone >= latestTotal && freshProceed && freshProceed.disabled) {
+            freshProceed.disabled = false;
+            freshProceed.classList.remove('btn-soft');
+            freshProceed.classList.add('btn-sun');
+            freshProceed.innerHTML = `${ico('sparkles')} 能量已注滿！試講示範故事 ${ico('arrow-right')}`;
+            if (window.FungIcons) window.FungIcons.hydrate(freshProceed);
+            if (window.FungSFX) window.FungSFX.celebrate();
+            showToast('⚡ 全部故事能量已注入！準備好試說完整故事了！', true);
+          }
+        }, 320);
+      });
+    });
+
+    const btnDemoToTell = document.getElementById('btn-demo-to-tell');
+    if (btnDemoToTell) {
+      btnDemoToTell.addEventListener('click', () => {
+        narParentTicks = {};
+        narAttempt1Used = [];
+        narAttempt1Missed = [];
+        narCurrentAttempt = 1;
+        if (recordingTarget === 'narrative') lastRecordingUrl = null;
+        narPhase = 'demo_tell';
+        render();
+      });
+    }
+
+    // Practice Base/DS1: Tap element card directly to hear probing question audio
+    document.querySelectorAll('[data-speak-el-probe]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const meta = getElementMeta(btn.dataset.speakElProbe);
+        if (meta) speakCantonese(meta.probingQuestion, 0.9);
+      });
+    });
+
+    // Parent / Student Element Usage Tick (in-place toggle so recording never interrupts)
+    document.querySelectorAll('[data-nar-parent-tick]').forEach((el) => {
+      const handleTick = () => {
+        const key = el.dataset.narParentTick;
+        const nextVal = !narParentTicks[key];
+        narParentTicks[key] = nextVal;
+        if (el.tagName === 'INPUT') {
+          el.checked = nextVal;
+          const tile = el.closest('.nar-textonly-chip');
+          if (tile) tile.classList.toggle('is-ticked', nextVal);
+        } else {
+          el.classList.toggle('is-ticked', nextVal);
+          el.setAttribute('aria-pressed', String(nextVal));
+          const markSpan = el.querySelector('[data-tick-mark]');
+          if (markSpan) markSpan.textContent = nextVal ? '✓ 已運用' : '未點選';
+        }
+        const lvEls = getLevelElements(getNarrativeLevel(getCurrentStudent()));
+        const tickedTotal = lvEls.filter((item) => narParentTicks[item.key]).length;
+        const counterEl = document.getElementById('nar-ticked-count');
+        if (counterEl) counterEl.textContent = `已記錄元素：${tickedTotal} / ${lvEls.length}`;
+        if (window.FungSFX) window.FungSFX.tap();
+      };
+      if (el.tagName === 'INPUT') {
+        el.addEventListener('change', handleTick);
+      } else {
+        el.addEventListener('click', handleTick);
+      }
+    });
+
+    // 3...2...1 Countdown Voice Recorder
+    const btnNarRec321 = document.getElementById('btn-nar-rec-321');
+    if (btnNarRec321) {
+      btnNarRec321.addEventListener('click', () => {
+        if (isRecording && recordingTarget === 'narrative') {
+          toggleLocalRecord('narrative');
+          return;
+        }
+        if (narRecCountdown > 0) {
+          clearNarTimers();
+          const badge = document.getElementById('nar-rec-countdown-badge');
+          if (badge) badge.hidden = true;
+          btnNarRec321.innerHTML = `${ico('mic')} 倒數 3-2-1 開始錄音`;
+          if (window.FungIcons) window.FungIcons.hydrate(btnNarRec321);
+          return;
+        }
+        narRecCountdown = 3;
+        const badge = document.getElementById('nar-rec-countdown-badge');
+        if (badge) {
+          badge.hidden = false;
+          badge.textContent = '⏱️ 準備：3⋯';
+        }
+        btnNarRec321.innerHTML = `${ico('stop')} 取消倒數`;
+        if (window.FungIcons) window.FungIcons.hydrate(btnNarRec321);
+        if (window.FungSFX) window.FungSFX.tap();
+
+        narRecCountdownTimerId = setInterval(() => {
+          narRecCountdown -= 1;
+          if (narRecCountdown > 0) {
+            if (badge) badge.textContent = `⏱️ 準備：${narRecCountdown}⋯`;
+            if (window.FungSFX) window.FungSFX.tap();
+          } else {
+            clearInterval(narRecCountdownTimerId);
+            narRecCountdownTimerId = null;
+            narRecCountdown = 0;
+            if (badge) badge.hidden = true;
+            toggleLocalRecord('narrative');
+          }
+        }, 650);
+      });
+    }
+
+    // Finish Telling ("我已經說完故事了！")
+    const btnNarDoneTelling = document.getElementById('btn-nar-done-telling');
+    if (btnNarDoneTelling) {
+      btnNarDoneTelling.addEventListener('click', () => {
+        clearNarTimers();
+        const wasRecording = isRecording && recordingTarget === 'narrative';
+        if (wasRecording) {
+          recordingCancelled = false;
+          isRecording = false;
+          clearRecordingTimers();
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+            try { mediaRecorder.stop(); } catch (e) {}
+          }
+        }
+        const stu = getCurrentStudent();
+        const lv = getNarrativeLevel(stu);
+        const lvEls = getLevelElements(lv);
+        const usedKeys = lvEls.filter((e) => narParentTicks[e.key]).map((e) => e.key);
+        const missingKeys = lvEls.filter((e) => !narParentTicks[e.key]).map((e) => e.key);
+        const isDemo = narPhase === 'demo_tell' || narPhase === 'demo_retry';
+        const story = isDemo ? getNarrativeConfig().demoStory : getActivePracticeStory();
+
+        if (narCurrentAttempt === 1) {
+          narAttempt1Used = usedKeys;
+          narAttempt1Missed = missingKeys;
+          if (window.FungSFX) {
+            window.FungSFX.celebrate();
+            window.FungSFX.burstConfetti(btnNarDoneTelling, 28);
+          }
+          if (missingKeys.length === 0) {
+            // All elements used on Attempt 1!
+            if (isDemo) {
+              recordNarrativeGrammarAttempt(stu, {
+                story, isDemo: true, level: lv, scaffold: 'Demo', attempt: 1, usedKeys, missingKeys, starsEarned: 0
+              });
+              narPhase = 'demo_done';
+            } else {
+              completeCurrentPracticeStory(stu, story, lv, usedKeys, missingKeys, 1);
+            }
+          } else {
+            recordNarrativeGrammarAttempt(stu, {
+              story, isDemo, level: lv, scaffold: isDemo ? 'Demo' : narScaffold, attempt: 1, usedKeys, missingKeys, starsEarned: 0
+            });
+            if (isDemo) narPhase = 'demo_feedback';
+            else narStoryStage = 'feedback';
+          }
+        } else {
+          // Attempt 2 (Retry with cue words)
+          if (window.FungSFX) {
+            window.FungSFX.celebrate();
+            window.FungSFX.burstConfetti(btnNarDoneTelling, 24);
+          }
+          if (isDemo) {
+            recordNarrativeGrammarAttempt(stu, {
+              story, isDemo: true, level: lv, scaffold: 'Demo-Cue', attempt: 2, usedKeys, missingKeys, starsEarned: 0
+            });
+            narPhase = 'demo_done';
+          } else {
+            completeCurrentPracticeStory(stu, story, lv, usedKeys, missingKeys, 2);
+          }
+        }
+        render();
+      });
+    }
+
+    const btnNarRetryCues = document.getElementById('btn-nar-retry-cues');
+    if (btnNarRetryCues) {
+      btnNarRetryCues.addEventListener('click', () => {
+        narCurrentAttempt = 2;
+        narParentTicks = {};
+        if (narPhase === 'demo_feedback') {
+          narPhase = 'demo_retry';
+        } else {
+          narStoryStage = 'retry';
+        }
+        render();
+      });
+    }
+
+    const btnNarDemoStartPractice = document.getElementById('btn-nar-demo-start-practice');
+    if (btnNarDemoStartPractice) {
+      btnNarDemoStartPractice.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        if (stu) {
+          if (!stu.artLevelProgress) stu.artLevelProgress = {};
+          stu.artLevelProgress._narWarmupDate = getTodayDateHK();
+          saveState();
+        }
+        if (!Array.isArray(narQueue) || narQueue.length === 0) {
+          initNarrativeSession(stu);
+        }
+        narPhase = 'practice';
+        narQueueIdx = 0;
+        narScaffold = 'base';
+        narNextScaffoldPreview = '';
+        if (recordingTarget === 'narrative') lastRecordingUrl = null;
+        setupPracticeStoryStep(narQueue[0]);
+        render();
+      });
+    }
+
+    // Practice free-mode story selector & panel ordering
+    document.querySelectorAll('[data-nar-free-story]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.narFreeStory;
+        if (!sid) return;
+        const existIdx = narQueue.indexOf(sid);
+        if (existIdx !== -1) {
+          narQueueIdx = existIdx;
+        } else {
+          narQueue[narQueueIdx] = sid;
+        }
+        narPhase = 'practice';
+        if (recordingTarget === 'narrative') lastRecordingUrl = null;
+        setupPracticeStoryStep(sid);
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-nar-swap-panel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.narSwapPanel);
         if (selectedSwapIndex === null) selectedSwapIndex = idx;
         else if (selectedSwapIndex === idx) selectedSwapIndex = null;
         else {
-          const tmp = narrativeOrder[selectedSwapIndex];
-          narrativeOrder[selectedSwapIndex] = narrativeOrder[idx];
-          narrativeOrder[idx] = tmp;
+          const tmp = narOrder[selectedSwapIndex];
+          narOrder[selectedSwapIndex] = narOrder[idx];
+          narOrder[idx] = tmp;
           selectedSwapIndex = null;
           orderChecked = false;
         }
         render();
       });
     });
-    document.querySelectorAll('[data-move-panel]').forEach((btn) => {
+
+    document.querySelectorAll('[data-nar-move-panel]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.movePanel);
+        const idx = Number(btn.dataset.narMovePanel);
         const target = idx + Number(btn.dataset.dir);
-        if (target >= 0 && target < narrativeOrder.length) {
-          const tmp = narrativeOrder[idx];
-          narrativeOrder[idx] = narrativeOrder[target];
-          narrativeOrder[target] = tmp;
+        if (target >= 0 && target < narOrder.length) {
+          const tmp = narOrder[idx];
+          narOrder[idx] = narOrder[target];
+          narOrder[target] = tmp;
           orderChecked = false;
           render();
         }
       });
     });
-    const btnCheckOrder = document.getElementById('btn-check-order');
-    if (btnCheckOrder) {
-      btnCheckOrder.addEventListener('click', () => {
-        const story = getActiveStory();
+
+    const enterStoryTellAfterOrder = () => {
+      if (recordingTarget === 'narrative') lastRecordingUrl = null;
+      narParentTicks = {};
+      narCurrentAttempt = 1;
+      narAttempt1Used = [];
+      narAttempt1Missed = [];
+      if (narScaffold === 'IS1') {
+        narStoryStage = 'is1_flash';
+        narIs1Countdown = 10;
+        clearNarTimers();
+        speakCantonese('記得運用所有故事元素呀！', 0.92);
+        render();
+        narIs1TimerId = setInterval(() => {
+          narIs1Countdown -= 1;
+          const numEl = document.getElementById('nar-is1-sec');
+          const barEl = document.getElementById('nar-is1-bar-fill');
+          if (numEl) numEl.textContent = String(Math.max(0, narIs1Countdown));
+          if (barEl) barEl.style.width = `${Math.max(0, Math.round((narIs1Countdown / 10) * 100))}%`;
+          if (narIs1Countdown <= 0) {
+            clearNarTimers();
+            narStoryStage = 'tell';
+            render();
+          }
+        }, 1000);
+      } else {
+        narStoryStage = 'tell';
+        render();
+        if (narScaffold === 'IS2') {
+          speakCantonese('記得運用所有故事元素呀！', 0.92);
+        }
+      }
+    };
+
+    const btnCheckPanelOrder = document.getElementById('btn-nar-check-panel-order');
+    if (btnCheckPanelOrder) {
+      btnCheckPanelOrder.addEventListener('click', () => {
+        const story = getActivePracticeStory();
         orderChecked = true;
-        const allCorrect = narrativeOrder.every((pid, idx) => {
+        const allCorrect = narOrder.every((pid, idx) => {
           const p = story.panels.find((x) => x.id === pid);
           return p && p.order === idx + 1;
         });
         if (allCorrect) {
-          addStars(2, '故事順序完全正確！');
-          narrativeStep = 2;
+          if (window.FungSFX) window.FungSFX.success();
+          showToast('✨ 圖卡順序完全正確！開始準備說故事！', true);
+          enterStoryTellAfterOrder();
         } else {
           showToast('💡 綠色邊框表示位置正確，請再調整其餘圖畫次序！');
+          render();
+        }
+      });
+    }
+
+    const btnAutoPanelOrder = document.getElementById('btn-nar-auto-panel-order');
+    if (btnAutoPanelOrder) {
+      btnAutoPanelOrder.addEventListener('click', () => {
+        const story = getActivePracticeStory();
+        narOrder = [...story.panels].sort((a, b) => a.order - b.order).map((p) => p.id);
+        orderChecked = true;
+        showToast('✨ 馮Sir已協助排好順序！準備就緒即可開始！');
+        render();
+      });
+    }
+
+    const btnIs1CloseNow = document.getElementById('btn-nar-is1-close-now');
+    if (btnIs1CloseNow) {
+      btnIs1CloseNow.addEventListener('click', () => {
+        clearNarTimers();
+        narStoryStage = 'tell';
+        render();
+      });
+    }
+
+    const btnNarNextStory = document.getElementById('btn-nar-next-story');
+    if (btnNarNextStory) {
+      btnNarNextStory.addEventListener('click', () => {
+        clearNarTimers();
+        if (recordingTarget === 'narrative') lastRecordingUrl = null;
+        const transition = getNextScaffoldForAttempt1(narScaffold, narAttempt1Missed.length === 0);
+        narScaffold = transition.nextScaffold;
+        narNextScaffoldPreview = '';
+        if (narQueueIdx < narQueue.length - 1) {
+          narQueueIdx += 1;
+          setupPracticeStoryStep(narQueue[narQueueIdx]);
+        } else {
+          narPhase = 'session_summary';
+          if (window.FungSFX) {
+            window.FungSFX.celebrate();
+            window.FungSFX.burstConfetti(null, 36);
+          }
         }
         render();
       });
     }
-    const btnAutoOrder = document.getElementById('btn-auto-order');
-    if (btnAutoOrder) {
-      btnAutoOrder.addEventListener('click', () => {
-        narrativeOrder = [...getActiveStory().panels].sort((a, b) => a.order - b.order).map((p) => p.id);
-        orderChecked = true;
-        showToast('✨ 馮Sir已為你排好順序，一起查看故事元素吧！');
+
+    const btnNarRestart = document.getElementById('btn-nar-restart-session');
+    if (btnNarRestart) {
+      btnNarRestart.addEventListener('click', () => {
+        initNarrativeSession(getCurrentStudent());
         render();
       });
     }
+
     document.querySelectorAll('[data-speak-prompt]').forEach((btn) => {
       btn.addEventListener('click', () => speakCantonese(btn.dataset.speakPrompt, 0.9));
     });
-    const btnRecNar = document.getElementById('btn-rec-nar');
-    if (btnRecNar) btnRecNar.addEventListener('click', () => toggleLocalRecord('narrative'));
-    document.querySelectorAll('[data-nar-check]').forEach((chk) => {
-      chk.addEventListener('change', () => { narrativeChecklist[chk.dataset.narCheck] = chk.checked; render(); });
-    });
-    const btnFinishStory = document.getElementById('btn-finish-story');
-    if (btnFinishStory) {
-      btnFinishStory.addEventListener('click', () => {
-        const checkedCount = Object.values(narrativeChecklist).filter(Boolean).length;
-        if (checkedCount < 4) {
-          showToast('請嘗試說出更多故事元素，並於上方勾選最少 4 項！');
-          return;
-        }
-        const stu = getCurrentStudent();
-        const story = getActiveStory();
-        recordCompletedSession(stu);
-        stu.narrativeDone = (stu.narrativeDone || 0) + 1;
-        if (!stu.completedStories.includes(story.id)) stu.completedStories.push(story.id);
-        markMissionActivityCompleted(stu, 'narrative', story.id);
-        addStars(5, `完成《${story.title}》故事敍事任務！`);
-        syncCurrentStudentToCloud({
-          activityType: 'narrative',
-          targetId: story.id,
-          levelKey: story.level,
-          scoreSummary: `${checkedCount}/8 元素`,
-          starsEarned: 5
-        });
-        render();
-        openCelebrationModal({
-          title: `《${story.title}》故事說完啦！`,
-          subtitle: `你成功運用了 ${checkedCount} / 8 個故事元素，表現非常出色！`,
-          starsEarned: 5,
-          badgeText: story.level,
-          keepStayLabel: '🎧 留低重聽我的故事錄音'
-        });
-      });
-    }
 
     // ---- Complex Sentences Architect (複句建築師) events ----
     document.querySelectorAll('[data-cs-conn]').forEach((btn) => {
@@ -6594,9 +8183,25 @@
       });
     };
 
-    const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false) => {
+    const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false, narLevelVal = '') => {
       const targetStu = lookupStudentByCode(adminAssignTargetCode);
       if (!targetStu) return;
+      ensureStudentWeekFresh(targetStu);
+      if (!targetStu.artLevelProgress) targetStu.artLevelProgress = {};
+      if (narLevelVal === 'basic' || narLevelVal === 'full') {
+        targetStu.artLevelProgress._narrativeLevel = narLevelVal;
+        targetStu.artLevelProgress._narrativeLevelEditedAt = Date.now();
+      }
+      if (!targetStu.artLevelProgress._assignedStoryHistory || typeof targetStu.artLevelProgress._assignedStoryHistory !== 'object') {
+        targetStu.artLevelProgress._assignedStoryHistory = {};
+      }
+      const todayHK = getTodayDateHK();
+      targets.forEach((rawT) => {
+        const p = parseAssignedTarget(rawT);
+        if (p && p.baseId && /^story-/.test(p.baseId)) {
+          targetStu.artLevelProgress._assignedStoryHistory[p.baseId] = todayHK;
+        }
+      });
       targetStu.assignedTargets = targets;
       targetStu.weeklyCompletedTargets = [];
       targetStu.completedAssignedWeek = '';
@@ -6626,16 +8231,20 @@
         e.preventDefault();
         const selected = readAssignFormSelections(assignForm);
         const wTarget = document.getElementById('assign-weekly-target').value;
+        const narLvEl = document.getElementById('assign-narrative-level');
+        const narLvVal = narLvEl ? narLvEl.value : 'basic';
         const chkMsg = document.getElementById('chk-assign-send-msg');
         const sendNotice = Boolean(chkMsg && chkMsg.checked);
-        saveAssignedTargets(selected, wTarget, sendNotice);
+        saveAssignedTargets(selected, wTarget, sendNotice, narLvVal);
       });
     }
     const btnClearAssign = document.getElementById('btn-clear-assign');
     if (btnClearAssign) {
       btnClearAssign.addEventListener('click', () => {
         const wTarget = document.getElementById('assign-weekly-target') ? document.getElementById('assign-weekly-target').value : 3;
-        saveAssignedTargets([], wTarget, false);
+        const narLvEl = document.getElementById('assign-narrative-level');
+        const narLvVal = narLvEl ? narLvEl.value : '';
+        saveAssignedTargets([], wTarget, false, narLvVal);
       });
     }
     const btnCopyAssignNotice = document.getElementById('btn-copy-assign-notice');

@@ -240,9 +240,9 @@ window.FUNG_TASKS_CATALOG = [
     tone: 'honey',
     status: 'live',
     targetTab: 'narrative',
-    badge: '6 個分級故事',
+    badge: '10 個故事 · 7/9 元素',
     reward: '+5⭐',
-    desc: '運用時、地、人、起因、計劃、經過、結果、感受 8 大故事元素，完成 4 格／6 格排圖與本機錄音。',
+    desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。',
     missionType: 'narrative'
   },
   {
