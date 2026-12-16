@@ -56,11 +56,10 @@ window.FungQR = (function () {
               <div class="qr-pass-info">
                 <div class="qr-code-label">學生編號</div>
                 <div class="qr-code-num">${escapeHtml(s.code)}</div>
-                <div class="qr-pet-badge">${escapeHtml(s.adjective)}的${escapeHtml(s.animal)}</div>
                 <div class="qr-name-blank">姓名：______________</div>
               </div>
             </div>
-            <div class="qr-pass-foot">手機 / iPad 掃描即自動登入 · 每週 3 次 · 每次 5 分鐘</div>
+            <div class="qr-pass-foot">手機 / iPad 掃描即自動登入 · 可查看每週家居訓練任務</div>
           </article>
         `;
       })

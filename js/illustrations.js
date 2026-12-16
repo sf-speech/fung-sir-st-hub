@@ -31,6 +31,16 @@ window.FungArt = (function () {
     pet_corgi: './assets/images/pet_corgi.jpg',
     pet_owl: './assets/images/pet_owl.jpg',
     pet_turtle: './assets/images/pet_turtle.jpg',
+    pet_shiba_cutout: './assets/images/pet_shiba_cutout.png',
+    pet_cat_cutout: './assets/images/pet_cat_cutout.png',
+    pet_rabbit_cutout: './assets/images/pet_rabbit_cutout.png',
+    pet_hamster_cutout: './assets/images/pet_hamster_cutout.png',
+    pet_panda_cutout: './assets/images/pet_panda_cutout.png',
+    pet_dolphin_cutout: './assets/images/pet_dolphin_cutout.png',
+    pet_penguin_cutout: './assets/images/pet_penguin_cutout.png',
+    pet_corgi_cutout: './assets/images/pet_corgi_cutout.png',
+    pet_owl_cutout: './assets/images/pet_owl_cutout.png',
+    pet_turtle_cutout: './assets/images/pet_turtle_cutout.png',
     tongue_g: './assets/images/tongue_g.jpg',
     tongue_z: './assets/images/tongue_z.jpg',
     tongue_d: './assets/images/tongue_d.jpg',
@@ -111,7 +121,137 @@ window.FungArt = (function () {
     story_nar_s10_1: './assets/images/nar_s10_1.jpg',
     story_nar_s10_2: './assets/images/nar_s10_2.jpg',
     story_nar_s10_3: './assets/images/nar_s10_3.jpg',
-    story_nar_s10_4: './assets/images/nar_s10_4.jpg'
+    story_nar_s10_4: './assets/images/nar_s10_4.jpg',
+    hk_mtr_map_bg: './assets/images/hk_mtr_map_bg.jpg',
+    acc_school_cap: './assets/images/acc_school_cap.png',
+    acc_tram_cap: './assets/images/acc_tram_cap.png',
+    acc_dolphin_hat: './assets/images/acc_dolphin_hat.png',
+    acc_bike_helmet: './assets/images/acc_bike_helmet.png',
+    acc_gold_crown: './assets/images/acc_gold_crown.png',
+    acc_artist_beret: './assets/images/acc_artist_beret.png',
+    acc_magic_ears: './assets/images/acc_magic_ears.png',
+    acc_berry_bow: './assets/images/acc_berry_bow.png',
+    acc_chef_hat: './assets/images/acc_chef_hat.png',
+    acc_tst_glasses: './assets/images/acc_tst_glasses.png',
+    acc_peak_goggles: './assets/images/acc_peak_goggles.png',
+    acc_heart_blush: './assets/images/acc_heart_blush.png',
+    acc_star_glasses: './assets/images/acc_star_glasses.png',
+    acc_round_glasses: './assets/images/acc_round_glasses.png',
+    acc_sun_shades: './assets/images/acc_sun_shades.png',
+    acc_star_cheek: './assets/images/acc_star_cheek.png',
+    acc_flower_blush: './assets/images/acc_flower_blush.png',
+    acc_detective_monocle: './assets/images/acc_detective_monocle.png',
+    acc_mk_sneakers: './assets/images/acc_mk_sneakers.png',
+    acc_harbour_halo: './assets/images/acc_harbour_halo.png',
+    acc_star_cape: './assets/images/acc_star_cape.png',
+    acc_rainbow_arc: './assets/images/acc_rainbow_arc.png',
+    acc_music_notes: './assets/images/acc_music_notes.png',
+    acc_bubble_ring: './assets/images/acc_bubble_ring.png',
+    acc_angel_wings: './assets/images/acc_angel_wings.png',
+    acc_sakura_petals: './assets/images/acc_sakura_petals.png',
+    acc_lantern_glow: './assets/images/acc_lantern_glow.png',
+    'word_g-ch-1': './assets/images/word_g-ch-1.jpg',
+    'word_g-ch-2': './assets/images/word_g-ch-2.jpg',
+    'word_g-ch-3': './assets/images/word_g-ch-3.jpg',
+    'word_g-ch-4': './assets/images/word_g-ch-4.jpg',
+    'word_g-ch-5': './assets/images/word_g-ch-5.jpg',
+    'word_g-wh-1': './assets/images/word_g-wh-1.jpg',
+    'word_d-wt-5': './assets/images/word_g-wh-1.jpg',
+    'word_g-wh-2': './assets/images/word_g-wh-2.jpg',
+    'word_n-wt-2': './assets/images/word_g-wh-2.jpg',
+    'word_g-wh-3': './assets/images/word_g-wh-3.jpg',
+    'word_g-wh-4': './assets/images/word_g-wh-4.jpg',
+    'word_g-wh-5': './assets/images/word_g-wh-5.jpg',
+    'word_g-wt-1': './assets/images/word_g-wt-1.jpg',
+    'word_g-wt-2': './assets/images/word_g-wt-2.jpg',
+    'word_g-wt-3': './assets/images/word_g-wt-3.jpg',
+    'word_g-wt-4': './assets/images/word_g-wt-4.jpg',
+    'word_g-wt-5': './assets/images/word_g-wt-5.jpg',
+    'word_z-ch-1': './assets/images/word_z-ch-1.jpg',
+    'word_z-ch-2': './assets/images/word_z-ch-2.jpg',
+    'word_z-ch-3': './assets/images/word_z-ch-3.jpg',
+    'word_z-ch-4': './assets/images/word_z-ch-4.jpg',
+    'word_z-ch-5': './assets/images/word_z-ch-5.jpg',
+    'word_z-wh-1': './assets/images/word_z-wh-1.jpg',
+    'word_z-wh-2': './assets/images/word_z-wh-2.jpg',
+    'word_c-wt-2': './assets/images/word_z-wh-2.jpg',
+    'word_z-wh-3': './assets/images/word_z-wh-3.jpg',
+    'word_z-wh-4': './assets/images/word_z-wh-4.jpg',
+    'word_k-wt-2': './assets/images/word_z-wh-4.jpg',
+    'word_z-wh-5': './assets/images/word_z-wh-5.jpg',
+    'word_z-wt-1': './assets/images/word_z-wt-1.jpg',
+    'word_z-wt-2': './assets/images/word_z-wt-2.jpg',
+    'word_z-wt-3': './assets/images/word_z-wt-3.jpg',
+    'word_z-wt-4': './assets/images/word_z-wt-4.jpg',
+    'word_z-wt-5': './assets/images/word_z-wt-5.jpg',
+    'word_d-ch-1': './assets/images/word_d-ch-1.jpg',
+    'word_d-ch-2': './assets/images/word_d-ch-2.jpg',
+    'word_d-ch-3': './assets/images/word_d-ch-3.jpg',
+    'word_d-ch-4': './assets/images/word_d-ch-4.jpg',
+    'word_d-ch-5': './assets/images/word_d-ch-5.jpg',
+    'word_d-wh-1': './assets/images/word_d-wh-1.jpg',
+    'word_d-wh-2': './assets/images/word_d-wh-2.jpg',
+    'word_d-wh-3': './assets/images/word_d-wh-3.jpg',
+    'word_d-wh-4': './assets/images/word_d-wh-4.jpg',
+    'word_d-wh-5': './assets/images/word_d-wh-5.jpg',
+    'word_d-wt-1': './assets/images/word_d-wt-1.jpg',
+    'word_d-wt-2': './assets/images/word_d-wt-2.jpg',
+    'word_d-wt-3': './assets/images/word_d-wt-3.jpg',
+    'word_d-wt-4': './assets/images/word_d-wt-4.jpg',
+    'word_n-ch-1': './assets/images/word_n-ch-1.jpg',
+    'word_n-ch-2': './assets/images/word_n-ch-2.jpg',
+    'word_n-ch-3': './assets/images/word_n-ch-3.jpg',
+    'word_n-ch-4': './assets/images/word_n-ch-4.jpg',
+    'word_n-ch-5': './assets/images/word_n-ch-5.jpg',
+    'word_n-wh-1': './assets/images/word_n-wh-1.jpg',
+    'word_n-wh-2': './assets/images/word_n-wh-2.jpg',
+    'word_n-wh-3': './assets/images/word_n-wh-3.jpg',
+    'word_n-wh-4': './assets/images/word_n-wh-4.jpg',
+    'word_n-wh-5': './assets/images/word_n-wh-5.jpg',
+    'word_s-ch-1': './assets/images/word_s-ch-1.jpg',
+    'word_s-ch-2': './assets/images/word_s-ch-2.jpg',
+    'word_s-ch-3': './assets/images/word_s-ch-3.jpg',
+    'word_s-ch-4': './assets/images/word_s-ch-4.jpg',
+    'word_s-ch-5': './assets/images/word_s-ch-5.jpg',
+    'word_s-wh-1': './assets/images/word_s-wh-1.jpg',
+    'word_s-wh-2': './assets/images/word_s-wh-2.jpg',
+    'word_s-wh-3': './assets/images/word_s-wh-3.jpg',
+    'word_s-wh-4': './assets/images/word_s-wh-4.jpg',
+    'word_s-wh-5': './assets/images/word_s-wh-5.jpg',
+    'word_s-wt-1': './assets/images/word_s-wt-1.jpg',
+    'word_s-wt-2': './assets/images/word_s-wt-2.jpg',
+    'word_s-wt-3': './assets/images/word_s-wt-3.jpg',
+    'word_s-wt-4': './assets/images/word_s-wt-4.jpg',
+    'word_s-wt-5': './assets/images/word_s-wt-5.jpg',
+    'word_c-ch-1': './assets/images/word_c-ch-1.jpg',
+    'word_c-ch-2': './assets/images/word_c-ch-2.jpg',
+    'word_c-ch-3': './assets/images/word_c-ch-3.jpg',
+    'word_c-ch-4': './assets/images/word_c-ch-4.jpg',
+    'word_c-ch-5': './assets/images/word_c-ch-5.jpg',
+    'word_c-wh-1': './assets/images/word_c-wh-1.jpg',
+    'word_c-wh-2': './assets/images/word_c-wh-2.jpg',
+    'word_c-wh-3': './assets/images/word_c-wh-3.jpg',
+    'word_c-wh-4': './assets/images/word_c-wh-4.jpg',
+    'word_c-wh-5': './assets/images/word_c-wh-5.jpg',
+    'word_c-wt-1': './assets/images/word_c-wt-1.jpg',
+    'word_c-wt-3': './assets/images/word_c-wt-3.jpg',
+    'word_c-wt-4': './assets/images/word_c-wt-4.jpg',
+    'word_c-wt-5': './assets/images/word_c-wt-5.jpg',
+    'word_m-ch-1': './assets/images/word_m-ch-1.jpg',
+    'word_m-ch-2': './assets/images/word_m-ch-2.jpg',
+    'word_m-ch-3': './assets/images/word_m-ch-3.jpg',
+    'word_m-ch-4': './assets/images/word_m-ch-4.jpg',
+    'word_m-ch-5': './assets/images/word_m-ch-5.jpg',
+    'word_m-wh-1': './assets/images/word_m-wh-1.jpg',
+    'word_m-wh-2': './assets/images/word_m-wh-2.jpg',
+    'word_m-wh-3': './assets/images/word_m-wh-3.jpg',
+    'word_m-wh-4': './assets/images/word_m-wh-4.jpg',
+    'word_m-wh-5': './assets/images/word_m-wh-5.jpg',
+    'word_m-wt-1': './assets/images/word_m-wt-1.jpg',
+    'word_m-wt-2': './assets/images/word_m-wt-2.jpg',
+    'word_m-wt-3': './assets/images/word_m-wt-3.jpg',
+    'word_m-wt-4': './assets/images/word_m-wt-4.jpg',
+    'word_m-wt-5': './assets/images/word_m-wt-5.jpg'
   };
 
   function getAssetUrl(key) {
@@ -740,10 +880,98 @@ window.FungArt = (function () {
     acc_star_cape: `
       <path d="M18,74 Q60,108 102,74 L110,98 Q60,122 10,98 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3" stroke-linejoin="round"/>
       <path d="M60,82 L64,90 L73,91 L66,97 L68,106 L60,101 L52,106 L54,97 L47,91 L56,90 Z" fill="#FDE047" stroke="#D97706" stroke-width="1.4"/>
+    `,
+    acc_chef_hat: `
+      <path d="M26,46 C20,30 34,18 48,24 C52,14 68,14 72,24 C86,18 100,30 94,46 Z" fill="#FFFFFF" stroke="#D97706" stroke-width="2.8" stroke-linejoin="round"/>
+      <rect x="30" y="44" width="60" height="18" rx="4" fill="#FEF3C7" stroke="#D97706" stroke-width="2.6"/>
+      <ellipse cx="60" cy="53" rx="8" ry="4.5" fill="#F59E0B"/>
+      <ellipse cx="60" cy="51.5" rx="5.5" ry="2.8" fill="#FDE047"/>
+    `,
+    acc_round_glasses: `
+      <circle cx="38" cy="56" r="15" fill="rgba(255,255,255,0.28)" stroke="#78350F" stroke-width="3.6"/>
+      <circle cx="82" cy="56" r="15" fill="rgba(255,255,255,0.28)" stroke="#78350F" stroke-width="3.6"/>
+      <path d="M53,55 Q60,50 67,55" fill="none" stroke="#78350F" stroke-width="3.4" stroke-linecap="round"/>
+      <line x1="20" y1="54" x2="23" y2="54" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+      <line x1="97" y1="54" x2="100" y2="54" stroke="#78350F" stroke-width="3" stroke-linecap="round"/>
+    `,
+    acc_sun_shades: `
+      <rect x="20" y="44" width="34" height="22" rx="9" fill="#0F172A" opacity="0.88" stroke="#F59E0B" stroke-width="3"/>
+      <rect x="66" y="44" width="34" height="22" rx="9" fill="#0F172A" opacity="0.88" stroke="#F59E0B" stroke-width="3"/>
+      <line x1="54" y1="52" x2="66" y2="52" stroke="#F59E0B" stroke-width="3.5"/>
+      <line x1="26" y1="49" x2="36" y2="60" stroke="#7DD3FC" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="72" y1="49" x2="82" y2="60" stroke="#7DD3FC" stroke-width="2.6" stroke-linecap="round"/>
+    `,
+    acc_star_cheek: `
+      <ellipse cx="26" cy="64" rx="13" ry="7.5" fill="#FDBA74" opacity="0.72"/>
+      <ellipse cx="94" cy="64" rx="13" ry="7.5" fill="#FDBA74" opacity="0.72"/>
+      <path d="M26,55 L28,60 L33,61 L29,64 L30,69 L26,66 L22,69 L23,64 L19,61 L24,60 Z" fill="#FACC15" stroke="#D97706" stroke-width="1"/>
+      <path d="M94,55 L96,60 L101,61 L97,64 L98,69 L94,66 L90,69 L91,64 L87,61 L92,60 Z" fill="#FACC15" stroke="#D97706" stroke-width="1"/>
+    `,
+    acc_flower_blush: `
+      <ellipse cx="25" cy="64" rx="13" ry="8" fill="#FBCFE8" opacity="0.82"/>
+      <ellipse cx="95" cy="64" rx="13" ry="8" fill="#FBCFE8" opacity="0.82"/>
+      <circle cx="24" cy="58" r="4" fill="#F472B6"/><circle cx="30" cy="61" r="4" fill="#F472B6"/><circle cx="24" cy="64" r="4" fill="#F472B6"/><circle cx="27" cy="61" r="3" fill="#FEF08A"/>
+      <circle cx="96" cy="58" r="4" fill="#F472B6"/><circle cx="90" cy="61" r="4" fill="#F472B6"/><circle cx="96" cy="64" r="4" fill="#F472B6"/><circle cx="93" cy="61" r="3" fill="#FEF08A"/>
+    `,
+    acc_detective_monocle: `
+      <circle cx="82" cy="56" r="16" fill="rgba(224,242,254,0.42)" stroke="#D97706" stroke-width="3.6"/>
+      <path d="M98,58 Q106,74 96,94" fill="none" stroke="#F59E0B" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/>
+      <path d="M74,47 L78,45 M72,52 L75,50" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+    `,
+    acc_rainbow_arc: `
+      <path d="M10,72 A50,50 0 0 1 110,72" fill="none" stroke="#FB7185" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+      <path d="M16,72 A44,44 0 0 1 104,72" fill="none" stroke="#FBBF24" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+      <path d="M22,72 A38,38 0 0 1 98,72" fill="none" stroke="#34D399" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+      <path d="M28,72 A32,32 0 0 1 92,72" fill="none" stroke="#38BDF8" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="14" cy="74" r="9" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
+      <circle cx="106" cy="74" r="9" fill="#FFFFFF" stroke="#BAE6FD" stroke-width="2"/>
+    `,
+    acc_music_notes: `
+      <circle cx="60" cy="60" r="52" fill="none" stroke="#FDE047" stroke-width="2.4" stroke-dasharray="6 8"/>
+      <g fill="#F59E0B" stroke="#B45309" stroke-width="1.2">
+        <circle cx="18" cy="40" r="5"/><path d="M22,40 V22 L34,19 V36" fill="none" stroke="#B45309" stroke-width="2.5"/><circle cx="30" cy="37" r="5"/>
+        <circle cx="96" cy="36" r="5"/><path d="M100,36 V18 L108,22" fill="none" stroke="#B45309" stroke-width="2.5"/>
+        <circle cx="20" cy="86" r="4.5"/><path d="M24,86 V70 L32,73" fill="none" stroke="#0284C7" stroke-width="2.4"/>
+      </g>
+    `,
+    acc_bubble_ring: `
+      <circle cx="18" cy="36" r="10" fill="rgba(186,230,253,0.5)" stroke="#38BDF8" stroke-width="2"/>
+      <circle cx="15" cy="33" r="2.5" fill="#FFFFFF"/>
+      <circle cx="102" cy="34" r="12" fill="rgba(221,214,254,0.5)" stroke="#A78BFA" stroke-width="2"/>
+      <circle cx="98" cy="30" r="3" fill="#FFFFFF"/>
+      <circle cx="16" cy="84" r="8" fill="rgba(167,243,208,0.5)" stroke="#34D399" stroke-width="2"/>
+      <circle cx="104" cy="82" r="9" fill="rgba(253,230,138,0.5)" stroke="#FBBF24" stroke-width="2"/>
+    `,
+    acc_angel_wings: `
+      <path d="M36,56 C14,34 4,46 8,66 C12,80 28,84 40,76 Z" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M84,56 C106,34 116,46 112,66 C108,80 92,84 80,76 Z" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="2.8" stroke-linejoin="round"/>
+      <path d="M14,56 Q22,64 34,64 M106,56 Q98,64 86,64" fill="none" stroke="#BAE6FD" stroke-width="2.4" stroke-linecap="round"/>
+    `,
+    acc_sakura_petals: `
+      <path d="M16,32 Q24,24 28,34 Q20,38 16,32 Z" fill="#F9A8D4" stroke="#EC4899" stroke-width="1.5"/>
+      <path d="M98,28 Q108,24 108,36 Q98,38 98,28 Z" fill="#FBCFE8" stroke="#EC4899" stroke-width="1.5"/>
+      <path d="M12,78 Q22,74 22,86 Q12,88 12,78 Z" fill="#FBCFE8" stroke="#EC4899" stroke-width="1.5"/>
+      <path d="M96,80 Q106,74 108,86 Q98,90 96,80 Z" fill="#F9A8D4" stroke="#EC4899" stroke-width="1.5"/>
+      <circle cx="60" cy="14" r="4" fill="#FDE047"/>
+      <circle cx="28" cy="18" r="3" fill="#F472B6"/>
+      <circle cx="88" cy="18" r="3" fill="#F472B6"/>
+    `,
+    acc_lantern_glow: `
+      <rect x="86" y="42" width="24" height="28" rx="10" fill="#FB7185" stroke="#BE123C" stroke-width="2.4"/>
+      <line x1="98" y1="30" x2="98" y2="42" stroke="#D97706" stroke-width="2.5"/>
+      <line x1="98" y1="70" x2="98" y2="82" stroke="#F59E0B" stroke-width="2.5"/>
+      <line x1="88" y1="56" x2="108" y2="56" stroke="#FDE047" stroke-width="2"/>
+      <circle cx="18" cy="48" r="5" fill="#FDE047" opacity="0.85"/>
+      <circle cx="26" cy="28" r="3.5" fill="#FDBA74"/>
     `
   };
 
   function getAccessorySVG(accId, extraClass = '') {
+    const imgUrl = getAssetUrl(accId);
+    if (imgUrl) {
+      const cls = extraClass ? `pet-acc-img ${extraClass}` : 'pet-acc-img';
+      return `<img src="${safeAttrUrl(imgUrl)}" alt="寵物配件" class="${cls}" />`;
+    }
     const inner = ACCESSORY_SVG_MAP[accId];
     if (!inner) return '';
     const cls = extraClass ? `pet-acc-svg ${extraClass}` : 'pet-acc-svg';
@@ -765,18 +993,16 @@ window.FungArt = (function () {
 
   function buildPetLayersHTML(equippedAccessories, { isNapping = false } = {}) {
     const eq = equippedAccessories || {};
-    const auraHTML =
-      eq.aura && eq.aura !== 'none' && ACCESSORY_SVG_MAP[eq.aura]
-        ? `<span class="pet-layer pet-layer-aura">${getAccessorySVG(eq.aura)}</span>`
-        : '';
-    const faceHTML =
-      !isNapping && eq.face && eq.face !== 'none' && ACCESSORY_SVG_MAP[eq.face]
-        ? `<span class="pet-layer pet-layer-face">${getAccessorySVG(eq.face)}</span>`
-        : '';
-    const headHTML =
-      eq.head && eq.head !== 'none' && ACCESSORY_SVG_MAP[eq.head]
-        ? `<span class="pet-layer pet-layer-head">${getAccessorySVG(eq.head)}</span>`
-        : '';
+    const hasAcc = (id) => Boolean(id && id !== 'none' && (ACCESSORY_SVG_MAP[id] || getAssetUrl(id)));
+    const auraHTML = hasAcc(eq.aura)
+      ? `<span class="pet-layer pet-layer-aura">${getAccessorySVG(eq.aura)}</span>`
+      : '';
+    const faceHTML = !isNapping && hasAcc(eq.face)
+      ? `<span class="pet-layer pet-layer-face">${getAccessorySVG(eq.face)}</span>`
+      : '';
+    const headHTML = hasAcc(eq.head)
+      ? `<span class="pet-layer pet-layer-head">${getAccessorySVG(eq.head)}</span>`
+      : '';
     const napHTML = isNapping ? `<span class="pet-layer pet-layer-nap">${getNapQuiltSVG()}</span>` : '';
     return { auraHTML, faceHTML, headHTML, napHTML };
   }
@@ -811,7 +1037,7 @@ window.FungArt = (function () {
     isNapping = false,
     animState = ''
   } = {}) {
-    const petUrl = getAssetUrl(`pet_${petId}`);
+    const petUrl = getAssetUrl(`pet_${petId}_cutout`) || getAssetUrl(`pet_${petId}`);
     const hasEquippedObj = equippedAccessories && (equippedAccessories.head !== 'none' || equippedAccessories.face !== 'none' || equippedAccessories.aura !== 'none');
     if (petUrl) {
       const stateCls = isNapping
@@ -832,9 +1058,10 @@ window.FungArt = (function () {
       return `
         <div class="pet-stage-layered">
           <div class="pet-stage-bg">${getLandmarkThumbMedia(bgId)}</div>
-          <div class="pet-stage-medallion ${stateCls}">
+          <div class="pet-stage-actor ${stateCls}">
+            <span class="pet-ground-shadow" aria-hidden="true"></span>
             ${layers.auraHTML}
-            <img src="${safeAttrUrl(petUrl)}" alt="我的日系魔法寵物" onerror="this.style.display='none';" />
+            <img class="pet-stage-cutout" src="${safeAttrUrl(petUrl)}" alt="我的魔法寵物" onerror="this.style.display='none';" />
             ${layers.faceHTML}
             ${layers.headHTML}
             ${layers.napHTML}
@@ -905,7 +1132,7 @@ window.FungArt = (function () {
     `;
     const url = (customUrl && customUrl.trim()) || getAssetUrl(imageKey);
     if (url) {
-      return `<img src="${safeAttrUrl(url)}" alt="發音圖卡插畫" style="width:100%;height:100%;object-fit:cover;border-radius:16px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
+      return `<img src="${safeAttrUrl(url)}" alt="發音圖卡插畫" style="width:100%;height:100%;object-fit:contain;background:#fbf8ef;border-radius:16px;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${svg}</span>`;
     }
     return svg;
   }
@@ -989,10 +1216,102 @@ window.FungArt = (function () {
     return `<span style="font-size:1.7rem;" aria-hidden="true">🎁</span>`;
   }
 
+  function getMapBoardBgMedia() {
+    const url = getAssetUrl('hk_mtr_map_bg');
+    const svg = `
+      <svg class="mtr-bg-art" viewBox="0 0 1000 430" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="mtrStorySky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#CBEBFA"/>
+            <stop offset="52%" stop-color="#EAF7FE"/>
+            <stop offset="100%" stop-color="#FFFDF3"/>
+          </linearGradient>
+          <linearGradient id="mtrStorySea" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#7DD3FC"/>
+            <stop offset="50%" stop-color="#5EEAD4" stop-opacity="0.72"/>
+            <stop offset="100%" stop-color="#60A5FA"/>
+          </linearGradient>
+          <linearGradient id="mtrHillBack" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#A7F3D0"/>
+            <stop offset="100%" stop-color="#6EE7B7"/>
+          </linearGradient>
+          <linearGradient id="mtrHillFront" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D9F99D"/>
+            <stop offset="100%" stop-color="#86EFAC"/>
+          </linearGradient>
+        </defs>
+        <rect width="1000" height="430" fill="url(#mtrStorySky)"/>
+        <circle cx="96" cy="74" r="56" fill="#FEF08A" opacity="0.4"/>
+        <circle cx="96" cy="74" r="34" fill="#FDE047" opacity="0.92"/>
+        <!-- Soft Storybook Clouds -->
+        <g fill="#FFFFFF" opacity="0.9">
+          <ellipse cx="230" cy="68" rx="54" ry="20"/><ellipse cx="262" cy="58" rx="34" ry="18"/><ellipse cx="198" cy="72" rx="28" ry="14"/>
+          <ellipse cx="520" cy="52" rx="60" ry="20"/><ellipse cx="556" cy="44" rx="36" ry="16"/>
+          <ellipse cx="835" cy="74" rx="52" ry="18"/><ellipse cx="866" cy="64" rx="32" ry="15"/>
+        </g>
+        <!-- Layered HK Peak, Lion Rock & Coastal Islands -->
+        <path d="M-20 278 Q120 154 275 244 T590 198 T870 176 L1020 250 L1020 430 L-20 430 Z" fill="url(#mtrHillBack)" opacity="0.86"/>
+        <!-- Iconic Harbour & Central Skyline Silhouette -->
+        <g fill="#BAE6FD" stroke="#7DD3FC" stroke-width="1.2" opacity="0.82">
+          <rect x="330" y="196" width="22" height="58" rx="3"/>
+          <rect x="358" y="176" width="28" height="78" rx="4"/>
+          <polygon points="402,254 416,158 430,254" fill="#A5F3FC"/>
+          <rect x="444" y="186" width="24" height="68" rx="3"/>
+          <rect x="476" y="146" width="28" height="108" rx="6"/>
+          <rect x="486" y="132" width="8" height="16" rx="2"/>
+          <rect x="514" y="192" width="26" height="62" rx="3"/>
+        </g>
+        <!-- Central Ferris Wheel & Castle Accent Silhouettes -->
+        <g opacity="0.72" stroke="#F59E0B" stroke-width="2.2" fill="none">
+          <circle cx="755" cy="196" r="32" fill="rgba(254,249,195,0.4)"/>
+          <line x1="742" y1="226" x2="755" y2="196"/><line x1="768" y1="226" x2="755" y2="196"/>
+        </g>
+        <g opacity="0.78">
+          <rect x="892" y="178" width="44" height="44" rx="4" fill="#FBCFE8" stroke="#EC4899" stroke-width="1.5"/>
+          <polygon points="890,178 902,152 914,178" fill="#60A5FA"/>
+          <polygon points="914,178 926,156 938,178" fill="#A78BFA"/>
+        </g>
+        <!-- Shimmering Victoria Harbour Waterway -->
+        <path d="M-20 246 Q250 220 510 250 T1020 222 L1020 302 Q730 326 490 296 T-20 304 Z" fill="url(#mtrStorySea)" opacity="0.78"/>
+        <path d="M160 264 h90 M360 278 h120 M560 262 h110 M790 276 h95" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
+        <!-- Star Ferry & Junk Boat -->
+        <g transform="translate(362, 246)">
+          <path d="M0 14 L52 14 L46 24 L6 24 Z" fill="#059669"/>
+          <rect x="8" y="6" width="36" height="8" rx="3" fill="#FFFBEB" stroke="#047857" stroke-width="1.3"/>
+        </g>
+        <g transform="translate(642, 244)">
+          <path d="M0 20 L38 20 L32 28 L6 28 Z" fill="#92400E"/>
+          <path d="M12 20 L12 2 L28 16 Z" fill="#E11D48"/><path d="M22 20 L22 5 L35 17 Z" fill="#F97316"/>
+        </g>
+        <!-- Foreground Sunny Lush Promenades & Gardens -->
+        <path d="M-20 326 Q190 270 430 318 T760 292 T1020 328 L1020 430 L-20 430 Z" fill="url(#mtrHillFront)"/>
+        <path d="M-20 366 Q260 320 540 368 T1020 352 L1020 430 L-20 430 Z" fill="#ECFCCB" opacity="0.72"/>
+        <!-- Golden Magic Sparkles -->
+        <g fill="#FDE047" opacity="0.88">
+          <path d="M196 130 l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+          <path d="M582 114 l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+          <path d="M846 142 l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+        </g>
+        <!-- Subtle MTR Emblem Pill -->
+        <g transform="translate(20, 16)">
+          <rect x="0" y="0" width="154" height="32" rx="16" fill="#FFFFFF" opacity="0.92" stroke="#38BDF8" stroke-width="1.6"/>
+          <circle cx="19" cy="16" r="9" fill="none" stroke="#E11D48" stroke-width="2.5"/>
+          <path d="M13 16h12M19 10v12" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
+          <text x="36" y="21" font-size="13" font-weight="800" fill="#0369A1" font-family="sans-serif">香港語言探索線</text>
+        </g>
+      </svg>
+    `;
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="香港魔法探索地圖背景" class="mtr-bg-art" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span class="mtr-bg-art" style="display:none;">${svg}</span>`;
+    }
+    return svg;
+  }
+
   return {
     getFungSirSVG,
     getFungSirMedia,
     getLandmarkThumbMedia,
+    getMapBoardBgMedia,
     getPetAvatarSVG,
     getMagicPetSVG,
     getAccessorySVG,

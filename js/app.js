@@ -159,6 +159,10 @@
             parsed.parentArticles = parsed.parentArticles.map((a) => {
               if (a && a.id === 'art-1' && a.tag === '發音貼士 · 6級進階') return { ...a, tag: '發音貼士' };
               if (a && a.id === 'art-2' && a.tag === '敍事技巧 · 家長錦囊') return { ...a, tag: '敍事技巧' };
+              if (a && a.id === 'art-3' && /善用「本週專屬任務」/.test(String(a.title || ''))) {
+                const freshArt3 = base.parentArticles.find((b) => b.id === 'art-3');
+                if (freshArt3) return freshArt3;
+              }
               return a;
             });
           }
@@ -381,6 +385,8 @@
   let petStageAnimState = '';
   let petStageAnimTimer = null;
   let petLastBubbleText = '';
+  let petNicknameOpen = false;
+  let narDemoScriptOpen = false;
   let petLastChestReward = null;
   let lastTaskPetReward = null;
   let celPetTimerId = null;
@@ -1579,6 +1585,8 @@
     lastTaskPetReward = null;
     narSessionDroppedCount = 0;
     narSessionLastReward = null;
+    petNicknameOpen = false;
+    narDemoScriptOpen = false;
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch (e) {}
@@ -2614,7 +2622,6 @@
 
             <div class="action-row" style="margin-top:12px;">
               <button type="button" class="btn btn-primary" id="btn-speak-word">${ico('volume')} 聽馮Sir示範</button>
-              <button type="button" class="btn btn-soft" id="btn-speak-slow">${ico('turtle')} 慢速聆聽</button>
               <button type="button" class="btn ${isRecording && recordingTarget === 'art' ? 'recording-pulse' : 'btn-sun'}" id="btn-rec-art">
                 ${isRecording && recordingTarget === 'art' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 錄下自己的聲音`}
               </button>
@@ -2801,13 +2808,8 @@
   }
 
   function setupNarrativeSelectAndOrder(levelKey) {
-    const cfg = getNarrativeConfig();
     const lvEls = getLevelElements(levelKey);
-    const distractors = (cfg.distractors || []).map((d) => ({ ...d, isDistractor: true }));
-    narSelectCards = shuffleArray([
-      ...lvEls.map((e) => ({ ...e, isDistractor: false })),
-      ...distractors
-    ]);
+    narSelectCards = shuffleArray(lvEls.map((e) => ({ ...e, isDistractor: false })));
     narSelectedElKeys = new Set();
     narWrongDistractorKey = null;
     narOrderSlots = new Array(lvEls.length).fill(null);
@@ -3149,7 +3151,7 @@
         <div class="sg-select-grid">${cardsHTML}</div>
         <div class="action-row" style="margin-top:18px;justify-content:space-between;align-items:center;">
           <span class="portal-tag ${pickedCount >= targetTotal ? 'tag-mint' : 'tag-sky'}">
-            ${pickedCount >= targetTotal ? `✓ 已找齊全部 ${targetTotal} 個故事元素！` : `請選出 ${targetTotal} 個正確元素（小心干擾卡喔）`}
+            ${pickedCount >= targetTotal ? `✓ 已找齊全部 ${targetTotal} 個故事元素！` : `請點選全部 ${targetTotal} 個故事元素（尚欠 ${Math.max(0, targetTotal - pickedCount)} 個）`}
           </span>
           <button type="button" class="btn ${pickedCount >= targetTotal ? 'btn-sun' : 'btn-soft'}" id="btn-nar-to-order" ${pickedCount >= targetTotal ? '' : 'disabled'}>
             ${ico('arrow-right')} 下一步：排列故事元素順序
@@ -3191,18 +3193,19 @@
                      <span class="sg-slot-name">${escapeHtml(meta.label)}</span>
                      <span class="sg-slot-remove" aria-hidden="true">✕ 移走</span>
                    </div>`
-                : `<span class="sg-slot-placeholder">${escapeHtml(placeholder)}</span>`
+                : placeholder
+                ? `<span class="sg-slot-placeholder">${escapeHtml(placeholder)}</span>`
+                : ''
             }
           </button>
         `;
       };
 
-      const settingSlotsHTML = [0, 1, 2].map((i) => renderSlotHTML(i, `背景 ${i + 1}`)).join('');
-      const eventPlaceholders = lv === 'full'
-        ? ['1. 起因', '2. 反應', '3. 計劃', '4. 經過', '5. 結果']
-        : ['1. 起因', '2. 經過', '3. 結果'];
-      const eventSlotsHTML = eventPlaceholders.map((lbl, i) => renderSlotHTML(3 + i, lbl)).join('');
-      const feelingSlotHTML = renderSlotHTML(3 + eventCount, '感受');
+      const settingSlotsHTML = [0, 1, 2].map((i) => renderSlotHTML(i, '')).join('');
+      const eventSlotsHTML = Array.from({ length: eventCount }, (_, i) => '')
+        .map((lbl, i) => renderSlotHTML(3 + i, lbl))
+        .join('');
+      const feelingSlotHTML = renderSlotHTML(3 + eventCount, '');
 
       const trayHTML = narOrderTray
         .map((key) => {
@@ -3235,7 +3238,7 @@
           <div class="sg-zone-box is-setting">
             <div class="sg-zone-head">
               <strong>① 背景</strong>
-              <small>時間 · 地點 · 人物</small>
+              <small>3 個元素</small>
             </div>
             <div class="sg-zone-slots">${settingSlotsHTML}</div>
           </div>
@@ -3243,7 +3246,7 @@
           <div class="sg-zone-box is-event">
             <div class="sg-zone-head">
               <strong>② 事件</strong>
-              <small>${lv === 'full' ? '起因 → 反應 → 計劃 → 經過 → 結果' : '起因 → 經過 → 結果'}</small>
+              <small>按順序 ${eventCount} 個元素</small>
             </div>
             <div class="sg-zone-slots">${eventSlotsHTML}</div>
           </div>
@@ -3251,7 +3254,7 @@
           <div class="sg-zone-box is-feeling">
             <div class="sg-zone-head">
               <strong>③ 心情</strong>
-              <small>感受</small>
+              <small>1 個元素</small>
             </div>
             <div class="sg-zone-slots">${feelingSlotHTML}</div>
           </div>
@@ -3289,6 +3292,34 @@
         )
         .join('');
 
+      const hasDemoScript = Boolean(demo && demo.parentScript);
+      const demoScriptBtnHTML = hasDemoScript
+        ? `<button type="button" class="btn btn-sun btn-sm" id="btn-toggle-demo-script" aria-expanded="${narDemoScriptOpen}">
+             ${ico('book')} ${narDemoScriptOpen ? '收起示範故事內容' : '示範故事內容'}
+           </button>`
+        : '';
+      const demoScriptNotesHTML =
+        Array.isArray(demo && demo.parentElementNotes) && demo.parentElementNotes.length > 0
+          ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+               ${demo.parentElementNotes
+                 .map((note) => `<span class="portal-tag tag-sky" style="font-size:0.78rem;">${escapeHtml(note)}</span>`)
+                 .join('')}
+             </div>`
+          : '';
+      const demoScriptPanelHTML =
+        hasDemoScript && narDemoScriptOpen
+          ? `<div class="card sg-demo-script-card" style="margin-bottom:14px;">
+               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                 <strong style="color:var(--sun-700);font-size:1rem;">📖 示範故事內容（家長朗讀用 · 聆聽理解）</strong>
+                 <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(String(demo.parentScript).replace(/\n+/g, ' '))}">
+                   ${ico('volume')} 🔊 播放示範故事
+                 </button>
+               </div>
+               <div class="sg-demo-script-body">${escapeHtml(demo.parentScript)}</div>
+               ${demoScriptNotesHTML}
+             </div>`
+          : '';
+
       if (narPhase === 'demo_probe') {
         const probedCount = lvEls.filter((e) => narDemoProbed[e.key]).length;
         const pct = Math.round((probedCount / Math.max(1, lvEls.length)) * 100);
@@ -3323,12 +3354,16 @@
           <div class="tip-banner" style="margin-bottom:14px;">
             <div class="tip-avatar">${window.FungArt.getFungSirMedia('happy')}</div>
             <div style="flex:1;min-width:0;">
-              <strong style="color:var(--sky-700);">示範故事：《${escapeHtml(demo.title)}》· 思考元素問答熱身</strong>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong style="color:var(--sky-700);">示範故事：《${escapeHtml(demo.title)}》· 思考元素問答熱身</strong>
+                ${demoScriptBtnHTML}
+              </div>
               <p style="margin:4px 0 0;color:var(--ink-700);">
-                已按正確順序排列好故事文法元素！請家長引導孩子（或自己思考）逐項回答右方問題，有需要可按「💡 提示問題」。每次按下「✓ 已回答」，即會為下方按鈕注入魔法能量！
+                已按正確順序排列好故事文法元素！請家長引導孩子（或自己思考）逐項回答右方問題，有需要可按「💡 提示問題」或點按「示範故事內容」朗讀故事讓孩子聆聽理解。每次按下「✓ 已回答」，即會為下方按鈕注入魔法能量！
               </p>
             </div>
           </div>
+          ${demoScriptPanelHTML}
 
           <div class="nar-split-layout">
             <div>
@@ -3395,9 +3430,13 @@
                   }
                 </p>
               </div>
-              <button type="button" class="speak-inline-btn" data-speak-text="現在，請你由第一張圖開始，嘗試完整說一次又長、又動聽的故事！">${ico('volume')} 聽指引</button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                ${demoScriptBtnHTML}
+                <button type="button" class="speak-inline-btn" data-speak-text="現在，請你由第一張圖開始，嘗試完整說一次又長、又動聽的故事！">${ico('volume')} 聽指引</button>
+              </div>
             </div>
           </div>
+          ${demoScriptPanelHTML}
 
           <div class="nar-split-layout">
             <div>
@@ -4076,7 +4115,6 @@
 
           <div class="action-row" style="justify-content:center;margin-bottom:16px;">
             <button type="button" class="btn btn-primary btn-sm" data-speak-text="${escapeHtml(conn.speakDemo)}">${ico('volume')} 🔊 聽馮Sir示範</button>
-            <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(conn.name.replace(/……|，/g, '，'))}" data-speak-rate="0.65">🐢 慢速聽清楚</button>
             <button type="button" class="btn ${isRecording && recordingTarget === 'complex' ? 'btn-danger' : 'btn-outline'} btn-sm" id="btn-cs-rec">
               ${isRecording && recordingTarget === 'complex' ? `${ico('stop')} 停止錄音` : `${ico('mic')} 試讀錄音`}
             </button>
@@ -5035,16 +5073,30 @@
       </section>
 
       <section class="card card-warm">
-        <div class="section-head">
+        <div class="section-head" style="${petNicknameOpen ? '' : 'margin-bottom:0;'}">
           <div>
             <h2 class="section-title">${ico('edit')} 修改我的專屬名稱</h2>
-            <p class="section-sub">共有 20 個正面性格形容詞可供挑選，讓你在努力榜擁有獨特而充滿正能量的名字！（每天最多可更改一次）</p>
+            <p class="section-sub">
+              目前稱號：<strong>${escapeHtml(formatStudentDisplay(stu))}</strong> · 如需更換性格形容詞或動物名稱，請點按右側按鈕（每天最多可更改一次）。
+            </p>
           </div>
-          <span class="portal-tag tag-sun" style="font-size:0.95rem;padding:6px 14px;">
-            預覽：${escapeHtml(stu.grade)} - ${escapeHtml(draftAdj)}的${escapeHtml(draftAnimal)}
-          </span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            ${
+              petNicknameOpen
+                ? `<span class="portal-tag tag-sun" style="font-size:0.95rem;padding:6px 14px;">
+                     預覽：${escapeHtml(stu.grade)} - ${escapeHtml(draftAdj)}的${escapeHtml(draftAnimal)}
+                   </span>`
+                : ''
+            }
+            <button type="button" class="btn ${petNicknameOpen ? 'btn-soft' : 'btn-outline'} btn-sm" id="btn-toggle-nickname-editor" aria-expanded="${petNicknameOpen}">
+              ${petNicknameOpen ? '收起設定' : `${ico('edit')} 更改名稱`}
+            </button>
+          </div>
         </div>
 
+        ${
+          petNicknameOpen
+            ? `
         <div style="margin-bottom:14px;">
           <strong style="display:block;margin-bottom:8px;color:var(--sky-700);">① 選擇正面性格形容詞（20 個）：</strong>
           <div class="chip-select-grid">${adjChipsHTML}</div>
@@ -5069,6 +5121,9 @@
         <button type="button" class="btn btn-primary" id="btn-save-nickname" ${changedNickToday ? 'disabled' : ''}>
           ${changedNickToday ? `${ico('check-circle')} 今天已更新名稱（明天可再更改）` : `${ico('save')} 確認更新我的名稱`}
         </button>
+        `
+            : ''
+        }
       </section>
     `;
   }
@@ -5230,44 +5285,8 @@
 
         <!-- Super Mario / Kirby Style Interactive HK MTR Board -->
         <div class="mtr-adventure-board" role="region" aria-label="互動香港港鐵冒險路線圖">
-          <svg class="mtr-bg-svg" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <linearGradient id="mtrSkyGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#BAE6FD"/>
-                <stop offset="65%" stop-color="#E0F2FE"/>
-                <stop offset="100%" stop-color="#FEF9C3"/>
-              </linearGradient>
-              <linearGradient id="mtrSeaGrad" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#7DD3FC"/>
-                <stop offset="50%" stop-color="#38BDF8"/>
-                <stop offset="100%" stop-color="#67E8F9"/>
-              </linearGradient>
-            </defs>
-            <rect width="1000" height="430" fill="url(#mtrSkyGrad)"/>
-            <!-- Sun & Clouds -->
-            <circle cx="88" cy="72" r="34" fill="#FDE047" opacity="0.9"/>
-            <circle cx="88" cy="72" r="46" fill="#FEF08A" opacity="0.35"/>
-            <g fill="#FFFFFF" opacity="0.88">
-              <ellipse cx="230" cy="64" rx="46" ry="18"/>
-              <ellipse cx="255" cy="56" rx="28" ry="16"/>
-              <ellipse cx="520" cy="54" rx="52" ry="18"/>
-              <ellipse cx="545" cy="48" rx="30" ry="15"/>
-              <ellipse cx="810" cy="68" rx="42" ry="16"/>
-            </g>
-            <!-- Hong Kong Rolling Hills (Lion Rock / Peak) -->
-            <path d="M0 320 Q180 220 380 295 T740 265 T1000 310 L1000 430 L0 430 Z" fill="#BBF7D0"/>
-            <path d="M0 355 Q240 275 510 340 T1000 330 L1000 430 L0 430 Z" fill="#86EFAC" opacity="0.85"/>
-            <!-- Victoria Harbour Ribbon -->
-            <path d="M0 245 Q260 220 520 250 T1000 225 L1000 272 Q750 298 500 278 T0 282 Z" fill="url(#mtrSeaGrad)" opacity="0.58"/>
-            <path d="M620 252 h36 l6 9 h-48 z" fill="#FFFFFF" stroke="#0284C7" stroke-width="2"/>
-            <!-- Corner MTR Emblem -->
-            <g transform="translate(22, 16)">
-              <rect x="0" y="0" width="154" height="32" rx="16" fill="#FFFFFF" opacity="0.92" stroke="#38BDF8" stroke-width="1.5"/>
-              <circle cx="19" cy="16" r="9" fill="none" stroke="#E11D48" stroke-width="2.5"/>
-              <path d="M13 16h12M19 10v12" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
-              <text x="36" y="21" font-size="13" font-weight="800" fill="#0369A1" font-family="sans-serif">香港語言探索線</text>
-            </g>
-            <!-- Adventure Railway Tracks -->
+          ${window.FungArt.getMapBoardBgMedia()}
+          <svg class="mtr-track-svg" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-hidden="true">
             ${trackSegmentsSVG}
           </svg>
           <div class="mtr-nodes-layer">${boardStationsHTML}</div>
@@ -5649,9 +5668,9 @@
         <div class="drawer-qr-svg">${qrSvg}</div>
         <div style="flex:1;min-width:190px;">
           <span class="portal-tag tag-sky">${escapeHtml(stu.grade)} · 編號 ${escapeHtml(stu.code)}</span>
-          <div style="font-weight:900;font-size:0.98rem;margin:6px 0 4px;">${escapeHtml(formatStudentDisplay(stu))} 專屬通行證</div>
+          <div style="font-weight:900;font-size:0.98rem;margin:6px 0 4px;">學生編號 ${escapeHtml(stu.code)} 專屬通行證</div>
           <p style="margin:0;font-size:0.78rem;color:var(--ink-500);word-break:break-all;">
-            讓家長即場用 iPad / 手機相機掃描，即可自動帶入編號登入並於裝置記住！<br />
+            讓家長即場用 iPad / 手機相機掃描，即可自動帶入編號登入，並可查看每週家居訓練任務！<br />
             <code>${escapeHtml(loginUrl)}</code>
           </p>
         </div>
@@ -7575,12 +7594,6 @@
         playAudioClip(card.id, card.speechText || card.text, 1.0, card.audioUrl)
       );
     }
-    const btnSpeakSlow = document.getElementById('btn-speak-slow');
-    if (btnSpeakSlow) {
-      btnSpeakSlow.addEventListener('click', () =>
-        playAudioClip(card.id, card.speechText || card.text, 0.72, card.audioUrl)
-      );
-    }
     const btnSpeakSentence = document.getElementById('btn-speak-sentence');
     if (btnSpeakSentence && card.sentence) {
       btnSpeakSentence.addEventListener('click', () => speakCantonese(card.sentence, 0.9));
@@ -7917,6 +7930,7 @@
           }
           narDemoProbed = {};
           narDemoOpenPromptKey = null;
+          narDemoScriptOpen = false;
           narParentTicks = {};
           narCurrentAttempt = 1;
           narPhase = 'demo_probe';
@@ -7946,10 +7960,20 @@
       btnNarToDemo.addEventListener('click', () => {
         narDemoProbed = {};
         narDemoOpenPromptKey = null;
+        narDemoScriptOpen = false;
         narParentTicks = {};
         narCurrentAttempt = 1;
         narPhase = 'demo_probe';
         render();
+      });
+    }
+
+    const btnToggleDemoScript = document.getElementById('btn-toggle-demo-script');
+    if (btnToggleDemoScript) {
+      btnToggleDemoScript.addEventListener('click', () => {
+        narDemoScriptOpen = !narDemoScriptOpen;
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
       });
     }
 
@@ -9187,6 +9211,15 @@
       });
     }
 
+    const btnToggleNick = document.getElementById('btn-toggle-nickname-editor');
+    if (btnToggleNick) {
+      btnToggleNick.addEventListener('click', () => {
+        petNicknameOpen = !petNicknameOpen;
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    }
+
     const btnSaveNick = document.getElementById('btn-save-nickname');
     if (btnSaveNick) {
       btnSaveNick.addEventListener('click', () => {
@@ -9201,6 +9234,7 @@
         stu.lastNicknameChangeDate = todayHK;
         if (!stu.artLevelProgress) stu.artLevelProgress = {};
         stu.artLevelProgress._lastNickDate = todayHK;
+        petNicknameOpen = false;
         saveState();
         syncCurrentStudentToCloud();
         render();
@@ -10113,13 +10147,23 @@
       }
     }
 
+    const applyLargeFont = (on) => {
+      const enabled = Boolean(on);
+      if (document.documentElement) document.documentElement.classList.toggle('large-font', enabled);
+      document.body.classList.toggle('large-font', enabled);
+      const ft = document.getElementById('btn-font-toggle');
+      if (ft) {
+        ft.setAttribute('aria-pressed', String(enabled));
+        ft.textContent = enabled ? 'A+ 大字中' : 'A+';
+      }
+      return enabled;
+    };
+
     let savedLargeFont = false;
     try {
       savedLargeFont = localStorage.getItem(LARGE_FONT_KEY) === '1';
     } catch (e) {}
-    if (savedLargeFont) {
-      document.body.classList.add('large-font');
-    }
+    applyLargeFont(savedLargeFont);
 
     if ('speechSynthesis' in window) {
       pickHkVoice();
@@ -10171,14 +10215,14 @@
 
     const fontToggle = document.getElementById('btn-font-toggle');
     if (fontToggle) {
-      fontToggle.setAttribute('aria-pressed', String(document.body.classList.contains('large-font')));
+      applyLargeFont(document.body.classList.contains('large-font'));
       fontToggle.addEventListener('click', () => {
-        const on = document.body.classList.toggle('large-font');
+        const nextOn = !document.body.classList.contains('large-font');
+        applyLargeFont(nextOn);
         try {
-          localStorage.setItem(LARGE_FONT_KEY, on ? '1' : '0');
+          localStorage.setItem(LARGE_FONT_KEY, nextOn ? '1' : '0');
         } catch (e) {}
-        fontToggle.setAttribute('aria-pressed', String(on));
-        showToast(on ? '已開啟護眼大字體模式' : '已恢復標準字體');
+        showToast(nextOn ? '已開啟護眼大字體模式' : '已恢復標準字體');
       });
     }
 

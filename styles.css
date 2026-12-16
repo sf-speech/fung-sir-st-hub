@@ -7,6 +7,7 @@
   --bg-paper: #faf7ee;
   --bg-wash-warm: #fdf8eb;
   --bg-wash-sky: #f2f9ff;
+  --cream-50: #fffdf5;
   --surface-card: #fffdf8;
 
   --sky-50: #f0f9ff;
@@ -14,23 +15,29 @@
   --sky-200: #bae6fd;
   --sky-300: #7dd3fc;
   --sky-400: #38bdf8;
+  --sky-500: #0ea5e9;
   --sky-600: #0284c7;
   --sky-700: #0369a1;
 
   --sun-50: #fefce8;
   --sun-100: #fef3c7;
   --sun-200: #fde68a;
+  --sun-300: #fcd34d;
   --sun-400: #fbbf24;
   --sun-500: #f59e0b;
   --sun-700: #b45309;
 
   --mint-100: #d1fae5;
+  --mint-500: #10b981;
   --mint-600: #059669;
   --rose-100: #ffe4e6;
+  --rose-500: #f43f5e;
   --rose-600: #e11d48;
 
   --ink-900: #4a3728;
+  --ink-800: #574233;
   --ink-700: #634f3f;
+  --ink-600: #735f4f;
   --ink-500: #857161;
   --ink-300: #cbd5e1;
   --border-soft: #e3d8c4;
@@ -47,9 +54,12 @@
   --base-size: 16px;
 }
 
+html.large-font,
 body.large-font {
-  --base-size: 19px;
+  --base-size: 20px;
+  font-size: 20px;
   letter-spacing: 0.03em;
+  line-height: 1.75;
 }
 
 *, *::before, *::after {
@@ -2253,7 +2263,7 @@ button {
 .mtr-adventure-board {
   position: relative;
   width: 100%;
-  aspect-ratio: 1000 / 430;
+  aspect-ratio: 1000 / 500;
   border-radius: 24px;
   overflow: hidden;
   border: 2px solid var(--sky-200);
@@ -2371,7 +2381,7 @@ button {
   font-weight: 800;
   color: var(--ink-900);
   white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.1);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.2);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -6510,18 +6520,18 @@ body.large-font .article-reader-body {
 }
 
 .pet-layer-face {
-  left: 14%;
-  right: 14%;
-  top: 28%;
-  height: 34%;
+  left: 20%;
+  right: 20%;
+  top: 14%;
+  height: 60%;
   z-index: 3;
 }
 
 .pet-layer-head {
-  left: 12%;
-  right: 12%;
-  top: -24%;
-  height: 50%;
+  left: 22%;
+  right: 22%;
+  top: -22%;
+  height: 56%;
   z-index: 4;
 }
 
@@ -6868,5 +6878,183 @@ body.large-font .article-reader-body {
   object-fit: cover;
   display: block;
 }
+
+/* ==========================================================================
+   v4.5 Visual Polish (Natural Cutout Blending, Enlarged A+, Map & Demo Script)
+   ========================================================================== */
+html.large-font .section-title {
+  font-size: 1.56rem;
+}
+
+html.large-font .target-word-big {
+  font-size: 2.35rem;
+}
+
+html.large-font .btn {
+  font-size: 1.04rem;
+  padding: 11px 18px;
+}
+
+html.large-font .pet-speech-text {
+  font-size: 1.08rem;
+}
+
+html.large-font .sg-question-main {
+  font-size: 1.38rem;
+}
+
+#btn-font-toggle[aria-pressed="true"] {
+  background: linear-gradient(135deg, #fef08a, #fde047);
+  border-color: #eab308;
+  color: #713f12;
+  font-weight: 900;
+}
+
+.pet-stage-actor {
+  position: relative;
+  z-index: 2;
+  width: 64%;
+  max-width: 245px;
+  aspect-ratio: 1 / 1;
+  align-self: flex-end;
+  margin-bottom: 10px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+  transition: transform 0.25s ease;
+}
+
+.pet-stage-actor.is-happy {
+  transform: scale(1.06) translateY(-4px);
+}
+
+.pet-stage-actor.is-listening {
+  animation: petListenTilt 0.65s ease-in-out infinite;
+}
+
+.pet-stage-actor.is-happy-jump {
+  animation: petHappyJump 0.65s ease-in-out 2;
+}
+
+.pet-stage-actor.is-napping {
+  animation: petNapFloat 3.2s ease-in-out infinite;
+}
+
+.pet-stage-cutout {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(30, 41, 59, 0.24));
+}
+
+.pet-ground-shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 2%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.28) 0%, rgba(15, 23, 42, 0) 72%);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.pet-stage-actor .pet-layer-aura {
+  inset: -12%;
+  z-index: 1;
+}
+
+.pet-stage-actor .pet-layer-face {
+  left: 20%;
+  right: 20%;
+  top: 1%;
+  height: 60%;
+  z-index: 3;
+}
+
+.pet-stage-actor .pet-layer-head {
+  left: 22%;
+  right: 22%;
+  top: -22%;
+  height: 56%;
+  z-index: 4;
+}
+
+.pet-stage-actor .pet-layer-nap {
+  inset: 2%;
+  top: 10%;
+  z-index: 5;
+}
+
+.pet-acc-img,
+.pet-layer .pet-acc-img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
+  display: block;
+}
+
+.pet-acc-preview.is-locked-silhouette svg,
+.pet-acc-preview.is-locked-silhouette img {
+  filter: brightness(0) opacity(0.26);
+}
+
+.word-art-box:has(> img) {
+  padding: 4px;
+  background: #fbf8ef;
+}
+
+.mtr-bg-art,
+.mtr-track-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.mtr-bg-art {
+  object-fit: cover;
+  z-index: 0;
+}
+
+.mtr-track-svg {
+  z-index: 1;
+}
+
+.mtr-nodes-layer {
+  z-index: 2;
+}
+
+.sg-demo-script-card {
+  background: linear-gradient(180deg, #fffdf7 0%, #fef9c3 100%);
+  border: 2px solid #fcd34d;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.12);
+}
+
+.sg-demo-script-body {
+  font-size: 1rem;
+  line-height: 1.78;
+  color: var(--ink-900);
+  white-space: pre-line;
+  margin: 8px 0 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-stage-actor.is-listening,
+  .pet-stage-actor.is-happy-jump,
+  .pet-stage-actor.is-napping {
+    animation: none !important;
+  }
+}
+
 
 

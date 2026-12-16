@@ -228,7 +228,19 @@ window.FUNG_DEFAULT_DATA = (function () {
       { id: 'acc_heart_blush', name: '愛心腮紅貼', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
       { id: 'acc_star_glasses', name: '彩虹星星鏡', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
       { id: 'acc_harbour_halo', name: '維港星光環', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
-      { id: 'acc_star_cape', name: '語言小披風', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' }
+      { id: 'acc_star_cape', name: '語言小披風', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_chef_hat', name: '蛋撻小廚師帽', slot: 'head', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_round_glasses', name: '小博士圓眼鏡', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_sun_shades', name: '海灘太陽眼鏡', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_star_cheek', name: '金星臉頰貼', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_flower_blush', name: '可愛小花貼', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_detective_monocle', name: '小偵探單片鏡', slot: 'face', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_rainbow_arc', name: '彩虹魔法環', slot: 'aura', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_music_notes', name: '發音音符環', slot: 'aura', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_bubble_ring', name: '夢幻泡泡圈', slot: 'aura', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_angel_wings', name: '雲朵小翅膀', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_sakura_petals', name: '飄落花瓣風', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_lantern_glow', name: '中秋星燈籠', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' }
     ],
 
     landmarks: [
@@ -403,11 +415,11 @@ window.FUNG_DEFAULT_DATA = (function () {
       },
       {
         id: 'art-3',
-        tag: 'SEN 家居支援',
-        title: '善用「本週專屬任務」與 QR 通行證建立每天 5 分鐘專注習慣',
-        summary: '為協助注意力容易分散的學童專注學習，治療師指派本週目標後，首頁會先顯示指定練習，完成後隨即解鎖全站自由探索。',
+        tag: '親子共讀',
+        title: '對話式閱讀（Dialogic Reading）：PEER 與 CROWD 親子共讀技巧',
+        summary: '透過實證為本的對話式閱讀，把「家長讀、孩子聽」轉化為「一起講故事」，運用 PEER 四步互動與 CROWD 五種提問技巧，全面提升孩子的詞彙、句式與故事表達能力。',
         content:
-          '• 建議把印有 QR Code 的「學生通行證」貼於手冊或書桌當眼處，使用 iPad 或手機相機一掃即可登入。\n• 右上角「A+ 護眼大字體」及全介面廣東話讀題功能，專為初小及讀寫障礙（SpLD）學童設計。\n• 如有任何疑問，歡迎透過「私密聯絡馮Sir」一對一對話框留言，我看到後會直接回覆。'
+          '【甚麼是對話式閱讀（Dialogic Reading）？】\n由心理學家 Grover Whitehurst 提出的實證親子共讀法：關鍵不在於把書從頭到尾讀完，而是讓孩子成為「主講者」，家長透過適時提問、肯定、擴展與重覆，在輕鬆互動中大幅提升孩子的詞彙量、複句組織與敍事能力。\n\n【PEER 四步互動循環】\n1. P — Prompt（提問引導）：指着圖畫發出簡單提問，邀請孩子說出詞語或描述情節（例如：「這隻小動物在做甚麼？」）。\n2. E — Evaluate（回應肯定）：先即時肯定孩子的正確部分，態度正面輕鬆（例如：「對呀，牠在吃蛋糕！」）。\n3. E — Expand（擴展句式）：在孩子原本的說話加上 1 至 2 個修飾詞、連接詞或更完整句式（例如：「對呀，這隻可愛的小狗正一邊笑，一邊吃士多啤梨蛋糕！」）。\n4. R — Repeat（鼓勵重覆）：邀請孩子把擴展後的句子再說一次，鞏固新的詞彙與句型記憶。\n\n【CROWD 五種實戰提問技巧】\n• C — Completion（填充式提問）：讀到重複或押韻句尾時刻意停頓，讓孩子接下去（如：「下雨了，小兔趕緊打開⋯⋯？」）。\n• R — Recall（回憶式提問）：重讀故事或問回剛才發生的情節（「剛才主角為甚麼會跌倒呢？」），訓練故事理解與記憶。\n• O — Open-ended（開放式提問）：請孩子用自己的話看圖描述（「你看看這幅圖畫，現在發生了甚麼事？」）。\n• W — Wh-questions（疑問詞提問）：圍繞「誰（Who）、甚麼（What）、哪裡（Where）、為甚麼（Why）」，剛好扣連故事文法元素。\n• D — Distancing（連結生活經驗）：把繪本情節聯繫到孩子的生活（「你以前在公園也有放過風箏嗎？當時感覺如何？」）。\n\n【家居共讀小貼士】\n每次共讀只需 5 至 10 分鐘，每頁挑選 1 至 2 個 CROWD 提問便足夠，保持輕鬆愉快氣氛，避免變成考測！'
       }
     ],
 
