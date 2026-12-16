@@ -42,16 +42,85 @@
     return `${utcDate.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
   }
 
+  function daysBetweenHK(dateStrA, dateStrB) {
+    if (!dateStrA || !dateStrB) return 0;
+    const msA = Date.parse(`${dateStrA}T00:00:00Z`);
+    const msB = Date.parse(`${dateStrB}T00:00:00Z`);
+    if (Number.isNaN(msA) || Number.isNaN(msB)) return 0;
+    return Math.floor((msB - msA) / 86400000);
+  }
+
+  function getPetCatalogData() {
+    const def = window.FUNG_DEFAULT_DATA || {};
+    return {
+      landmarks: (def && def.landmarks) || [],
+      items: (def && def.petItems) || [],
+      accessories: (def && def.petAccessories) || []
+    };
+  }
+
+  function ensurePetCareState(stu) {
+    if (!stu) return null;
+    if (!stu.artLevelProgress || typeof stu.artLevelProgress !== 'object') {
+      stu.artLevelProgress = {};
+    }
+    if (!Array.isArray(stu.unlockedLandmarks) || stu.unlockedLandmarks.length === 0) {
+      stu.unlockedLandmarks = ['school'];
+    }
+    const cat = getPetCatalogData();
+    const raw = stu.artLevelProgress._petCare;
+    const pc = raw && typeof raw === 'object' ? { ...raw } : {};
+
+    const defaultXp = Math.max(0, Number(stu.totalSessions || 0));
+    pc.xp = typeof pc.xp === 'number' && pc.xp >= 0 ? Math.floor(pc.xp) : defaultXp;
+    pc.level = 1 + Math.floor(pc.xp / 3);
+
+    const inv = pc.inventory && typeof pc.inventory === 'object' ? { ...pc.inventory } : {};
+    if (!raw && stu.isTestAccount) {
+      inv.sound_candy = 1;
+      inv.story_book = 1;
+    }
+    pc.inventory = {
+      sound_candy: Math.max(0, Number(inv.sound_candy || 0)),
+      story_book: Math.max(0, Number(inv.story_book || 0)),
+      sentence_block: Math.max(0, Number(inv.sentence_block || 0))
+    };
+
+    const unlockedSet = new Set(Array.isArray(pc.unlockedAccessories) ? pc.unlockedAccessories : []);
+    unlockedSet.add('acc_school_cap');
+    cat.landmarks.forEach((lm) => {
+      if (stu.unlockedLandmarks.includes(lm.id) && lm.rewardAccessoryId) {
+        unlockedSet.add(lm.rewardAccessoryId);
+      }
+    });
+    pc.unlockedAccessories = Array.from(unlockedSet);
+
+    const eq = pc.equipped && typeof pc.equipped === 'object' ? { ...pc.equipped } : {};
+    pc.equipped = {
+      head: eq.head && unlockedSet.has(eq.head) ? eq.head : 'none',
+      face: eq.face && unlockedSet.has(eq.face) ? eq.face : 'none',
+      aura: eq.aura && unlockedSet.has(eq.aura) ? eq.aura : 'none'
+    };
+
+    pc.lastLoginDate = String(pc.lastLoginDate || '');
+    pc.isNapping = Boolean(pc.isNapping);
+    pc.weeklyChestClaimedWeek = String(pc.weeklyChestClaimedWeek || '');
+
+    stu.artLevelProgress._petCare = pc;
+    return pc;
+  }
+
   function ensureStudentWeekFresh(stu) {
     if (!stu) return false;
     const currentWeek = getHKWeekKey();
+    let rolled = false;
     if (stu.weeklyWeekKey !== currentWeek) {
       stu.weeklyWeekKey = currentWeek;
       stu.weeklySessions = 0;
       stu.weeklyDays = [];
       stu.weeklyCompletedTargets = [];
       stu.completedAssignedWeek = '';
-      return true;
+      rolled = true;
     }
     if (!Array.isArray(stu.weeklyDays)) stu.weeklyDays = [];
     if (!Array.isArray(stu.assignedTargets)) stu.assignedTargets = [];
@@ -60,11 +129,12 @@
     if (!stu.artLevelProgress) stu.artLevelProgress = {};
     if (!Array.isArray(stu.completedStories)) stu.completedStories = [];
     if (!Array.isArray(stu.ownedHats)) stu.ownedHats = ['none'];
-    if (!Array.isArray(stu.unlockedLandmarks)) stu.unlockedLandmarks = ['school'];
+    if (!Array.isArray(stu.unlockedLandmarks) || stu.unlockedLandmarks.length === 0) stu.unlockedLandmarks = ['school'];
     if (!stu.lastNicknameChangeDate && stu.artLevelProgress._lastNickDate) {
       stu.lastNicknameChangeDate = stu.artLevelProgress._lastNickDate;
     }
-    return false;
+    ensurePetCareState(stu);
+    return rolled;
   }
 
   function loadState() {
@@ -78,6 +148,8 @@
           parsed.adjectives = base.adjectives;
           parsed.hats = base.hats;
           parsed.petFoods = base.petFoods;
+          parsed.petItems = base.petItems;
+          parsed.petAccessories = base.petAccessories;
           parsed.parentArticleCategories = base.parentArticleCategories;
           parsed.landmarks = base.landmarks;
           parsed.stories = base.stories;
@@ -304,6 +376,16 @@
   let petKitchenFoodId = '';
   let petKitchenBowl = new Set();
   let petKitchenJustFedId = '';
+  let petSubTab = 'items';
+  let petWardrobeSlot = 'head';
+  let petStageAnimState = '';
+  let petStageAnimTimer = null;
+  let petLastBubbleText = '';
+  let petLastChestReward = null;
+  let lastTaskPetReward = null;
+  let celPetTimerId = null;
+  let narSessionDroppedCount = 0;
+  let narSessionLastReward = null;
 
   // Parent Encyclopedia & Admin Article CMS state
   let selectedParentArticleId = null;
@@ -486,6 +568,38 @@
       merged._cookedFoods = mCooked;
     }
 
+    const cPet = (cloudProg && cloudProg._petCare) || null;
+    const lPet = (localProg && localProg._petCare) || null;
+    if (cPet || lPet) {
+      const a = cPet || {};
+      const b = lPet || {};
+      const xp = Math.max(Number(a.xp || 0), Number(b.xp || 0));
+      const invA = a.inventory || {};
+      const invB = b.inventory || {};
+      const useLocalInv = b.xp >= a.xp;
+      const mergedAcc = Array.from(new Set([...(a.unlockedAccessories || []), ...(b.unlockedAccessories || [])]));
+      const eq = { ...(a.equipped || {}), ...(b.equipped || {}) };
+      const lastLoginA = String(a.lastLoginDate || '');
+      const lastLoginB = String(b.lastLoginDate || '');
+      const chestWeek = String(b.weeklyChestClaimedWeek || '') >= String(a.weeklyChestClaimedWeek || '')
+        ? String(b.weeklyChestClaimedWeek || '')
+        : String(a.weeklyChestClaimedWeek || '');
+      merged._petCare = {
+        xp,
+        level: 1 + Math.floor(xp / 3),
+        inventory: {
+          sound_candy: Number((useLocalInv ? invB.sound_candy : invA.sound_candy) ?? Math.max(Number(invA.sound_candy || 0), Number(invB.sound_candy || 0))),
+          story_book: Number((useLocalInv ? invB.story_book : invA.story_book) ?? Math.max(Number(invA.story_book || 0), Number(invB.story_book || 0))),
+          sentence_block: Number((useLocalInv ? invB.sentence_block : invA.sentence_block) ?? Math.max(Number(invA.sentence_block || 0), Number(invB.sentence_block || 0)))
+        },
+        unlockedAccessories: mergedAcc,
+        equipped: eq,
+        lastLoginDate: lastLoginB >= lastLoginA ? lastLoginB : lastLoginA,
+        isNapping: Boolean(lastLoginB >= lastLoginA ? b.isNapping : a.isNapping),
+        weeklyChestClaimedWeek: chestWeek
+      };
+    }
+
     return merged;
   }
 
@@ -620,6 +734,144 @@
       starPill.classList.add('is-star-pop');
     }
     showToast(`✨ 獲得 +${amount} 語言能量星！${reasonText || ''}`, true);
+  }
+
+  function checkPetNapOnLogin(stu) {
+    if (!stu) return false;
+    const pc = ensurePetCareState(stu);
+    const todayHK = getTodayDateHK();
+    let enteredNap = false;
+    if (pc.lastLoginDate) {
+      const gap = daysBetweenHK(pc.lastLoginDate, todayHK);
+      if (gap >= 3) {
+        pc.isNapping = true;
+        enteredNap = true;
+      }
+    }
+    pc.lastLoginDate = todayHK;
+    return enteredNap;
+  }
+
+  function getPetLevelInfo(stu) {
+    const pc = ensurePetCareState(stu);
+    const xp = (pc && pc.xp) || 0;
+    const level = (pc && pc.level) || 1;
+    const inLevelXp = xp % 3;
+    const remainingTasks = 3 - inLevelXp;
+    const pct = Math.round((inLevelXp / 3) * 100);
+    return { level, xp, inLevelXp, xpPerLevel: 3, remainingTasks, pct };
+  }
+
+  function canClaimWeeklyChest(stu) {
+    if (!stu) return false;
+    const pc = ensurePetCareState(stu);
+    return (stu.weeklySessions || 0) >= (stu.weeklyTarget || 3) && pc.weeklyChestClaimedWeek !== stu.weeklyWeekKey;
+  }
+
+  function getPetSpeechText(stu) {
+    if (petLastBubbleText) return petLastBubbleText;
+    if (!stu) return '你好！一起來練習吧！';
+    const pc = ensurePetCareState(stu);
+    if (pc.isNapping) return '等你說一個故事叫醒我…';
+    if (canClaimWeeklyChest(stu)) return '本週達標！快打開魔法寶箱！';
+    const lines = [
+      '你發音越來越清晰，真棒！',
+      '今天想去哪個港鐵站探險？',
+      '再做任務，我就能升級了！'
+    ];
+    return lines[(pc.level || 1) % lines.length];
+  }
+
+  function syncStationAccessories(stu, landmarkId = null) {
+    if (!stu) return null;
+    const cat = getPetCatalogData();
+    const targetLm = landmarkId ? cat.landmarks.find((l) => l.id === landmarkId) : null;
+    const rewardAccId = targetLm && targetLm.rewardAccessoryId ? targetLm.rewardAccessoryId : '';
+    const existingSet = new Set(
+      (stu.artLevelProgress && stu.artLevelProgress._petCare && stu.artLevelProgress._petCare.unlockedAccessories) || []
+    );
+    const alreadyHad = rewardAccId ? existingSet.has(rewardAccId) : true;
+    const pc = ensurePetCareState(stu);
+    if (rewardAccId && !pc.unlockedAccessories.includes(rewardAccId)) {
+      pc.unlockedAccessories.push(rewardAccId);
+    }
+    if (!alreadyHad && rewardAccId) {
+      return cat.accessories.find((a) => a.id === rewardAccId) || null;
+    }
+    return null;
+  }
+
+  function grantPetTaskReward(stu, activityType) {
+    if (!stu) return null;
+    const wasNapping = Boolean(
+      stu.artLevelProgress && stu.artLevelProgress._petCare && stu.artLevelProgress._petCare.isNapping
+    );
+    const pc = ensurePetCareState(stu);
+    const oldLevel = pc.level || 1;
+    pc.xp = Number(pc.xp || 0) + 1;
+    pc.level = 1 + Math.floor(pc.xp / 3);
+    const leveledUp = pc.level > oldLevel;
+
+    const dropMap = {
+      articulation: 'sound_candy',
+      narrative: 'story_book',
+      complex: 'sentence_block'
+    };
+    const dropId = dropMap[activityType] || 'sound_candy';
+    pc.inventory[dropId] = Number(pc.inventory[dropId] || 0) + 1;
+    pc.lastLoginDate = getTodayDateHK();
+
+    if (wasNapping || pc.isNapping) {
+      pc.isNapping = false;
+      stu.petMood = 100;
+      stu.petHunger = Math.max(Number(stu.petHunger || 80), 90);
+    } else {
+      stu.petMood = Math.min(100, Number(stu.petMood || 85) + 6);
+    }
+
+    const cat = getPetCatalogData();
+    const droppedItem = cat.items.find((it) => it.id === dropId) || null;
+    const lvInfo = getPetLevelInfo(stu);
+    const rewardSummary = {
+      droppedItem,
+      leveledUp,
+      newLevel: pc.level,
+      remainingTasks: lvInfo.remainingTasks,
+      wokeUp: wasNapping,
+      chestReady: canClaimWeeklyChest(stu)
+    };
+    lastTaskPetReward = rewardSummary;
+    saveState();
+    return rewardSummary;
+  }
+
+  function openWeeklyMagicChest(stu) {
+    if (!stu || !canClaimWeeklyChest(stu)) return null;
+    const pc = ensurePetCareState(stu);
+    const cat = getPetCatalogData();
+    const owned = new Set(pc.unlockedAccessories || []);
+    const unownedChest = cat.accessories.filter((a) => a.source === 'chest' && !owned.has(a.id));
+    const unownedAny = cat.accessories.filter((a) => !owned.has(a.id));
+    const pool = unownedChest.length > 0 ? unownedChest : unownedAny;
+
+    pc.weeklyChestClaimedWeek = stu.weeklyWeekKey;
+    if (pool.length > 0) {
+      const wonAcc = pool[Math.floor(Math.random() * pool.length)];
+      if (!pc.unlockedAccessories.includes(wonAcc.id)) {
+        pc.unlockedAccessories.push(wonAcc.id);
+      }
+      petLastChestReward = { type: 'acc', accessory: wonAcc };
+    } else {
+      stu.stars += 5;
+      pc.inventory.sound_candy = Number(pc.inventory.sound_candy || 0) + 1;
+      pc.inventory.story_book = Number(pc.inventory.story_book || 0) + 1;
+      pc.inventory.sentence_block = Number(pc.inventory.sentence_block || 0) + 1;
+      petLastChestReward = { type: 'bonus', stars: 5 };
+    }
+    petLastBubbleText = '魔法寶箱好驚喜！';
+    saveState();
+    syncCurrentStudentToCloud();
+    return petLastChestReward;
   }
 
   function ensureDailyRewards(stu) {
@@ -784,19 +1036,21 @@
   }
 
   function speakCantonese(text, rate = 0.92) {
-    if (!('speechSynthesis' in window)) {
-      showToast('此瀏覽器暫不支援語音朗讀，請使用 Safari 或 Chrome。');
+    if (!text) return;
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       return;
     }
-    maybeShowIosAudioTip();
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const hkVoice = pickHkVoice();
-    if (hkVoice) utter.voice = hkVoice;
-    utter.lang = 'zh-HK';
-    utter.rate = rate;
-    utter.pitch = 1.03;
-    window.speechSynthesis.speak(utter);
+    try {
+      maybeShowIosAudioTip();
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(String(text));
+      const hkVoice = pickHkVoice();
+      if (hkVoice) utter.voice = hkVoice;
+      utter.lang = 'zh-HK';
+      utter.rate = rate;
+      utter.pitch = 1.03;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
   }
 
   function clearNarTimers() {
@@ -1248,6 +1502,11 @@
 
   function loginWithStudent(stu, opts = {}) {
     ensureStudentWeekFresh(stu);
+    checkPetNapOnLogin(stu);
+    petLastBubbleText = '';
+    petStageAnimState = '';
+    petLastChestReward = null;
+    lastTaskPetReward = null;
     activeStudentCode = stu.code;
     draftAdj = stu.adjective;
     draftAnimal = stu.animal;
@@ -1282,6 +1541,7 @@
       }
     }
 
+    saveState();
     navigate('home');
     showToast(`歡迎回來，${formatStudentDisplay(stu)}！`, true);
 
@@ -1305,10 +1565,20 @@
 
   function logoutToGate() {
     clearNarTimers();
+    if (celPetTimerId) {
+      clearTimeout(celPetTimerId);
+      celPetTimerId = null;
+    }
     activeStudentCode = null;
     loginInputVal = '';
     narSessionCode = '';
     narQueue = [];
+    petLastBubbleText = '';
+    petStageAnimState = '';
+    petLastChestReward = null;
+    lastTaskPetReward = null;
+    narSessionDroppedCount = 0;
+    narSessionLastReward = null;
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch (e) {}
@@ -1753,6 +2023,11 @@
 
     const isSingleRestricted = mission.isRestricted && mission.assigned.length === 1;
     const missionBannerOnHome = isSingleRestricted ? '' : renderMissionBannerHTML(stu, mission);
+    const pc = ensurePetCareState(stu);
+    const lvInfo = getPetLevelInfo(stu);
+    const petSpeech = getPetSpeechText(stu);
+    const chestReady = canClaimWeeklyChest(stu);
+    const totalAcc = (state.petAccessories || []).length || 15;
 
     return `
       <!-- 1. 頂部：香港魔法主角舞台（同步學生已解鎖社區地標） ＋ 馮Sir的話 -->
@@ -1771,15 +2046,19 @@
             </figure>
             <figure class="hero-stage-actor">
               <div class="hero-mascot-frame hero-pet-float">
-                ${window.FungArt.getPetAvatarSVG(stu.petId)}
+                ${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped, isNapping: pc.isNapping })}
               </div>
-              <figcaption class="mascot-caption is-pet">${escapeHtml(pet.name)}</figcaption>
+              <figcaption class="mascot-caption is-pet">${escapeHtml(pet.name)} · Lv.${lvInfo.level}</figcaption>
             </figure>
           </div>
 
           <div class="hero-stage-main">
             <span class="hero-badge">${ico('paw')} 你好，${escapeHtml(display)}！</span>
             <h1 class="hero-title">歡迎來到今日的香港語言魔法任務！</h1>
+            <div class="home-pet-bubble">
+              <span class="home-pet-bubble-txt">${pc.isNapping ? ico('moon') : ico('paw')} ${escapeHtml(pet.name)}：「${escapeHtml(petSpeech)}」</span>
+              <button type="button" class="pet-speak-btn-sm" data-speak-text="${escapeHtml(petSpeech)}" aria-label="朗讀寵物對白" title="朗讀寵物對白">${ico('volume')}</button>
+            </div>
             ${
               isSingleRestricted
                 ? `<div class="hero-mission-pill">${ico('ticket')} 專注目標模式：完成本週指定任務即可解鎖全部練習</div>`
@@ -1792,6 +2071,11 @@
               <button type="button" class="btn btn-soft btn-sm" id="home-open-weekly">
                 ${ico('calendar')} 本週進度：${weeklyDone} / ${weeklyTarget} 次${weeklyDone >= weeklyTarget ? '（已達標！）' : ' · 查看詳情'}
               </button>
+              ${
+                chestReady
+                  ? `<button type="button" class="btn btn-sun btn-sm home-chest-pill" data-nav="pet">${ico('chest')} 可開每週寶箱</button>`
+                  : ''
+              }
             </div>
           </div>
         </div>
@@ -1855,20 +2139,20 @@
           <button type="button" class="dash-tile dash-tile-teal" data-nav="map">
             <div class="dash-tile-top">
               <span class="dash-art-box"><img src="./assets/images/dash_map.jpg" alt="" loading="lazy"></span>
-              <span class="portal-tag tag-mint">已解鎖 ${stu.unlockedLandmarks.length}/${state.landmarks.length}</span>
+              <span class="portal-tag tag-mint">已解鎖 ${stu.unlockedLandmarks.length}/${state.landmarks.length} 站</span>
             </div>
             <h3 class="dash-title">任務地圖</h3>
-            <p class="dash-desc">累積語言能量星並按下港鐵站點，逐一解鎖探索香港不同地方！</p>
+            <p class="dash-desc">累積語言能量星並按下港鐵站點，解鎖探索香港及收集限定配件！</p>
             <span class="dash-cta">探索香港不同地方 ${ico('arrow-right')}</span>
           </button>
 
           <button type="button" class="dash-tile dash-tile-sand" data-nav="pet">
             <div class="dash-tile-top">
-              <span class="dash-icon-box dash-pet-thumb">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>
-              <span class="portal-tag tag-sun">10 寵物 · 20 形容詞</span>
+              <span class="dash-icon-box dash-pet-thumb">${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped, isNapping: pc.isNapping })}</span>
+              <span class="portal-tag tag-sun">Lv.${lvInfo.level} · 配件 ${pc.unlockedAccessories.length}/${totalAcc}</span>
             </div>
             <h3 class="dash-title">我的魔法寵物</h3>
-            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。炮製各國美食認識食物特徵、挑選寵物及修改專屬名稱。</p>
+            <p class="dash-desc">目前夥伴：${escapeHtml(pet.name)}。餵食任務道具、換裝收集配件及炮製各國美食。</p>
             <span class="dash-cta">探望我的寵物 ${ico('arrow-right')}</span>
           </button>
 
@@ -2594,6 +2878,8 @@
     narSessionStartedAt = Date.now();
     narSessionStarsEarned = 0;
     narSessionRecords = [];
+    narSessionDroppedCount = 0;
+    narSessionLastReward = null;
 
     setupNarrativeSelectAndOrder(getNarrativeLevel(s));
     if (narQueue.length > 0) {
@@ -2721,6 +3007,9 @@
       stu.completedStories.push(story.id);
     }
     markMissionActivityCompleted(stu, 'narrative', story.id);
+    const petReward = grantPetTaskReward(stu, 'narrative');
+    narSessionDroppedCount += 1;
+    narSessionLastReward = petReward;
     const granted = claimDailyReward(stu, `nar:${story.id}`, 5, `完成《${story.title}》故事敍事練習！`);
     narSessionStarsEarned += granted;
 
@@ -3477,10 +3766,22 @@
         const lastRec = narSessionRecords[narSessionRecords.length - 1];
         const finalEls = (lastRec ? lastRec.finalUsed : []).map(getElementMeta).filter(Boolean);
         const isLast = narQueueIdx >= narQueue.length - 1;
+        const pc = stu ? ensurePetCareState(stu) : null;
+        const lvInfo = stu ? getPetLevelInfo(stu) : { level: 1, remainingTasks: 3, pct: 0 };
+        const pet = stu ? getPetMeta(stu.petId) : { name: '小寵物' };
+        const storyDoneSpeech =
+          narSessionLastReward && narSessionLastReward.wokeUp
+            ? '謝謝你的故事，我醒來啦！'
+            : '這個故事好精彩，謝謝你！';
         practiceBody = `
           <div class="sg-feedback-card card">
             <div class="sg-feedback-hero">
               <div class="tip-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+              ${
+                stu && pc
+                  ? `<div class="tip-avatar" style="overflow:visible;">${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped, animState: 'happy-jump' })}</div>`
+                  : ''
+              }
               <div>
                 <h2 style="margin:0;color:var(--mint-600);">👏 ${escapeHtml(story.codeLabel)} 《${escapeHtml(story.title)}》完成啦！</h2>
                 <p style="margin:4px 0 0;color:var(--ink-700);">
@@ -3489,6 +3790,21 @@
                 </p>
               </div>
             </div>
+            ${
+              stu
+                ? `<div class="cel-pet-reward-box">
+                     <div class="cel-pet-bubble-row">
+                       <span class="portal-tag tag-sun">🐾 ${escapeHtml(pet.name)}：「${escapeHtml(storyDoneSpeech)}」</span>
+                       <button type="button" class="pet-speak-btn-sm" data-speak-text="${escapeHtml(storyDoneSpeech)}" aria-label="朗讀寵物對白">${ico('volume')}</button>
+                     </div>
+                     <div class="cel-reward-meta">
+                       <span class="portal-tag tag-mint">🎁 道具掉落：📖 故事繪本 +1</span>
+                       <span class="portal-tag tag-sky">⭐ Lv.${lvInfo.level} · 還差 ${lvInfo.remainingTasks} 個任務升級</span>
+                     </div>
+                     <div class="progress-track" style="height:10px;margin-top:6px;"><div class="progress-fill" style="width:${lvInfo.pct}%;"></div></div>
+                   </div>`
+                : ''
+            }
             <div class="sg-used-chips">
               ${finalEls.map((e) => `<span class="portal-tag tag-mint">✓ ${escapeHtml(e.label)}</span>`).join('')}
             </div>
@@ -3520,14 +3836,26 @@
         new Set(narSessionRecords.flatMap((r) => [...(r.attempt1Used || []), ...(r.finalUsed || [])]))
       );
       const pet = stu ? getPetMeta(stu.petId) : { name: '小寵物' };
+      const pc = stu ? ensurePetCareState(stu) : null;
+      const lvInfo = stu ? getPetLevelInfo(stu) : { level: 1, remainingTasks: 3, pct: 0 };
+      const sumSpeech = '我們完成今日的故事啦！';
+      const chestReady = stu && canClaimWeeklyChest(stu);
 
       phaseBodyHTML = `
         <div class="sg-summary-card card">
           <div class="sg-summary-hero">
             <div class="hero-mascot-frame" style="width:92px;height:92px;">${window.FungArt.getFungSirMedia('celebrate')}</div>
-            ${stu ? `<div class="hero-mascot-frame" style="width:92px;height:92px;">${window.FungArt.getPetAvatarSVG(stu.petId)}</div>` : ''}
+            ${
+              stu && pc
+                ? `<div class="hero-mascot-frame is-happy-jump" style="width:92px;height:92px;overflow:visible;">${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped, animState: 'happy-jump' })}</div>`
+                : ''
+            }
           </div>
           <h2 style="margin:10px 0 4px;font-size:1.45rem;color:var(--sky-700);">🎉 今日故事小導演大功告成！</h2>
+          <div class="cel-pet-bubble-row" style="justify-content:center;margin-bottom:8px;">
+            <span class="portal-tag tag-sun">🐾 ${escapeHtml(pet.name)}：「${escapeHtml(sumSpeech)}」</span>
+            <button type="button" class="pet-speak-btn-sm" data-speak-text="${escapeHtml(sumSpeech)}" aria-label="朗讀寵物對白">${ico('volume')}</button>
+          </div>
           <p style="margin:0 0 14px;color:var(--ink-700);">
             ${stu ? `${escapeHtml(formatStudentDisplay(stu))}，你和「${escapeHtml(pet.name)}」完成了今天的全部故事任務，表現值得大力嘉許！` : '你完成了今天的全部故事任務！'}
           </p>
@@ -3538,6 +3866,19 @@
             <div class="sg-kpi-pill is-mint"><strong>⏱️ ${durationStr}</strong><small>專注練習時間</small></div>
             <div class="sg-kpi-pill"><strong>🧩 ${uniqueUsedKeys.length} / ${lvEls.length}</strong><small>成功運用故事元素</small></div>
           </div>
+
+          ${
+            stu
+              ? `<div class="cel-pet-reward-box" style="margin:14px 0;">
+                   <div class="cel-reward-meta" style="justify-content:center;">
+                     <span class="portal-tag tag-mint">🎁 掉落道具：📖 故事繪本 ×${Math.max(1, narSessionDroppedCount)}</span>
+                     <span class="portal-tag tag-sky">⭐ 寵物 Lv.${lvInfo.level} · 還差 ${lvInfo.remainingTasks} 個任務升級</span>
+                     ${chestReady ? `<span class="portal-tag tag-sun">${ico('chest')} 本週魔法寶箱可開啟！</span>` : ''}
+                   </div>
+                   <div class="progress-track" style="height:10px;margin-top:8px;"><div class="progress-fill" style="width:${lvInfo.pct}%;"></div></div>
+                 </div>`
+              : ''
+          }
 
           <div style="margin:16px 0;text-align:left;">
             <strong style="font-size:0.9rem;color:var(--sky-700);display:block;margin-bottom:6px;">✨ 今日成功運用到的故事元素：</strong>
@@ -3567,7 +3908,7 @@
           </div>
 
           <div class="action-row" style="margin-top:20px;justify-content:center;flex-wrap:wrap;">
-            <button type="button" class="btn btn-sun btn-lg" data-nav="pet">${ico('paw')} 去打扮我的寵物</button>
+            <button type="button" class="btn btn-sun btn-lg" data-nav="pet">${ico('paw')} ${chestReady ? '去開寶箱及餵食繪本！' : '去餵食繪本及打扮寵物'}</button>
             <button type="button" class="btn btn-primary btn-lg" data-nav="map">${ico('map')} 前往香港任務地圖</button>
             <button type="button" class="btn btn-soft" id="btn-nar-restart-session">🔄 再練習一組故事</button>
             <button type="button" class="btn btn-outline" data-nav="home">${ico('home')} 返回首頁</button>
@@ -3659,6 +4000,7 @@
     markComplexStepDone(stu, connId, stepKey);
     recordCompletedSession(stu);
     markMissionActivityCompleted(stu, 'complex', connId, stepKey);
+    grantPetTaskReward(stu, 'complex');
     const conn = (getComplexData().CONNECTIVES || []).find((c) => c.id === connId);
     const label = conn ? conn.shortName : '複句練習';
     const actualStars = claimDailyReward(stu, `cs:${connId}:${stepKey}`, starsEarned, `完成「${label}」魔法任務！`);
@@ -4366,12 +4708,200 @@
       )
       .join('');
 
+    const pc = ensurePetCareState(stu);
+    const lvInfo = getPetLevelInfo(stu);
+    const cat = getPetCatalogData();
+    const petSpeech = getPetSpeechText(stu);
+    const chestReady = canClaimWeeklyChest(stu);
+    const chestClaimed = pc.weeklyChestClaimedWeek === stu.weeklyWeekKey;
+    const ownedSet = new Set(pc.unlockedAccessories || []);
+    const totalAcc = cat.accessories.length;
+    const bagTotal = cat.items.reduce((sum, it) => sum + Number((pc.inventory && pc.inventory[it.id]) || 0), 0);
+    const wkDone = stu.weeklySessions || 0;
+    const wkTarget = stu.weeklyTarget || 3;
+    const wkPct = Math.min(100, Math.round((wkDone / wkTarget) * 100));
+    const slotLabels = { head: '頭飾', face: '臉飾', aura: '光環與配件', bg: '港鐵背景' };
+
+    let rightPanelHTML = '';
+    if (petSubTab === 'items') {
+      const itemsCardsHTML = cat.items
+        .map((item) => {
+          const qty = Number((pc.inventory && pc.inventory[item.id]) || 0);
+          return `
+            <div class="pet-item-card ${qty > 0 ? 'has-stock' : ''}">
+              <div class="pet-item-art">${window.FungArt.getPetItemMedia(item.id, item.icon)}</div>
+              <strong style="font-size:0.96rem;color:var(--ink-900);">${escapeHtml(item.name)}</strong>
+              <span style="font-size:0.76rem;color:var(--ink-500);">${escapeHtml(item.sourceLabel)}</span>
+              <span class="portal-tag ${qty > 0 ? 'tag-sun' : 'tag-sky'}">擁有 ×${qty}</span>
+              ${
+                qty > 0
+                  ? `<button type="button" class="btn btn-primary btn-sm" data-use-pet-item="${escapeHtml(item.id)}" style="width:100%;margin-top:auto;">${escapeHtml(item.actionLabel)}</button>`
+                  : `<button type="button" class="btn btn-outline btn-sm" data-nav="${escapeHtml(item.sourceType)}" style="width:100%;margin-top:auto;">做任務獲得</button>`
+              }
+            </div>
+          `;
+        })
+        .join('');
+      rightPanelHTML = `
+        <div class="card" style="padding:16px;">
+          <h3 style="margin:0 0 4px;font-size:1.02rem;">${ico('bag')} 魔法背包與道具互動</h3>
+          <p style="margin:0 0 12px;font-size:0.84rem;color:var(--ink-500);line-height:1.45;">
+            每次完成發音、故事或複句任務都會自動掉落專屬道具！點擊道具即可互動並聽聽寵物對白。
+          </p>
+          <div class="pet-item-grid">${itemsCardsHTML}</div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--sky-200);">
+            <div style="font-size:0.88rem;font-weight:800;color:var(--ink-700);margin-bottom:8px;">${ico('sparkles')} 施展社區天空魔法</div>
+            <div class="action-row">
+              <button type="button" class="btn btn-soft btn-sm" data-cast-spell="stars">${ico('sparkles')} 彩虹星星雨 (-1⭐)</button>
+              <button type="button" class="btn btn-soft btn-sm" data-cast-spell="bubbles">${ico('sparkles')} 魔法泡泡 (-1⭐)</button>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (petSubTab === 'wardrobe') {
+      const slotFilterHTML = [
+        { key: 'all', label: '全部' },
+        { key: 'head', label: '頭飾' },
+        { key: 'face', label: '臉飾' },
+        { key: 'aura', label: '光環配件' },
+        { key: 'bg', label: '港鐵背景' }
+      ]
+        .map(
+          (f) =>
+            `<button type="button" class="word-chip-btn ${petWardrobeSlot === f.key ? 'is-active' : ''}" data-pet-slot="${f.key}">${f.label}</button>`
+        )
+        .join('');
+
+      const unequipBtnsHTML = ['head', 'face', 'aura']
+        .filter((s) => petWardrobeSlot === 'all' || petWardrobeSlot === s)
+        .filter((s) => pc.equipped && pc.equipped[s] && pc.equipped[s] !== 'none')
+        .map(
+          (s) =>
+            `<button type="button" class="btn btn-outline btn-sm" data-equip-acc="none" data-equip-slot="${s}">卸下目前${slotLabels[s]}</button>`
+        )
+        .join('');
+
+      const ownedAccList =
+        petWardrobeSlot === 'bg'
+          ? []
+          : cat.accessories.filter((a) => ownedSet.has(a.id) && (petWardrobeSlot === 'all' || a.slot === petWardrobeSlot));
+
+      const accCardsHTML = ownedAccList
+        .map((acc) => {
+          const isEq = pc.equipped && pc.equipped[acc.slot] === acc.id;
+          return `
+            <div class="pet-acc-card ${isEq ? 'is-equipped' : ''}">
+              <div class="pet-acc-preview">${window.FungArt.getAccessorySVG(acc.id)}</div>
+              <strong style="font-size:0.88rem;color:var(--ink-900);">${escapeHtml(acc.name)}</strong>
+              <span class="portal-tag tag-sky" style="font-size:0.72rem;">${slotLabels[acc.slot] || '配件'}</span>
+              <button type="button" class="btn ${isEq ? 'btn-sun' : 'btn-soft'} btn-sm" data-equip-acc="${escapeHtml(acc.id)}" data-equip-slot="${escapeHtml(acc.slot)}" style="width:100%;margin-top:auto;">
+                ${isEq ? `${ico('check')} 配戴中` : '為寵物戴上'}
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      const bgCardsHTML =
+        petWardrobeSlot === 'all' || petWardrobeSlot === 'bg'
+          ? (state.landmarks || [])
+              .filter((lm) => stu.unlockedLandmarks.includes(lm.id))
+              .map((lm) => {
+                const isCurBg = stu.equippedBg === lm.id;
+                return `
+                  <div class="pet-acc-card ${isCurBg ? 'is-equipped' : ''}">
+                    <div class="pet-acc-preview" style="padding:0;overflow:hidden;">${window.FungArt.getLandmarkThumbMedia(lm.id)}</div>
+                    <strong style="font-size:0.86rem;color:var(--ink-900);">${escapeHtml(lm.stationName || lm.name)}</strong>
+                    <span class="portal-tag tag-mint" style="font-size:0.72rem;">港鐵站背景</span>
+                    ${
+                      isCurBg
+                        ? `<span class="portal-tag tag-mint" style="width:100%;justify-content:center;margin-top:auto;">${ico('pin')} 目前背景</span>`
+                        : `<button type="button" class="btn btn-soft btn-sm" data-set-bg="${escapeHtml(lm.id)}" style="width:100%;margin-top:auto;">切換背景</button>`
+                    }
+                  </div>
+                `;
+              })
+              .join('')
+          : '';
+
+      const combinedCards = `${accCardsHTML}${bgCardsHTML}`;
+      rightPanelHTML = `
+        <div class="card" style="padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;font-size:1.02rem;">${ico('hanger')} 寵物魔法衣櫃與港鐵背景</h3>
+            <span class="portal-tag tag-sun">已收集 ${ownedSet.size}/${totalAcc}</span>
+          </div>
+          <div class="pet-slot-filters">${slotFilterHTML}</div>
+          ${unequipBtnsHTML ? `<div class="action-row" style="margin-bottom:10px;">${unequipBtnsHTML}</div>` : ''}
+          ${
+            combinedCards
+              ? `<div class="pet-wardrobe-grid">${combinedCards}</div>`
+              : `<div class="privacy-callout" style="margin-top:8px;">此分類尚未有已解鎖配件！前往「任務地圖」解鎖港鐵站，或達成本週目標開啟魔法寶箱即可獲得。</div>`
+          }
+          <div class="action-row" style="margin-top:12px;">
+            <button type="button" class="btn btn-outline btn-sm" data-nav="map">${ico('train')} 前往任務地圖解鎖更多</button>
+          </div>
+        </div>
+      `;
+    } else if (petSubTab === 'catalog') {
+      const catPct = Math.round((ownedSet.size / Math.max(1, totalAcc)) * 100);
+      const catalogCardsHTML = cat.accessories
+        .map((acc) => {
+          const owned = ownedSet.has(acc.id);
+          const isEq = owned && pc.equipped && pc.equipped[acc.slot] === acc.id;
+          const rarityLabel = acc.source === 'station' ? '港鐵限定' : acc.rarity === 'rare' ? '寶箱稀有' : '寶箱普通';
+          return `
+            <div class="pet-acc-card ${isEq ? 'is-equipped' : owned ? '' : 'is-locked'}">
+              <div class="pet-acc-preview ${owned ? '' : 'is-locked-silhouette'}">
+                ${window.FungArt.getAccessorySVG(acc.id)}
+              </div>
+              <strong style="font-size:0.86rem;color:var(--ink-900);">${escapeHtml(acc.name)}</strong>
+              <span class="portal-tag ${acc.source === 'station' ? 'tag-sky' : acc.rarity === 'rare' ? 'tag-sun' : 'tag-mint'}" style="font-size:0.72rem;">
+                ${rarityLabel} · ${slotLabels[acc.slot] || '配件'}
+              </span>
+              ${
+                owned
+                  ? `<button type="button" class="btn ${isEq ? 'btn-sun' : 'btn-soft'} btn-sm" data-equip-acc="${escapeHtml(acc.id)}" data-equip-slot="${escapeHtml(acc.slot)}" style="width:100%;margin-top:auto;">
+                       ${isEq ? `${ico('check')} 配戴中` : '立即試戴'}
+                     </button>`
+                  : `<small style="font-size:0.76rem;color:var(--ink-500);line-height:1.35;margin-top:auto;">
+                       ${ico('lock')} ${escapeHtml(acc.unlockHint)}
+                     </small>`
+              }
+            </div>
+          `;
+        })
+        .join('');
+      rightPanelHTML = `
+        <div class="card" style="padding:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <h3 style="margin:0;font-size:1.02rem;">${ico('sparkles')} 寵物配件圖鑑</h3>
+            <strong style="color:var(--sky-700);font-size:0.9rem;">已收集 ${ownedSet.size}/${totalAcc}（${catPct}%）</strong>
+          </div>
+          <div class="progress-track" style="height:10px;margin-bottom:12px;">
+            <div class="progress-fill" style="width:${catPct}%;"></div>
+          </div>
+          <div class="pet-wardrobe-grid">${catalogCardsHTML}</div>
+        </div>
+      `;
+    } else {
+      rightPanelHTML = `
+        <div class="card" style="padding:16px;">
+          <h3 style="margin:0 0 4px;font-size:1.02rem;">${ico('utensils')} 寵物魔法美食廚房（選擇美食）</h3>
+          <p style="margin:0 0 10px;font-size:0.84rem;color:var(--ink-500);line-height:1.45;">
+            挑選一道各國美食，認識它的名稱、國家、材料、特色與特徵，再親手製作給「${escapeHtml(curPet.name)}」享用！
+          </p>
+          <div class="pet-food-menu-grid">${foodMenuHTML}</div>
+        </div>
+      `;
+    }
+
     return `
       <section class="card card-sky">
         <div class="section-head">
           <div>
             <h1 class="section-title">${ico('paw')} 我的魔法寵物：${escapeHtml(curPet.name)}</h1>
-            <p class="section-sub">你目前擁有 <strong>${ico('star')} ${stu.stars} 顆語言能量星</strong>，可以親手炮製各國美食餵給寵物，並認識不同食物的特徵！</p>
+            <p class="section-sub">你目前擁有 <strong>${ico('star')} ${stu.stars} 顆語言能量星</strong>，完成練習收集道具與港鐵站配件，陪伴「${escapeHtml(curPet.name)}」一起成長！</p>
           </div>
           <button type="button" class="btn btn-soft btn-sm" data-nav="map">${ico('train')} 前往任務地圖</button>
         </div>
@@ -4379,12 +4909,50 @@
         <div class="pet-stage-grid">
           <div style="display:flex;flex-direction:column;gap:12px;">
             <div>
+              <div class="pet-speech-bubble" style="margin-bottom:10px;">
+                <span class="pet-speech-text">${escapeHtml(petSpeech)}</span>
+                <button type="button" class="pet-speak-btn-sm" data-speak-text="${escapeHtml(petSpeech)}" aria-label="朗讀寵物對白" title="朗讀寵物對白">${ico('volume')}</button>
+              </div>
               <div class="pet-canvas-box" id="pet-stage">
-                ${window.FungArt.getPetStageMedia({ petId: stu.petId, hatId: 'none', bgId: stu.equippedBg, happyBoost: petHappyBoost, foodIcon: lastFedFood ? lastFedFood.icon : '' })}
+                ${window.FungArt.getPetStageMedia({
+                  petId: stu.petId,
+                  hatId: 'none',
+                  bgId: stu.equippedBg,
+                  happyBoost: petHappyBoost,
+                  foodIcon: lastFedFood ? lastFedFood.icon : '',
+                  equippedAccessories: pc.equipped,
+                  isNapping: pc.isNapping,
+                  animState: petStageAnimState
+                })}
                 <div class="spell-particle-layer" id="spell-layer"></div>
               </div>
+
+              ${
+                pc.isNapping
+                  ? `
+                  <div class="privacy-callout" style="margin-top:10px;background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;">
+                    ${ico('moon')} <strong>午睡期待中：</strong>完成 1 個練習即可叫醒牠！（不扣任何分數或道具）
+                    <div class="action-row" style="margin-top:8px;">
+                      <button type="button" class="btn btn-primary btn-sm" data-nav="articulation">${ico('speech')} 練習發音叫醒牠</button>
+                      <button type="button" class="btn btn-sun btn-sm" data-nav="narrative">${ico('book')} 講故事叫醒牠</button>
+                    </div>
+                  </div>
+                `
+                  : ''
+              }
+
+              <div class="pet-level-card" style="margin-top:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                  <strong style="font-size:0.9rem;color:#9a3412;">${ico('paw')} 等級 Lv.${lvInfo.level} · 還差 ${lvInfo.remainingTasks} 個任務升級</strong>
+                  <span class="portal-tag tag-sun">${ico('hanger')} 配件收集 ${ownedSet.size}/${totalAcc}</span>
+                </div>
+                <div class="progress-track" style="height:10px;">
+                  <div class="progress-fill" style="width:${lvInfo.pct}%;background:linear-gradient(90deg,#f59e0b,#ec4899);"></div>
+                </div>
+              </div>
+
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;flex-wrap:wrap;gap:8px;">
-                <span class="portal-tag tag-sky">${ico('pin')} 位置：${escapeHtml(curLandmark.name)}</span>
+                <span class="portal-tag tag-sky">${ico('pin')} 位置：${escapeHtml(curLandmark.stationName || curLandmark.name)}</span>
                 <span class="portal-tag tag-sun">${ico('utensils')} 已炮製 ${cookedUniqueCount}/${foods.length} 款美食</span>
                 ${stu.petHunger >= 100 ? '<span class="portal-tag tag-mint">飽足滿分！</span>' : ''}
               </div>
@@ -4400,25 +4968,60 @@
               </div>
             </div>
 
-            <div class="card" style="padding:14px;">
-              <h3 style="margin:0 0 8px;font-size:0.98rem;">${ico('sparkles')} 施展寵物魔法</h3>
-              <div class="action-row">
-                <button type="button" class="btn btn-soft btn-sm" data-cast-spell="stars">${ico('sparkles')} 彩虹星星雨 (-1⭐)</button>
-                <button type="button" class="btn btn-soft btn-sm" data-cast-spell="bubbles">${ico('sparkles')} 魔法泡泡 (-1⭐)</button>
+            <div class="pet-chest-banner ${chestReady ? 'is-ready' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <div style="display:flex;align-items:center;gap:10px;">
+                  <div class="pet-chest-thumb">${window.FungArt.getMagicChestMedia()}</div>
+                  <strong style="font-size:0.94rem;color:var(--ink-900);display:flex;align-items:center;gap:6px;">
+                    ${ico('chest')} 每週魔法寶箱（${wkDone}/${wkTarget}）
+                  </strong>
+                </div>
+                ${
+                  chestReady
+                    ? `<button type="button" class="btn btn-sun btn-sm" id="btn-open-weekly-chest">${ico('chest')} 開啟魔法寶箱</button>`
+                    : chestClaimed
+                    ? `<span class="portal-tag tag-mint">${ico('check-circle')} 本週已領取</span>`
+                    : `<span class="portal-tag tag-sky">尚欠 ${Math.max(0, wkTarget - wkDone)} 次</span>`
+                }
               </div>
+              <div class="progress-track" style="height:8px;">
+                <div class="progress-fill" style="width:${wkPct}%;"></div>
+              </div>
+              ${
+                petLastChestReward
+                  ? `<div style="background:#fff;border:1.5px solid #fcd34d;border-radius:12px;padding:8px 10px;margin-top:8px;font-size:0.84rem;font-weight:800;color:#92400e;">
+                       ${
+                         petLastChestReward.type === 'acc'
+                           ? `🎉 恭喜獲得全新配件：「${escapeHtml(petLastChestReward.accessory.name)}」！可於右側衣櫃試戴！`
+                           : '🎁 全部配件已集齊！額外獲得 +5 能量星與 3 款道具！'
+                       }
+                     </div>`
+                  : ''
+              }
             </div>
           </div>
 
-          <div class="card" style="padding:16px;">
-            <h3 style="margin:0 0 4px;font-size:1.02rem;">${ico('utensils')} 寵物魔法美食廚房（選擇美食）</h3>
-            <p style="margin:0 0 10px;font-size:0.84rem;color:var(--ink-500);line-height:1.45;">
-              挑選一道各國美食，認識它的名稱、國家、材料、特色與特徵，再親手製作給「${escapeHtml(curPet.name)}」享用！
-            </p>
-            <div class="pet-food-menu-grid">${foodMenuHTML}</div>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="pet-subtabs" role="tablist" aria-label="寵物互動分頁">
+              <button type="button" class="pet-subtab-btn ${petSubTab === 'items' ? 'is-active' : ''}" data-pet-tab="items">
+                ${ico('bag')} 道具互動 <span class="portal-tag tag-sky" style="padding:1px 7px;font-size:0.74rem;">${bagTotal}</span>
+              </button>
+              <button type="button" class="pet-subtab-btn ${petSubTab === 'wardrobe' ? 'is-active' : ''}" data-pet-tab="wardrobe">
+                ${ico('hanger')} 衣櫃換裝 <span class="portal-tag tag-sun" style="padding:1px 7px;font-size:0.74rem;">${ownedSet.size}/${totalAcc}</span>
+              </button>
+              <button type="button" class="pet-subtab-btn ${petSubTab === 'catalog' ? 'is-active' : ''}" data-pet-tab="catalog">
+                ${ico('sparkles')} 配件圖鑑
+              </button>
+              <button type="button" class="pet-subtab-btn ${petSubTab === 'kitchen' ? 'is-active' : ''}" data-pet-tab="kitchen">
+                ${ico('utensils')} 美食廚房 <span class="portal-tag tag-mint" style="padding:1px 7px;font-size:0.74rem;">${cookedUniqueCount}/${foods.length}</span>
+              </button>
+            </div>
+
+            ${rightPanelHTML}
           </div>
         </div>
 
-        ${workbenchHTML}
+        ${petSubTab === 'kitchen' ? workbenchHTML : ''}
       </section>
 
       <section class="card">
@@ -4474,6 +5077,8 @@
   function renderMapPage() {
     const stu = getCurrentStudent();
     const stations = state.landmarks;
+    const pc = ensurePetCareState(stu);
+    const cat = getPetCatalogData();
     const coords = stations.map((lm) => ({
       lm,
       cx: Math.round((lm.x || 50) * 10),
@@ -4530,7 +5135,7 @@
             style="left:${lm.x || 50}%;top:${lm.y || 50}%;--station-color:${lm.lineColor || '#0284C7'};"
             aria-label="點按查看港鐵站：${escapeHtml(lm.stationName || lm.name)}"
           >
-            ${isBg ? `<span class="mtr-pet-token">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>` : ''}
+            ${isBg ? `<span class="mtr-pet-token">${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped })}</span>` : ''}
             <span class="mtr-roundel">${unlocked ? ico('check') : canUnlock ? ico('star') : lm.stationNo || '●'}</span>
             <span class="mtr-station-pill">${escapeHtml(lm.stationName || lm.name)}</span>
             <span class="mtr-station-cost">${costPill}</span>
@@ -4544,6 +5149,7 @@
         const unlocked = stu.unlockedLandmarks.includes(lm.id);
         const isBg = stu.equippedBg === lm.id;
         const canUnlock = !unlocked && stu.stars >= lm.cost;
+        const rewardAcc = lm.rewardAccessoryId ? cat.accessories.find((a) => a.id === lm.rewardAccessoryId) : null;
         return `
           <button
             type="button"
@@ -4554,12 +5160,12 @@
             <div style="display:flex;align-items:center;gap:10px;min-width:0;">
               ${
                 isBg
-                  ? `<span class="mtr-pet-token" style="width:38px;height:38px;margin-bottom:0;animation:none;flex-shrink:0;">${window.FungArt.getPetAvatarSVG(stu.petId)}</span>`
+                  ? `<span class="mtr-pet-token" style="width:38px;height:38px;margin-bottom:0;animation:none;flex-shrink:0;">${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped })}</span>`
                   : `<span class="mtr-roundel" style="width:36px;height:36px;font-size:0.85rem;flex-shrink:0;">${unlocked ? ico('check') : lm.stationNo || '●'}</span>`
               }
               <div style="min-width:0;">
                 <strong style="display:block;font-size:0.94rem;color:var(--ink-900);">${escapeHtml(lm.stationName || lm.name)} · ${escapeHtml(lm.name)}</strong>
-                <small style="color:var(--ink-500);">${escapeHtml(lm.mtrLine || '')}</small>
+                <small style="color:var(--ink-500);">${escapeHtml(lm.mtrLine || '')}${rewardAcc ? ` · 🎁 ${escapeHtml(rewardAcc.name)}` : ''}</small>
               </div>
             </div>
             <span class="portal-tag ${isBg ? 'tag-mint' : canUnlock ? 'tag-sun' : unlocked ? 'tag-sky' : ''}">
@@ -4574,6 +5180,8 @@
       .map((lm) => {
         const unlocked = stu.unlockedLandmarks.includes(lm.id);
         const isBg = stu.equippedBg === lm.id;
+        const rewardAcc = lm.rewardAccessoryId ? cat.accessories.find((a) => a.id === lm.rewardAccessoryId) : null;
+        const accOwned = rewardAcc ? pc.unlockedAccessories.includes(rewardAcc.id) : false;
         return `
           <article class="landmark-card ${unlocked ? 'is-unlocked' : ''}">
             <div class="landmark-art ${unlocked ? '' : 'is-locked'}" data-open-station="${escapeHtml(lm.id)}" style="cursor:pointer;">
@@ -4585,6 +5193,15 @@
                 <span class="portal-tag ${unlocked ? 'tag-sun' : 'tag-sky'}">${unlocked ? `${ico('check-circle')} 已解鎖` : `${ico('lock')} ${lm.cost}⭐`}</span>
               </div>
               <p style="margin:0;font-size:0.86rem;color:var(--ink-500);">${escapeHtml(lm.desc)}</p>
+              ${
+                rewardAcc
+                  ? `<div style="display:flex;align-items:center;gap:6px;margin-top:2px;">
+                       <span class="portal-tag ${accOwned ? 'tag-mint' : 'tag-sun'}" style="font-size:0.74rem;">
+                         ${ico('hanger')} 限定配件：${escapeHtml(rewardAcc.name)}${accOwned ? '（已獲得）' : ''}
+                       </span>
+                     </div>`
+                  : ''
+              }
               <div style="margin-top:auto;padding-top:6px;display:flex;gap:6px;flex-wrap:wrap;">
                 ${
                   isBg
@@ -5348,6 +5965,24 @@
           `;
         })()}
 
+        ${(() => {
+          const pc = ensurePetCareState(targetStu);
+          const lvInfo = getPetLevelInfo(targetStu);
+          const totalAcc = getPetCatalogData().accessories.length;
+          const bagCount = Object.values(pc.inventory || {}).reduce((s, n) => s + Number(n || 0), 0);
+          return `
+            <div class="check-stat-box" style="margin-bottom:12px;background:#fff7ed;border-color:#fed7aa;">
+              <strong style="font-size:0.86rem;color:#9a3412;display:block;margin-bottom:6px;">🐾 寵物養成狀態</strong>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                <span class="portal-tag tag-sun">等級 Lv.${lvInfo.level}</span>
+                <span class="portal-tag tag-sky">配件收集 ${pc.unlockedAccessories.length}/${totalAcc}</span>
+                <span class="portal-tag tag-sky">背包道具 ×${bagCount}</span>
+                <span class="portal-tag ${pc.isNapping ? 'tag-sky' : 'tag-mint'}">狀態：${pc.isNapping ? '午睡期待中' : '活力滿滿'}</span>
+              </div>
+            </div>
+          `;
+        })()}
+
         <div style="margin-bottom:12px;">
           <strong style="font-size:0.84rem;color:var(--ink-700);display:block;margin-bottom:6px;">📋 最近練習紀錄（最多顯示 6 筆）：</strong>
           ${
@@ -6035,6 +6670,9 @@
     const weekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
     const daysDone = stu.weeklyDays || [];
     const mission = getMissionState(stu);
+    const pc = ensurePetCareState(stu);
+    const chestReady = canClaimWeeklyChest(stu);
+    const chestClaimed = pc.weeklyChestClaimedWeek === stu.weeklyWeekKey;
 
     body.innerHTML = `
       <p style="margin:0 0 10px;color:var(--ink-700);">
@@ -6054,14 +6692,62 @@
           )
           .join('')}
       </div>
+      <div class="pet-chest-banner ${chestReady ? 'is-ready' : ''}" style="margin-bottom:14px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:10px;flex:1;min-width:210px;">
+            <div class="pet-chest-thumb">${window.FungArt.getMagicChestMedia()}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:800;font-size:0.94rem;color:var(--ink-900);display:flex;align-items:center;gap:6px;">
+                ${ico('chest')} 每週魔法寶箱
+              </div>
+              <div style="font-size:0.82rem;color:var(--ink-600);margin-top:2px;">
+                ${
+                  chestReady
+                    ? '本週目標已達成！立即開啟寶箱，保證獲得 1 件全新寵物配件！'
+                    : chestClaimed
+                    ? '本週魔法寶箱已經領取！下週一將刷新全新寶箱。'
+                    : `完成本週 ${target} 次練習即可開啟寶箱（尚欠 ${Math.max(0, target - done)} 次）。`
+                }
+              </div>
+            </div>
+          </div>
+          ${
+            chestReady
+              ? `<button type="button" class="btn btn-sun btn-sm" id="wm-open-chest">${ico('chest')} 開啟魔法寶箱</button>`
+              : chestClaimed
+              ? `<span class="portal-tag tag-mint">${ico('check-circle')} 本週已領取</span>`
+              : `<span class="portal-tag tag-sky">${done}/${target}</span>`
+          }
+        </div>
+      </div>
       <div class="privacy-callout" style="margin-bottom:14px;">
         ${ico('badge-talk')} <strong>馮Sir鼓勵：</strong>${done >= target ? '表現非常出色！本週目標已經達標，快去獎勵你的魔法寵物吧！' : `距離本週目標尚欠 ${target - done} 次，每天只需 5 分鐘，一起加油！（逢星期一自動重新計算新週次）`}
       </div>
       <div class="action-row">
         ${mission.needsArticulation ? `<button type="button" class="btn btn-primary btn-sm" id="wm-go-art">${ico('speech')} 前往練習發音</button>` : ''}
         ${mission.needsNarrative ? `<button type="button" class="btn btn-sun btn-sm" id="wm-go-nar">${ico('book')} 前往講故事</button>` : ''}
+        <button type="button" class="btn btn-soft btn-sm" id="wm-go-pet">${ico('paw')} 探望魔法寵物</button>
       </div>
     `;
+    const btnChest = document.getElementById('wm-open-chest');
+    if (btnChest) {
+      btnChest.onclick = () => {
+        const res = openWeeklyMagicChest(stu);
+        if (!res) return;
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(btnChest, 30);
+        }
+        showToast(
+          res.type === 'acc'
+            ? `🎁 恭喜從魔法寶箱獲得「${res.accessory.name}」！快到寵物衣櫃試戴吧！`
+            : '🎁 配件已全部集齊！額外獲得 +5 能量星與 3 款魔法道具！',
+          true
+        );
+        render();
+        openWeeklyModal();
+      };
+    }
     const btnArt = document.getElementById('wm-go-art');
     if (btnArt) {
       btnArt.onclick = () => {
@@ -6074,6 +6760,13 @@
       btnNar.onclick = () => {
         modal.hidden = true;
         navigate('narrative');
+      };
+    }
+    const btnPet = document.getElementById('wm-go-pet');
+    if (btnPet) {
+      btnPet.onclick = () => {
+        modal.hidden = true;
+        navigate('pet');
       };
     }
     if (window.FungIcons) window.FungIcons.hydrate(modal);
@@ -6095,6 +6788,10 @@
     const canUnlock = !unlocked && stu.stars >= lm.cost;
     const needed = Math.max(0, lm.cost - stu.stars);
     const pct = lm.cost > 0 ? Math.min(100, Math.round((stu.stars / lm.cost) * 100)) : 100;
+    const cat = getPetCatalogData();
+    const rewardAcc = lm.rewardAccessoryId ? cat.accessories.find((a) => a.id === lm.rewardAccessoryId) : null;
+    const pc = ensurePetCareState(stu);
+    const accOwned = rewardAcc ? pc.unlockedAccessories.includes(rewardAcc.id) : false;
 
     if (titleEl) {
       titleEl.innerHTML = `${ico('train')} ${escapeHtml(lm.stationName || lm.name)} · ${escapeHtml(lm.name)}`;
@@ -6147,6 +6844,21 @@
       `;
     }
 
+    const rewardAccHTML = rewardAcc
+      ? `
+        <div style="display:flex;align-items:center;gap:10px;background:#fff7ed;border:1.5px solid #fed7aa;border-radius:14px;padding:10px 12px;margin-bottom:12px;">
+          <div style="width:46px;height:46px;flex-shrink:0;background:#fff;border-radius:12px;border:1px solid #ffedd5;display:flex;align-items:center;justify-content:center;">
+            ${window.FungArt.getAccessorySVG(rewardAcc.id)}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.78rem;font-weight:800;color:#c2410c;">${ico('hanger')} 車站限定寵物配件</div>
+            <div style="font-size:0.94rem;font-weight:800;color:var(--ink-900);">${escapeHtml(rewardAcc.name)}</div>
+          </div>
+          <span class="portal-tag ${accOwned ? 'tag-mint' : 'tag-sun'}">${accOwned ? '已收集' : '抵站解鎖'}</span>
+        </div>
+      `
+      : '';
+
     body.innerHTML = `
       <div class="station-modal-art">
         ${window.FungArt.getLandmarkThumbMedia(lm.id)}
@@ -6160,7 +6872,8 @@
         </span>
       </div>
       <p style="margin:0 0 6px;color:var(--ink-900);font-weight:700;">${escapeHtml(lm.desc)}</p>
-      <p style="margin:0 0 14px;font-size:0.88rem;color:var(--ink-500);">${escapeHtml(lm.questHint || '')}</p>
+      <p style="margin:0 0 12px;font-size:0.88rem;color:var(--ink-500);">${escapeHtml(lm.questHint || '')}</p>
+      ${rewardAccHTML}
       ${actionHTML}
     `;
 
@@ -6173,18 +6886,25 @@
     bind('sm-go-nar', () => { modal.hidden = true; navigate('narrative'); });
     bind('sm-travel', () => {
       stu.equippedBg = lm.id;
+      const newAcc = syncStationAccessories(stu, lm.id);
       saveState();
       syncCurrentStudentToCloud();
       modal.hidden = true;
       render();
       if (window.FungSFX) window.FungSFX.success();
-      showToast(`已乘搭港鐵帶領寵物到達「${lm.stationName || lm.name}」！`, true);
+      showToast(
+        newAcc
+          ? `已到達「${lm.stationName || lm.name}」，並解鎖限定配件「${newAcc.name}」！`
+          : `已乘搭港鐵帶領寵物到達「${lm.stationName || lm.name}」！`,
+        true
+      );
     });
     bind('sm-unlock', () => {
       if (stu.stars < lm.cost) return;
       stu.stars -= lm.cost;
       if (!stu.unlockedLandmarks.includes(lm.id)) stu.unlockedLandmarks.push(lm.id);
       stu.equippedBg = lm.id;
+      const newAcc = syncStationAccessories(stu, lm.id);
       saveState();
       syncCurrentStudentToCloud();
       modal.hidden = true;
@@ -6193,7 +6913,12 @@
         window.FungSFX.celebrate();
         window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 28);
       }
-      showToast(`恭喜成功開啟「${lm.stationName || lm.name}」！`, true);
+      showToast(
+        newAcc
+          ? `恭喜開啟「${lm.stationName || lm.name}」，獲得限定配件「${newAcc.name}」！`
+          : `恭喜成功開啟「${lm.stationName || lm.name}」！`,
+        true
+      );
     });
 
     if (window.FungIcons) window.FungIcons.hydrate(modal);
@@ -6284,13 +7009,36 @@
     modal.hidden = false;
   }
 
-  function openCelebrationModal({ title, subtitle, starsEarned = 0, badgeText = '', keepStayLabel = '留在此頁繼續練習' }) {
+  function openCelebrationModal({ title, subtitle, starsEarned = 0, badgeText = '', keepStayLabel = '留在此頁繼續練習', petReward = null }) {
     const stu = getCurrentStudent();
     if (!stu) return;
     const modal = document.getElementById('celebration-modal');
     const titleEl = document.getElementById('celebration-modal-title');
     const body = document.getElementById('celebration-modal-body');
     if (!modal || !body) return;
+
+    if (celPetTimerId) {
+      clearTimeout(celPetTimerId);
+      celPetTimerId = null;
+    }
+
+    const reward = petReward || lastTaskPetReward || null;
+    lastTaskPetReward = null;
+    const pc = ensurePetCareState(stu);
+    const lvInfo = getPetLevelInfo(stu);
+    const dropped = reward && reward.droppedItem ? reward.droppedItem : null;
+    const chestReady = canClaimWeeklyChest(stu);
+    const curPet = getPetMeta(stu.petId);
+
+    const initSpeech = reward && reward.wokeUp ? '呼⋯聽見你的聲音了！' : '讓我仔細聽你說！';
+    const jumpSpeech =
+      reward && reward.wokeUp
+        ? '謝謝叫醒我！一起加油！'
+        : reward && reward.leveledUp
+        ? `太棒了！我升到 ${lvInfo.level} 級！`
+        : dropped
+        ? `送你${dropped.name}，真棒！`
+        : '你做得真棒！繼續加油！';
 
     const nextLm = state.landmarks.find((lm) => !stu.unlockedLandmarks.includes(lm.id));
     let stationHTML = '';
@@ -6329,20 +7077,59 @@
 
     body.innerHTML = `
       <div style="text-align:center;">
-        <div class="celebration-actors">
-          <div class="celebration-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
-          <div class="celebration-avatar">${window.FungArt.getPetAvatarSVG(stu.petId)}</div>
+        <div class="cel-pet-stage">
+          <div class="celebration-actors">
+            <div class="celebration-avatar">${window.FungArt.getFungSirMedia('celebrate')}</div>
+            <div class="celebration-avatar cel-pet-avatar" id="cel-pet-avatar" style="position:relative;">
+              ${window.FungArt.getPetDressedAvatar({ petId: stu.petId, equippedAccessories: pc.equipped, animState: 'listening' })}
+              <div class="cel-hearts-burst" id="cel-hearts-burst" hidden>💖 ✨ 💖</div>
+            </div>
+          </div>
+          <div class="pet-speech-bubble" style="justify-content:center;margin:8px auto 0;">
+            <span class="pet-speech-text" id="cel-pet-bubble-txt">${escapeHtml(initSpeech)}</span>
+            <button type="button" class="pet-speak-btn-sm" id="cel-pet-speak-btn" data-speak-text="${escapeHtml(jumpSpeech)}" aria-label="朗讀寵物鼓勵">${ico('volume')}</button>
+          </div>
         </div>
-        ${badgeText ? `<span class="portal-tag tag-sky">${escapeHtml(badgeText)}</span>` : ''}
-        <div style="margin-top:6px;">
+        ${badgeText ? `<span class="portal-tag tag-sky" style="margin-top:8px;">${escapeHtml(badgeText)}</span>` : ''}
+        <div style="margin-top:6px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
           <span class="celebration-star-pill">
             ${starsEarned > 0 ? `⭐ 獲得 +${starsEarned} 顆語言能量星` : '✨ 今日已領取此關星星 · 重溫滿分！'}
           </span>
+          ${
+            dropped
+              ? `<span class="celebration-star-pill" style="background:#fef3c7;color:#92400e;border-color:#fde68a;">🎁 掉落：${escapeHtml(dropped.icon)} ${escapeHtml(dropped.name)} +1</span>`
+              : ''
+          }
         </div>
         <p style="margin:6px 0 0;color:var(--ink-700);font-size:0.94rem;">${escapeHtml(subtitle || '')}</p>
+
+        <div class="celebration-station-box" style="background:#fff7ed;border-color:#fed7aa;margin-top:10px;text-align:left;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;font-weight:800;color:#9a3412;margin-bottom:5px;">
+            <span>${ico('paw')} ${escapeHtml(curPet.name)} · Lv.${lvInfo.level}${reward && reward.leveledUp ? ' 🎉 升級了！' : ''}</span>
+            <span>還差 ${lvInfo.remainingTasks} 個任務升級</span>
+          </div>
+          <div class="progress-track" style="height:10px;">
+            <div class="progress-fill" style="width:${lvInfo.pct}%;background:linear-gradient(90deg,#f59e0b,#ec4899);"></div>
+          </div>
+        </div>
+
+        ${
+          chestReady
+            ? `
+            <div id="cel-chest-wrap" class="pet-chest-banner is-ready" style="margin-top:10px;text-align:center;">
+              <div class="pet-chest-thumb" style="margin:0 auto 6px;">${window.FungArt.getMagicChestMedia()}</div>
+              <div style="font-weight:800;font-size:0.9rem;color:#92400e;margin-bottom:6px;">
+                ${ico('chest')} 本週目標已達成！立即開啟魔法寶箱！
+              </div>
+              <button type="button" class="btn btn-sun btn-sm" id="cel-open-chest">${ico('chest')} 打開本週魔法寶箱</button>
+            </div>
+          `
+            : ''
+        }
+
         ${stationHTML}
         <div class="action-row" style="justify-content:center;">
-          <button type="button" class="btn btn-sun btn-sm" id="cel-go-pet">${ico('paw')} 探望魔法寵物</button>
+          <button type="button" class="btn btn-sun btn-sm" id="cel-go-pet">${ico('paw')} 探望與餵食寵物</button>
           <button type="button" class="btn btn-primary btn-sm" id="cel-go-map">
             ${nextLm && stu.stars >= nextLm.cost ? `${ico('train')} 立即解鎖「${escapeHtml(nextLm.stationName || nextLm.name)}」` : `${ico('train')} 查看任務地圖`}
           </button>
@@ -6355,9 +7142,60 @@
       const el = document.getElementById(id);
       if (el) el.onclick = fn;
     };
-    bind('cel-go-pet', () => { modal.hidden = true; navigate('pet'); });
-    bind('cel-go-map', () => { modal.hidden = true; navigate('map'); });
-    bind('cel-stay', () => { modal.hidden = true; });
+    bind('cel-pet-speak-btn', () => {
+      const el = document.getElementById('cel-pet-speak-btn');
+      speakCantonese((el && el.dataset.speakText) || jumpSpeech);
+    });
+    bind('cel-open-chest', () => {
+      const res = openWeeklyMagicChest(stu);
+      if (!res) return;
+      if (window.FungSFX) {
+        window.FungSFX.celebrate();
+        window.FungSFX.burstConfetti(document.getElementById('cel-chest-wrap'), 32);
+      }
+      const wrap = document.getElementById('cel-chest-wrap');
+      if (wrap) {
+        wrap.classList.remove('is-ready');
+        wrap.innerHTML =
+          res.type === 'acc'
+            ? `<strong style="color:#047857;">🎉 獲得全新配件：「${escapeHtml(res.accessory.name)}」！快去衣櫃幫寵物換上吧！</strong>`
+            : `<strong style="color:#047857;">🎁 全配件已集齊！額外獲得 +5 ⭐ 與全套道具 +1！</strong>`;
+      }
+      render();
+    });
+    bind('cel-go-pet', () => {
+      if (celPetTimerId) { clearTimeout(celPetTimerId); celPetTimerId = null; }
+      modal.hidden = true;
+      navigate('pet');
+    });
+    bind('cel-go-map', () => {
+      if (celPetTimerId) { clearTimeout(celPetTimerId); celPetTimerId = null; }
+      modal.hidden = true;
+      navigate('map');
+    });
+    bind('cel-stay', () => {
+      if (celPetTimerId) { clearTimeout(celPetTimerId); celPetTimerId = null; }
+      modal.hidden = true;
+    });
+
+    celPetTimerId = setTimeout(() => {
+      const petEl = document.getElementById('cel-pet-avatar');
+      const heartsEl = document.getElementById('cel-hearts-burst');
+      const txtEl = document.getElementById('cel-pet-bubble-txt');
+      const spkEl = document.getElementById('cel-pet-speak-btn');
+      if (petEl) {
+        const inner = petEl.querySelector('.pet-dressed-avatar');
+        if (inner) {
+          inner.classList.remove('is-listening');
+          inner.classList.add('is-happy-jump');
+        }
+        petEl.classList.add('is-happy-jump');
+      }
+      if (heartsEl) heartsEl.hidden = false;
+      if (txtEl) txtEl.textContent = jumpSpeech;
+      if (spkEl) spkEl.dataset.speakText = jumpSpeech;
+      celPetTimerId = null;
+    }, 650);
 
     if (window.FungIcons) window.FungIcons.hydrate(modal);
     modal.hidden = false;
@@ -6790,6 +7628,7 @@
         artSprintClearCount = 0;
         recordCompletedSession(stu);
         markMissionActivityCompleted(stu, 'articulation', grp.id, lv.key);
+        const petReward = grantPetTaskReward(stu, 'articulation');
         addStars(earned, msg);
         syncCurrentStudentToCloud({
           activityType: 'articulation',
@@ -6806,7 +7645,8 @@
           subtitle: `本輪發音清晰 ${clearCount} / ${sprintGoal} 題`,
           starsEarned: earned,
           badgeText: `${grp.code} ${grp.name} · ${lv.shortLabel}`,
-          keepStayLabel: '🗣️ 留在此處繼續練習'
+          keepStayLabel: '🗣️ 留在此處繼續練習',
+          petReward
         });
         return;
       }
@@ -8111,6 +8951,122 @@
       });
     }
 
+    // ---- Pet Care: Sub-tabs, Wardrobe Equip, Catalog, Interactive Items, Chest & Shield ----
+    document.querySelectorAll('[data-pet-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        petSubTab = btn.dataset.petTab || 'items';
+        petLastChestReward = null;
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    });
+
+    document.querySelectorAll('[data-pet-slot]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        petWardrobeSlot = btn.dataset.petSlot || 'all';
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    });
+
+    document.querySelectorAll('[data-equip-acc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        if (!stu) return;
+        const accId = btn.dataset.equipAcc;
+        const slot = btn.dataset.equipSlot;
+        const pc = ensurePetCareState(stu);
+        if (!slot || !['head', 'face', 'aura'].includes(slot)) return;
+        if (accId === 'none' || pc.equipped[slot] === accId) {
+          pc.equipped[slot] = 'none';
+          petLastBubbleText = '清爽原味造型！';
+          if (window.FungSFX) window.FungSFX.tap();
+          showToast('已卸下寵物配件！');
+        } else {
+          if (!pc.unlockedAccessories.includes(accId)) {
+            showToast('請先解鎖此配件！');
+            return;
+          }
+          pc.equipped[slot] = accId;
+          const accObj = getPetCatalogData().accessories.find((a) => a.id === accId);
+          petLastBubbleText = '這個新造型好好看！';
+          if (window.FungSFX) window.FungSFX.gem();
+          showToast(`✨ 已幫寵物換上「${accObj ? accObj.name : '新配件'}」！`, true);
+        }
+        saveState();
+        syncCurrentStudentToCloud();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-use-pet-item]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        if (!stu) return;
+        const pc = ensurePetCareState(stu);
+        if (pc.isNapping) {
+          showToast('🌙 寵物正在午睡，完成 1 個練習就能叫醒牠！');
+          return;
+        }
+        const item = getPetCatalogData().items.find((it) => it.id === btn.dataset.usePetItem);
+        if (!item) return;
+        const qty = Number((pc.inventory && pc.inventory[item.id]) || 0);
+        if (qty <= 0) return;
+
+        pc.inventory[item.id] = qty - 1;
+        stu.petHunger = Math.min(100, Number(stu.petHunger || 80) + Number(item.hungerGain || 8));
+        stu.petMood = Math.min(100, Number(stu.petMood || 85) + Number(item.moodGain || 15));
+        petLastBubbleText = item.speech;
+        petStageAnimState = 'happy-jump';
+        if (petStageAnimTimer) clearTimeout(petStageAnimTimer);
+
+        saveState();
+        syncCurrentStudentToCloud();
+        render();
+
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 24);
+        }
+        triggerSpellParticles(item.particles || [item.icon, '✨', '💖']);
+        showToast(`${item.icon} 已使用「${item.name}」！寵物開心指數提升！`, true);
+
+        petStageAnimTimer = setTimeout(() => {
+          petStageAnimState = '';
+          petStageAnimTimer = null;
+          if (currentTab === 'pet') {
+            const stEl = document.getElementById('pet-stage');
+            if (stEl) {
+              const med = stEl.querySelector('.pet-stage-medallion, .pet-dressed-avatar');
+              if (med) med.classList.remove('is-happy-jump');
+            }
+          }
+        }, 1800);
+      });
+    });
+
+    const btnWeeklyChest = document.getElementById('btn-open-weekly-chest');
+    if (btnWeeklyChest) {
+      btnWeeklyChest.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        if (!stu) return;
+        const res = openWeeklyMagicChest(stu);
+        if (!res) return;
+        render();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.getElementById('pet-stage'), 30);
+        }
+        triggerSpellParticles(['🎁', '✨', '💖', '👑']);
+        showToast(
+          res.type === 'acc'
+            ? `🎁 恭喜從魔法寶箱獲得「${res.accessory.name}」！`
+            : '🎁 配件已全數收集！額外獲得 +5 ⭐ 與 3 款魔法道具！',
+          true
+        );
+      });
+    }
+
     // ---- Pet, International Food Kitchen (SFA), 10 Pets Picker & Daily-Limited Nickname Editor ----
     document.querySelectorAll('[data-select-food]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -8262,11 +9218,12 @@
       btn.addEventListener('click', () => {
         const stu = getCurrentStudent();
         const lm = state.landmarks.find((l) => l.id === btn.dataset.unlockLm);
-        if (!lm) return;
+        if (!stu || !lm) return;
         if (stu.stars < lm.cost) return showToast(`尚欠 ${lm.cost - stu.stars} 顆能量星即可解鎖「${lm.name}」！`);
         stu.stars -= lm.cost;
         if (!stu.unlockedLandmarks.includes(lm.id)) stu.unlockedLandmarks.push(lm.id);
         stu.equippedBg = lm.id;
+        const newAcc = syncStationAccessories(stu, lm.id);
         saveState();
         syncCurrentStudentToCloud();
         render();
@@ -8274,16 +9231,31 @@
           window.FungSFX.celebrate();
           window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 28);
         }
-        showToast(`恭喜解鎖「${lm.stationName || lm.name}」！`, true);
+        showToast(
+          newAcc
+            ? `恭喜解鎖「${lm.stationName || lm.name}」，獲得限定配件「${newAcc.name}」！`
+            : `恭喜解鎖「${lm.stationName || lm.name}」！`,
+          true
+        );
       });
     });
     document.querySelectorAll('[data-set-bg]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        getCurrentStudent().equippedBg = btn.dataset.setBg;
+        const stu = getCurrentStudent();
+        if (!stu) return;
+        const lmId = btn.dataset.setBg;
+        stu.equippedBg = lmId;
+        const newAcc = syncStationAccessories(stu, lmId);
         saveState();
         syncCurrentStudentToCloud();
         render();
-        showToast('已乘搭港鐵帶領寵物前往此站！');
+        if (window.FungSFX) window.FungSFX.success();
+        showToast(
+          newAcc
+            ? `已乘搭港鐵前往此站，並解鎖限定配件「${newAcc.name}」！`
+            : '已乘搭港鐵帶領寵物前往此站！',
+          true
+        );
       });
     });
 
@@ -9132,6 +10104,14 @@
     if (window.FungIcons) window.FungIcons.hydrate(document);
     const headerMascot = document.getElementById('header-mascot');
     if (headerMascot) headerMascot.innerHTML = window.FungArt.getFungSirMedia('happy');
+
+    if (activeStudentCode) {
+      const bootStu = getCurrentStudent();
+      if (bootStu) {
+        checkPetNapOnLogin(bootStu);
+        saveState();
+      }
+    }
 
     let savedLargeFont = false;
     try {

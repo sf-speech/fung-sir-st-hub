@@ -240,6 +240,24 @@ window.FungIcons = (function () {
     utensils: `
       <path d="M4.5 12.5h15a7.5 7.5 0 0 1-15 0z" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
       <path d="M8 20h8M7.5 4.5v5M9.8 4.5v5M8.6 4.5v8M16.2 4.5c1.3 0 2 1.2 2 2.8 0 1.4-.7 2.4-2 2.4v2.8" fill="none" stroke="#D97706" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+    `,
+    chest: `
+      <rect x="3.5" y="9" width="17" height="11" rx="2.2" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M3.5 10.5C3.5 6.8 6.8 4.8 12 4.8s8.5 2 8.5 5.7H3.5z" fill="#FDE68A" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M3.5 12.5h17" stroke="#B45309" stroke-width="1.8"/>
+      <rect x="10" y="10.5" width="4" height="4.5" rx="1" fill="#F59E0B" stroke="#78350F" stroke-width="1.3"/>
+    `,
+    hanger: `
+      <path d="M10.2 7.2a2 2 0 1 1 3.6 1.2c-.3.6-1.8 1.2-1.8 2.1v1" fill="none" stroke="#7C3AED" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M12 11.5L3.8 16.8a1.4 1.4 0 0 0 .8 2.6h14.8a1.4 1.4 0 0 0 .8-2.6L12 11.5z" fill="#EDE9FE" stroke="#7C3AED" stroke-width="1.8" stroke-linejoin="round"/>
+    `,
+    bag: `
+      <path d="M6.5 9.2h11l1.2 9.8a1.8 1.8 0 0 1-1.8 2H7.1a1.8 1.8 0 0 1-1.8-2L6.5 9.2z" fill="#DCFCE7" stroke="#059669" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M9.2 9.2V7a2.8 2.8 0 0 1 5.6 0v2.2" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="12" cy="14.2" r="2" fill="#FEF08A" stroke="#D97706" stroke-width="1.4"/>
+    `,
+    moon: `
+      <path d="M15.8 4.8A7.6 7.6 0 1 0 19.6 17a6.6 6.6 0 0 1-3.8-12.2z" fill="#FEF9C3" stroke="#D97706" stroke-width="1.8" stroke-linejoin="round"/>
     `
   };
 

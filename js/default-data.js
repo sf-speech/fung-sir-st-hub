@@ -174,6 +174,63 @@ window.FUNG_DEFAULT_DATA = (function () {
       '其他實用資訊'
     ],
 
+    petItems: [
+      {
+        id: 'sound_candy',
+        name: '發音糖果',
+        icon: '🍬',
+        sourceType: 'articulation',
+        sourceLabel: '發音任務掉落',
+        actionLabel: '餵食糖果',
+        hungerGain: 12,
+        moodGain: 15,
+        particles: ['🍬', '💖', '✨'],
+        speech: '發音糖果好甜，謝謝你！'
+      },
+      {
+        id: 'story_book',
+        name: '故事繪本',
+        icon: '📖',
+        sourceType: 'narrative',
+        sourceLabel: '故事任務掉落',
+        actionLabel: '一起共讀',
+        hungerGain: 6,
+        moodGain: 20,
+        particles: ['📖', '💖', '🌟'],
+        speech: '這個故事真精彩，好喜歡！'
+      },
+      {
+        id: 'sentence_block',
+        name: '複句積木',
+        icon: '🧩',
+        sourceType: 'complex',
+        sourceLabel: '複句任務掉落',
+        actionLabel: '玩耍積木',
+        hungerGain: 8,
+        moodGain: 18,
+        particles: ['🧩', '🌈', '✨'],
+        speech: '積木好有趣，你真聰明！'
+      }
+    ],
+
+    petAccessories: [
+      { id: 'acc_school_cap', name: '魔法小書帽', slot: 'head', source: 'station', stationId: 'school', rarity: 'station', unlockHint: '抵達校園出發站解鎖' },
+      { id: 'acc_mk_sneakers', name: '潮款波鞋', slot: 'aura', source: 'station', stationId: 'cafe', rarity: 'station', unlockHint: '抵達旺角站解鎖' },
+      { id: 'acc_tram_cap', name: '叮叮車長帽', slot: 'head', source: 'station', stationId: 'tram', rarity: 'station', unlockHint: '抵達灣仔站解鎖' },
+      { id: 'acc_tst_glasses', name: '星光眼鏡', slot: 'face', source: 'station', stationId: 'ferry', rarity: 'station', unlockHint: '抵達尖沙咀站解鎖' },
+      { id: 'acc_dolphin_hat', name: '海豚帽', slot: 'head', source: 'station', stationId: 'ocean_park', rarity: 'station', unlockHint: '抵達海洋公園站解鎖' },
+      { id: 'acc_peak_goggles', name: '探索護目鏡', slot: 'face', source: 'station', stationId: 'peak', rarity: 'station', unlockHint: '抵達山頂纜車站解鎖' },
+      { id: 'acc_bike_helmet', name: '單車頭盔', slot: 'head', source: 'station', stationId: 'tai_po', rarity: 'station', unlockHint: '抵達大埔墟站解鎖' },
+      { id: 'acc_gold_crown', name: '金星小皇冠', slot: 'head', source: 'station', stationId: 'ferris', rarity: 'station', unlockHint: '抵達中環站解鎖' },
+      { id: 'acc_artist_beret', name: '畫家貝雷帽', slot: 'head', source: 'station', stationId: 'west_kowloon', rarity: 'station', unlockHint: '抵達西九文化區站解鎖' },
+      { id: 'acc_magic_ears', name: '魔法耳朵', slot: 'head', source: 'station', stationId: 'disney', rarity: 'station', unlockHint: '抵達迪士尼站解鎖' },
+      { id: 'acc_berry_bow', name: '紅莓蝴蝶結', slot: 'head', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_heart_blush', name: '愛心腮紅貼', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_star_glasses', name: '彩虹星星鏡', slot: 'face', source: 'chest', rarity: 'common', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_harbour_halo', name: '維港星光環', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' },
+      { id: 'acc_star_cape', name: '語言小披風', slot: 'aura', source: 'chest', rarity: 'rare', unlockHint: '達成本週目標開啟魔法寶箱' }
+    ],
+
     landmarks: [
       {
         id: 'school',
@@ -184,10 +241,11 @@ window.FUNG_DEFAULT_DATA = (function () {
         stationName: '校園出發站',
         mtrLine: '魔法啟程線',
         lineColor: '#10B981',
-        x: 11,
+        x: 7,
         y: 74,
         desc: '馮Sir與魔法寵物每天練習語言魔法的起點！',
-        questHint: '從魔法小學課室出發，完成發音或故事任務儲齊能量星，乘搭地鐵探索香港不同地方！'
+        questHint: '從魔法小學課室出發，獲得見面禮「魔法小書帽」，乘搭港鐵探索香港！',
+        rewardAccessoryId: 'acc_school_cap'
       },
       {
         id: 'cafe',
@@ -198,10 +256,11 @@ window.FUNG_DEFAULT_DATA = (function () {
         stationName: '旺角站',
         mtrLine: '荃灣美食線',
         lineColor: '#EF4444',
-        x: 27,
-        y: 38,
-        desc: '香噴噴的飛天蛋撻與溫暖菠蘿包新鮮出爐！',
-        questHint: '完成 2 次發音或 1 次故事練習即可儲夠 5 顆能量星，開啟旺角魔法茶餐廳！'
+        x: 17,
+        y: 28,
+        desc: '香噴噴的飛天蛋撻與熱鬧街道，充滿活力！',
+        questHint: '完成 2 次發音或 1 次故事即可儲夠 5 顆能量星，開啟旺角站並解鎖「潮款波鞋」！',
+        rewardAccessoryId: 'acc_mk_sneakers'
       },
       {
         id: 'tram',
@@ -212,10 +271,11 @@ window.FUNG_DEFAULT_DATA = (function () {
         stationName: '灣仔站',
         mtrLine: '港島叮叮線',
         lineColor: '#0284C7',
-        x: 45,
-        y: 68,
+        x: 27,
+        y: 74,
         desc: '乘坐天藍色雙層叮叮車，一邊聽清脆鈴聲一邊練習發音！',
-        questHint: '繼續累積能量星前往灣仔站，體驗天藍色雙層叮叮車與發音冒險！'
+        questHint: '前往灣仔站體驗雙層叮叮車，解鎖限定「叮叮車長帽」！',
+        rewardAccessoryId: 'acc_tram_cap'
       },
       {
         id: 'ferry',
@@ -226,38 +286,101 @@ window.FUNG_DEFAULT_DATA = (function () {
         stationName: '尖沙咀站',
         mtrLine: '維港海風線',
         lineColor: '#0EA5E9',
-        x: 61,
-        y: 34,
+        x: 36,
+        y: 28,
         desc: '迎着維港微風，在渡輪上講述一個精彩的小故事！',
-        questHint: '到達尖沙咀星光渡輪碼頭，迎着海風暢遊維港兩岸！'
+        questHint: '到達尖沙咀星光渡輪碼頭，暢遊維港並解鎖「星光眼鏡」！',
+        rewardAccessoryId: 'acc_tst_glasses'
+      },
+      {
+        id: 'ocean_park',
+        name: '海洋公園歡樂站',
+        cost: 26,
+        badge: '南港島站',
+        stationNo: 5,
+        stationName: '海洋公園站',
+        mtrLine: '南港島海洋線',
+        lineColor: '#06B6D4',
+        x: 46,
+        y: 74,
+        desc: '乘搭南港島線探望海豚與企鵝，練習清晰發音！',
+        questHint: '累積 26 顆能量星開啟海洋公園站，解鎖限定「海豚帽」！',
+        rewardAccessoryId: 'acc_dolphin_hat'
       },
       {
         id: 'peak',
         name: '太平山頂魔法花園',
-        cost: 30,
+        cost: 32,
         badge: '山頂榮譽站',
-        stationNo: 5,
+        stationNo: 6,
         stationName: '山頂纜車站',
         mtrLine: '金星登山線',
         lineColor: '#F59E0B',
-        x: 77,
-        y: 64,
-        desc: '俯瞰香港不同地方的美麗景色，解鎖閃耀語言勳章！',
-        questHint: '登上太平山頂魔法花園，俯瞰香港不同地方的美麗景色！'
+        x: 56,
+        y: 28,
+        desc: '俯瞰香港不同地方的美麗景色，欣賞維港風光！',
+        questHint: '登上太平山頂魔法花園，解鎖帥氣的「探索護目鏡」！',
+        rewardAccessoryId: 'acc_peak_goggles'
+      },
+      {
+        id: 'tai_po',
+        name: '大埔海濱單車徑',
+        cost: 38,
+        badge: '東鐵單車站',
+        stationNo: 7,
+        stationName: '大埔墟站',
+        mtrLine: '東鐵清風線',
+        lineColor: '#22C55E',
+        x: 66,
+        y: 74,
+        desc: '沿着大埔海濱踩單車吹海風，一邊講精彩故事！',
+        questHint: '累積 38 顆能量星抵達大埔墟站，解鎖安全又帥氣的「單車頭盔」！',
+        rewardAccessoryId: 'acc_bike_helmet'
       },
       {
         id: 'ferris',
         name: '中環海濱星願摩天輪',
         cost: 45,
-        badge: '終極魔法站',
-        stationNo: 6,
+        badge: '星願觀景站',
+        stationNo: 8,
         stationName: '中環站',
         mtrLine: '星願終極線',
         lineColor: '#8B5CF6',
-        x: 90,
-        y: 30,
-        desc: '登上金色星願摩天輪，成為香港不同地方的語言小魔法師！',
-        questHint: '終極星願大站！集齊能量星登上中環海濱摩天輪，成為語言小魔法師！'
+        x: 75,
+        y: 28,
+        desc: '登上金色星願摩天輪，俯瞰璀璨維港景致！',
+        questHint: '集齊 45 顆能量星抵達中環站，解鎖閃亮「金星小皇冠」！',
+        rewardAccessoryId: 'acc_gold_crown'
+      },
+      {
+        id: 'west_kowloon',
+        name: '西九海濱藝術公園',
+        cost: 52,
+        badge: '藝術草地站',
+        stationNo: 9,
+        stationName: '西九文化區站',
+        mtrLine: '東涌藝文線',
+        lineColor: '#EC4899',
+        x: 84,
+        y: 74,
+        desc: '在維港大草地看日落畫畫，發揮豐富想像力！',
+        questHint: '累積 52 顆能量星抵達西九文化區站，解鎖文青「畫家貝雷帽」！',
+        rewardAccessoryId: 'acc_artist_beret'
+      },
+      {
+        id: 'disney',
+        name: '幻想魔法列車站',
+        cost: 60,
+        badge: '夢幻終極站',
+        stationNo: 10,
+        stationName: '迪士尼站',
+        mtrLine: '迪士尼夢幻線',
+        lineColor: '#A855F7',
+        x: 93,
+        y: 28,
+        desc: '搭上童話窗戶魔法列車，成為語言魔法大師！',
+        questHint: '終極夢幻站！累積 60 顆能量星抵達迪士尼站，解鎖「魔法耳朵」！',
+        rewardAccessoryId: 'acc_magic_ears'
       }
     ],
 

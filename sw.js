@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v19';
+const CACHE_NAME = 'fung-sir-st-hub-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +33,14 @@ const ASSETS = [
   './assets/images/hk_scene_ferry.jpg',
   './assets/images/hk_scene_peak.jpg',
   './assets/images/hk_scene_ferris.jpg',
+  './assets/images/hk_scene_ocean_park.jpg',
+  './assets/images/hk_scene_tai_po.jpg',
+  './assets/images/hk_scene_west_kowloon.jpg',
+  './assets/images/hk_scene_disney.jpg',
+  './assets/images/item_sound_candy.jpg',
+  './assets/images/item_story_book.jpg',
+  './assets/images/item_sentence_block.jpg',
+  './assets/images/pet_magic_chest.jpg',
   './assets/images/pet_shiba.jpg',
   './assets/images/pet_cat.jpg',
   './assets/images/pet_rabbit.jpg',
