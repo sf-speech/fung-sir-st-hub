@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v23';
+const CACHE_NAME = 'fung-sir-st-hub-v24';
 const ASSETS = [
   './',
   './index.html',
@@ -285,7 +285,10 @@ const ASSETS = [
   './assets/images/word_k-wt-1.jpg',
   './assets/images/word_k-wt-3.jpg',
   './assets/images/word_k-wt-4.jpg',
-  './assets/images/word_k-wt-5.jpg'
+  './assets/images/word_k-wt-5.jpg',
+  './assets/images/apple-touch-icon.png',
+  './assets/images/icon-192.png',
+  './assets/images/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
