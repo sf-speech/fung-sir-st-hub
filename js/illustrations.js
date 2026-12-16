@@ -251,7 +251,25 @@ window.FungArt = (function () {
     'word_m-wt-2': './assets/images/word_m-wt-2.jpg',
     'word_m-wt-3': './assets/images/word_m-wt-3.jpg',
     'word_m-wt-4': './assets/images/word_m-wt-4.jpg',
-    'word_m-wt-5': './assets/images/word_m-wt-5.jpg'
+    'word_m-wt-5': './assets/images/word_m-wt-5.jpg',
+    'word_n-wt-1': './assets/images/word_n-wt-1.jpg',
+    'word_n-wt-3': './assets/images/word_n-wt-3.jpg',
+    'word_n-wt-4': './assets/images/word_n-wt-4.jpg',
+    'word_n-wt-5': './assets/images/word_n-wt-5.jpg',
+    'word_k-ch-1': './assets/images/word_k-ch-1.jpg',
+    'word_k-ch-2': './assets/images/word_k-ch-2.jpg',
+    'word_k-ch-3': './assets/images/word_k-ch-3.jpg',
+    'word_k-ch-4': './assets/images/word_k-ch-4.jpg',
+    'word_k-ch-5': './assets/images/word_k-ch-5.jpg',
+    'word_k-wh-1': './assets/images/word_k-wh-1.jpg',
+    'word_k-wh-2': './assets/images/word_k-wh-2.jpg',
+    'word_k-wh-3': './assets/images/word_k-wh-3.jpg',
+    'word_k-wh-4': './assets/images/word_k-wh-4.jpg',
+    'word_k-wh-5': './assets/images/word_k-wh-5.jpg',
+    'word_k-wt-1': './assets/images/word_k-wt-1.jpg',
+    'word_k-wt-3': './assets/images/word_k-wt-3.jpg',
+    'word_k-wt-4': './assets/images/word_k-wt-4.jpg',
+    'word_k-wt-5': './assets/images/word_k-wt-5.jpg'
   };
 
   function getAssetUrl(key) {

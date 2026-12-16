@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v22';
+const CACHE_NAME = 'fung-sir-st-hub-v23';
 const ASSETS = [
   './',
   './index.html',
@@ -267,7 +267,25 @@ const ASSETS = [
   './assets/images/word_m-wt-2.jpg',
   './assets/images/word_m-wt-3.jpg',
   './assets/images/word_m-wt-4.jpg',
-  './assets/images/word_m-wt-5.jpg'
+  './assets/images/word_m-wt-5.jpg',
+  './assets/images/word_n-wt-1.jpg',
+  './assets/images/word_n-wt-3.jpg',
+  './assets/images/word_n-wt-4.jpg',
+  './assets/images/word_n-wt-5.jpg',
+  './assets/images/word_k-ch-1.jpg',
+  './assets/images/word_k-ch-2.jpg',
+  './assets/images/word_k-ch-3.jpg',
+  './assets/images/word_k-ch-4.jpg',
+  './assets/images/word_k-ch-5.jpg',
+  './assets/images/word_k-wh-1.jpg',
+  './assets/images/word_k-wh-2.jpg',
+  './assets/images/word_k-wh-3.jpg',
+  './assets/images/word_k-wh-4.jpg',
+  './assets/images/word_k-wh-5.jpg',
+  './assets/images/word_k-wt-1.jpg',
+  './assets/images/word_k-wt-3.jpg',
+  './assets/images/word_k-wt-4.jpg',
+  './assets/images/word_k-wt-5.jpg'
 ];
 
 self.addEventListener('install', (event) => {
