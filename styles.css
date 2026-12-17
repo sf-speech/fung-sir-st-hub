@@ -2753,13 +2753,19 @@ button {
 }
 
 .dash-pet-thumb {
-  padding: 4px !important;
-  overflow: hidden;
+  padding: 0 !important;
+  overflow: visible;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .dash-pet-thumb img,
 .dash-pet-thumb svg {
-  border-radius: 10px;
+  border-radius: 0;
+  object-fit: contain;
+  background: transparent;
+  filter: drop-shadow(0 4px 8px rgba(30, 41, 59, 0.16));
 }
 
 @media (max-width: 960px) {
@@ -3019,6 +3025,20 @@ button {
   border: 3px solid #ffffff;
   box-shadow: 0 10px 22px -8px rgba(14, 116, 174, 0.25);
   background: #ffffff;
+}
+
+.hero-stage-actor .hero-mascot-frame.hero-pet-float {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.hero-mascot-frame.hero-pet-float > .pet-dressed-avatar > img {
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(14, 116, 174, 0.2));
 }
 
 .hero-char-float {
@@ -7054,6 +7074,59 @@ html.large-font .sg-question-main {
   .pet-stage-actor.is-napping {
     animation: none !important;
   }
+}
+
+.pet-layer.has-fit,
+.pet-stage-actor .pet-layer.has-fit {
+  right: auto !important;
+  bottom: auto !important;
+}
+
+.pet-food-thumb {
+  width: 68px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid #fde68a;
+  background: #fffdf7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.pet-food-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pet-kitchen-hero-photo {
+  width: 82px;
+  height: 68px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid var(--sun-300, #fcd34d);
+  background: #fffdf7;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.pet-kitchen-hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pet-kitchen-hero-photo .pet-food-ico,
+.pet-food-thumb .pet-food-ico {
+  font-size: 1.8rem;
+  line-height: 1;
 }
 
 

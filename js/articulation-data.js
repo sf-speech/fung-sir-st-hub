@@ -1,6 +1,7 @@
 /**
- * 馮Sir魔法言語小天地 v3.2 — 8 組香港粵語發音訓練庫 × 6 級臨床進階 × 每級 5 題（共 240 題）
- * L1 單音 (CV) → L2 單字 → L3 雙字詞（詞首）→ L4 雙字詞（詞尾）→ L5 句子 → L6 篇章
+ * 馮Sir魔法言語小天地 v4.9 — 8 組香港粵語發音訓練庫 × 5-6 級臨床進階
+ * - /g-/ (3題)、/z-/ (4題)、/d-/ (4題)、/s-/ (4題)、/c-/ (4題) 設 L1 單音 (CV) 配實繪圖卡
+ * - /-n/、/k-/、/-m/ 直接由 L2 單字開始至 L6 篇章（共 5 級）
  * 全數配備口腔側面舌位圖示、音韻意識目標字辨識互動、以及每題 5 次練習計數器。
  */
 window.FUNG_ARTICULATION_GROUPS = [
@@ -21,46 +22,28 @@ window.FUNG_ARTICULATION_GROUPS = [
         "items": [
           {
             "id": "g-cv-1",
-            "text": "加",
+            "text": "家",
             "jyutping": "gaa1",
-            "emoji": "➕",
-            "speechText": "加",
+            "emoji": "🏠",
+            "speechText": "家",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "g-cv-2",
-            "text": "機",
-            "jyutping": "gei1",
-            "emoji": "✈️",
-            "speechText": "機",
+            "text": "菇",
+            "jyutping": "gu1",
+            "emoji": "🍄",
+            "speechText": "菇",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "g-cv-3",
-            "text": "姑",
-            "jyutping": "gu1",
-            "emoji": "🍄",
-            "speechText": "姑",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "g-cv-4",
-            "text": "高",
-            "jyutping": "gou1",
-            "emoji": "🗼",
-            "speechText": "高",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "g-cv-5",
-            "text": "歌",
+            "text": "哥",
             "jyutping": "go1",
-            "emoji": "🎵",
-            "speechText": "歌",
+            "emoji": "👦",
+            "speechText": "哥",
             "imageUrl": "",
             "audioUrl": ""
           }
@@ -437,6 +420,24 @@ window.FUNG_ARTICULATION_GROUPS = [
         "items": [
           {
             "id": "z-cv-1",
+            "text": "炸",
+            "jyutping": "zaa3",
+            "emoji": "🍗",
+            "speechText": "炸",
+            "imageUrl": "",
+            "audioUrl": ""
+          },
+          {
+            "id": "z-cv-2",
+            "text": "紙",
+            "jyutping": "zi2",
+            "emoji": "📄",
+            "speechText": "紙",
+            "imageUrl": "",
+            "audioUrl": ""
+          },
+          {
+            "id": "z-cv-3",
             "text": "遮",
             "jyutping": "ze1",
             "emoji": "☂️",
@@ -445,38 +446,11 @@ window.FUNG_ARTICULATION_GROUPS = [
             "audioUrl": ""
           },
           {
-            "id": "z-cv-2",
-            "text": "朱",
-            "jyutping": "zyu1",
-            "emoji": "🐷",
-            "speechText": "朱",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "z-cv-3",
-            "text": "租",
-            "jyutping": "zou1",
-            "emoji": "🏠",
-            "speechText": "租",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
             "id": "z-cv-4",
-            "text": "知",
-            "jyutping": "zi1",
-            "emoji": "💡",
-            "speechText": "知",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "z-cv-5",
-            "text": "渣",
-            "jyutping": "zaa1",
-            "emoji": "✨",
-            "speechText": "渣",
+            "text": "左",
+            "jyutping": "zo2",
+            "emoji": "⬅️",
+            "speechText": "左",
             "imageUrl": "",
             "audioUrl": ""
           }
@@ -863,37 +837,28 @@ window.FUNG_ARTICULATION_GROUPS = [
           },
           {
             "id": "d-cv-2",
-            "text": "多",
-            "jyutping": "do1",
-            "emoji": "✨",
-            "speechText": "多",
+            "text": "啲",
+            "jyutping": "di1",
+            "emoji": "🥄",
+            "speechText": "啲",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "d-cv-3",
-            "text": "都",
-            "jyutping": "dou1",
-            "emoji": "🏙️",
-            "speechText": "都",
+            "text": "嗲",
+            "jyutping": "de2",
+            "emoji": "🤱",
+            "speechText": "嗲",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "d-cv-4",
-            "text": "地",
-            "jyutping": "dei6",
-            "emoji": "🌍",
-            "speechText": "地",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "d-cv-5",
-            "text": "低",
-            "jyutping": "dai1",
-            "emoji": "⬇️",
-            "speechText": "低",
+            "text": "多",
+            "jyutping": "do1",
+            "emoji": "🍬",
+            "speechText": "多",
             "imageUrl": "",
             "audioUrl": ""
           }
@@ -1266,59 +1231,6 @@ window.FUNG_ARTICULATION_GROUPS = [
     "tip": "讀完字音收尾時，舌尖要輕輕升起頂住上門牙後方牙肉，讓氣流由鼻腔輕輕送出，輕摸鼻翼會感到微震！",
     "levels": [
       {
-        "key": "cv",
-        "shortLabel": "L1 單音",
-        "label": "L1 單音 (韻尾)",
-        "requiresAwareness": false,
-        "items": [
-          {
-            "id": "n-cv-1",
-            "text": "安",
-            "jyutping": "on1",
-            "emoji": "😌",
-            "speechText": "安",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "n-cv-2",
-            "text": "煙",
-            "jyutping": "jin1",
-            "emoji": "💨",
-            "speechText": "煙",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "n-cv-3",
-            "text": "溫",
-            "jyutping": "wan1",
-            "emoji": "☀️",
-            "speechText": "溫",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "n-cv-4",
-            "text": "山",
-            "jyutping": "saan1",
-            "emoji": "⛰️",
-            "speechText": "山",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "n-cv-5",
-            "text": "天",
-            "jyutping": "tin1",
-            "emoji": "🌤️",
-            "speechText": "天",
-            "imageUrl": "",
-            "audioUrl": ""
-          }
-        ]
-      },
-      {
         "key": "char",
         "shortLabel": "L2 單字",
         "label": "L2 單字",
@@ -1680,59 +1592,6 @@ window.FUNG_ARTICULATION_GROUPS = [
     "tongueKey": "tongue_k",
     "tip": "舌頭位置與「家家音 /g-/」相同，但鬆開時要用力吹出一大口氣流！可把小紙巾放在嘴前，讀「卡」時紙巾會被吹動！",
     "levels": [
-      {
-        "key": "cv",
-        "shortLabel": "L1 單音",
-        "label": "L1 單音 (CV)",
-        "requiresAwareness": false,
-        "items": [
-          {
-            "id": "k-cv-1",
-            "text": "卡",
-            "jyutping": "kaa1",
-            "emoji": "🪪",
-            "speechText": "卡",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "k-cv-2",
-            "text": "其",
-            "jyutping": "kei4",
-            "emoji": "🏁",
-            "speechText": "其",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "k-cv-3",
-            "text": "球",
-            "jyutping": "kau4",
-            "emoji": "⚽",
-            "speechText": "球",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "k-cv-4",
-            "text": "橋",
-            "jyutping": "kiu4",
-            "emoji": "🌉",
-            "speechText": "橋",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "k-cv-5",
-            "text": "琴",
-            "jyutping": "kam4",
-            "emoji": "🎹",
-            "speechText": "琴",
-            "imageUrl": "",
-            "audioUrl": ""
-          }
-        ]
-      },
       {
         "key": "char",
         "shortLabel": "L2 單字",
@@ -2107,37 +1966,28 @@ window.FUNG_ARTICULATION_GROUPS = [
           },
           {
             "id": "s-cv-2",
-            "text": "書",
-            "jyutping": "syu1",
-            "emoji": "📚",
-            "speechText": "書",
+            "text": "撕",
+            "jyutping": "si1",
+            "emoji": "📄",
+            "speechText": "撕",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "s-cv-3",
-            "text": "心",
-            "jyutping": "sam1",
-            "emoji": "💖",
-            "speechText": "心",
+            "text": "些",
+            "jyutping": "se1",
+            "emoji": "🍓",
+            "speechText": "些",
             "imageUrl": "",
             "audioUrl": ""
           },
           {
             "id": "s-cv-4",
-            "text": "笑",
-            "jyutping": "siu3",
-            "emoji": "😄",
-            "speechText": "笑",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "s-cv-5",
-            "text": "水",
-            "jyutping": "seoi2",
-            "emoji": "💧",
-            "speechText": "水",
+            "text": "梳",
+            "jyutping": "so1",
+            "emoji": "🪮",
+            "speechText": "梳",
             "imageUrl": "",
             "audioUrl": ""
           }
@@ -2521,6 +2371,15 @@ window.FUNG_ARTICULATION_GROUPS = [
           },
           {
             "id": "c-cv-2",
+            "text": "柿",
+            "jyutping": "ci2",
+            "emoji": "🍅",
+            "speechText": "柿",
+            "imageUrl": "",
+            "audioUrl": ""
+          },
+          {
+            "id": "c-cv-3",
             "text": "車",
             "jyutping": "ce1",
             "emoji": "🚗",
@@ -2529,29 +2388,11 @@ window.FUNG_ARTICULATION_GROUPS = [
             "audioUrl": ""
           },
           {
-            "id": "c-cv-3",
-            "text": "草",
-            "jyutping": "cou2",
-            "emoji": "🌿",
-            "speechText": "草",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
             "id": "c-cv-4",
-            "text": "吹",
-            "jyutping": "ceoi1",
-            "emoji": "🌬️",
-            "speechText": "吹",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "c-cv-5",
-            "text": "菜",
-            "jyutping": "coi3",
-            "emoji": "🥬",
-            "speechText": "菜",
+            "text": "錯",
+            "jyutping": "co3",
+            "emoji": "❌",
+            "speechText": "錯",
             "imageUrl": "",
             "audioUrl": ""
           }
@@ -2917,59 +2758,6 @@ window.FUNG_ARTICULATION_GROUPS = [
     "tongueKey": "tongue_m",
     "tip": "讀完字音收尾時，上下嘴唇必須輕輕完全合攏（不要張開嘴），舌頭自然平放，讓氣流由鼻子柔和送出「嗯——」！",
     "levels": [
-      {
-        "key": "cv",
-        "shortLabel": "L1 單音",
-        "label": "L1 單音 (韻尾)",
-        "requiresAwareness": false,
-        "items": [
-          {
-            "id": "m-cv-1",
-            "text": "音",
-            "jyutping": "jam1",
-            "emoji": "🎵",
-            "speechText": "音",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "m-cv-2",
-            "text": "心",
-            "jyutping": "sam1",
-            "emoji": "💖",
-            "speechText": "心",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "m-cv-3",
-            "text": "三",
-            "jyutping": "saam1",
-            "emoji": "3️⃣",
-            "speechText": "三",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "m-cv-4",
-            "text": "藍",
-            "jyutping": "laam4",
-            "emoji": "💙",
-            "speechText": "藍",
-            "imageUrl": "",
-            "audioUrl": ""
-          },
-          {
-            "id": "m-cv-5",
-            "text": "甘",
-            "jyutping": "gam1",
-            "emoji": "🍬",
-            "speechText": "甘",
-            "imageUrl": "",
-            "audioUrl": ""
-          }
-        ]
-      },
       {
         "key": "char",
         "shortLabel": "L2 單字",

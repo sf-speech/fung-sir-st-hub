@@ -269,7 +269,64 @@ window.FungArt = (function () {
     'word_k-wt-1': './assets/images/word_k-wt-1.jpg',
     'word_k-wt-3': './assets/images/word_k-wt-3.jpg',
     'word_k-wt-4': './assets/images/word_k-wt-4.jpg',
-    'word_k-wt-5': './assets/images/word_k-wt-5.jpg'
+    'word_k-wt-5': './assets/images/word_k-wt-5.jpg',
+    acc_voice_speaker_cap: './assets/images/acc_voice_speaker_cap.png',
+    acc_star_ferry_cap: './assets/images/acc_star_ferry_cap.png',
+    acc_dimsum_basket_hat: './assets/images/acc_dimsum_basket_hat.png',
+    acc_rainbow_wizard_hat: './assets/images/acc_rainbow_wizard_hat.png',
+    acc_cable_car_aviator: './assets/images/acc_cable_car_aviator.png',
+    acc_lion_dance_hood: './assets/images/acc_lion_dance_hood.png',
+    acc_eggtart_beret: './assets/images/acc_eggtart_beret.png',
+    acc_storybook_pop_crown: './assets/images/acc_storybook_pop_crown.png',
+    acc_postman_dove_hat: './assets/images/acc_postman_dove_hat.png',
+    acc_space_com_helmet: './assets/images/acc_space_com_helmet.png',
+    acc_storyteller_specs: './assets/images/acc_storyteller_specs.png',
+    acc_dingding_tram_goggles: './assets/images/acc_dingding_tram_goggles.png',
+    acc_speech_bubble_blush: './assets/images/acc_speech_bubble_blush.png',
+    acc_celestial_monocle: './assets/images/acc_celestial_monocle.png',
+    acc_rainbow_candy_glasses: './assets/images/acc_rainbow_candy_glasses.png',
+    acc_kid_scientist_goggles: './assets/images/acc_kid_scientist_goggles.png',
+    acc_lemon_iced_shades: './assets/images/acc_lemon_iced_shades.png',
+    acc_kitten_whiskers_blush: './assets/images/acc_kitten_whiskers_blush.png',
+    acc_heart_star_mismatch: './assets/images/acc_heart_star_mismatch.png',
+    acc_phonics_sparkle_decals: './assets/images/acc_phonics_sparkle_decals.png',
+    acc_candy_orbit_aura: './assets/images/acc_candy_orbit_aura.png',
+    acc_flying_books_aura: './assets/images/acc_flying_books_aura.png',
+    acc_block_step_sparkles: './assets/images/acc_block_step_sparkles.png',
+    acc_victoria_firework_halo: './assets/images/acc_victoria_firework_halo.png',
+    acc_tram_track_trail: './assets/images/acc_tram_track_trail.png',
+    acc_lion_rock_dawn_cape: './assets/images/acc_lion_rock_dawn_cape.png',
+    acc_speech_bubble_halo: './assets/images/acc_speech_bubble_halo.png',
+    acc_magic_star_wand: './assets/images/acc_magic_star_wand.png',
+    acc_bird_chorus_aura: './assets/images/acc_bird_chorus_aura.png',
+    acc_dimsum_picnic_pack: './assets/images/acc_dimsum_picnic_pack.png',
+    food_croissant: './assets/images/food_croissant.jpg',
+    food_pineapple_bun: './assets/images/food_pineapple_bun.jpg',
+    food_fried_rice: './assets/images/food_fried_rice.jpg',
+    food_spaghetti: './assets/images/food_spaghetti.jpg',
+    food_hargow: './assets/images/food_hargow.jpg',
+    food_eggtart: './assets/images/food_eggtart.jpg',
+    food_pancakes: './assets/images/food_pancakes.jpg',
+    food_pumpkin_soup: './assets/images/food_pumpkin_soup.jpg',
+    'word_g-cv-1': './assets/images/word_g-cv-1.jpg',
+    'word_g-cv-2': './assets/images/word_g-cv-2.jpg',
+    'word_g-cv-3': './assets/images/word_g-cv-3.jpg',
+    'word_z-cv-1': './assets/images/word_z-cv-1.jpg',
+    'word_z-cv-2': './assets/images/word_z-cv-2.jpg',
+    'word_z-cv-3': './assets/images/word_z-cv-3.jpg',
+    'word_z-cv-4': './assets/images/word_z-cv-4.jpg',
+    'word_d-cv-1': './assets/images/word_d-cv-1.jpg',
+    'word_d-cv-2': './assets/images/word_d-cv-2.jpg',
+    'word_d-cv-3': './assets/images/word_d-cv-3.jpg',
+    'word_d-cv-4': './assets/images/word_d-cv-4.jpg',
+    'word_s-cv-1': './assets/images/word_s-cv-1.jpg',
+    'word_s-cv-2': './assets/images/word_s-cv-2.jpg',
+    'word_s-cv-3': './assets/images/word_s-cv-3.jpg',
+    'word_s-cv-4': './assets/images/word_s-cv-4.jpg',
+    'word_c-cv-1': './assets/images/word_c-cv-1.jpg',
+    'word_c-cv-2': './assets/images/word_c-cv-2.jpg',
+    'word_c-cv-3': './assets/images/word_c-cv-3.jpg',
+    'word_c-cv-4': './assets/images/word_c-cv-4.jpg'
   };
 
   function getAssetUrl(key) {
@@ -769,18 +826,17 @@ window.FungArt = (function () {
   }
 
   function getPetAvatarSVG(petId = 'shiba') {
-    const url = getAssetUrl(`pet_${petId}`);
+    const url = getAssetUrl(`pet_${petId}_cutout`) || getAssetUrl(`pet_${petId}`);
     const fallbackSvg = `
       <svg viewBox="118 76 164 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="魔法寵物頭像">
         ${WC_DEFS}
-        <rect x="118" y="76" width="164" height="198" fill="#FFFFFF"/>
         <circle cx="200" cy="186" r="76" fill="url(#wash-sky)"/>
         <circle cx="200" cy="196" r="60" fill="url(#wash-sun)"/>
         ${getPetBodyGroup(petId, false)}
       </svg>
     `;
     if (url) {
-      return `<img src="${safeAttrUrl(url)}" alt="寵物頭像" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
+      return `<img src="${safeAttrUrl(url)}" alt="寵物頭像" style="width:100%;height:100%;object-fit:contain;background:transparent;display:block;" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" /><span style="display:none;width:100%;height:100%;">${fallbackSvg}</span>`;
     }
     return fallbackSvg;
   }
@@ -1009,17 +1065,190 @@ window.FungArt = (function () {
     `;
   }
 
-  function buildPetLayersHTML(equippedAccessories, { isNapping = false } = {}) {
+  const PET_ANCHORS = {
+    shiba:   { crownY: 13, eyeY: 31, cheekY: 38, headW: 66, pawY: 88, footW: 48, handX: 72, handY: 54 },
+    cat:     { crownY: 14, eyeY: 33, cheekY: 40, headW: 66, pawY: 88, footW: 46, handX: 72, handY: 54 },
+    rabbit:  { crownY: 24, eyeY: 38, cheekY: 44, headW: 54, pawY: 88, footW: 42, handX: 68, handY: 56 },
+    hamster: { crownY: 10, eyeY: 27, cheekY: 35, headW: 78, pawY: 88, footW: 54, handX: 76, handY: 54 },
+    panda:   { crownY: 10, eyeY: 31, cheekY: 39, headW: 76, pawY: 88, footW: 54, handX: 76, handY: 54 },
+    dolphin: { crownY: 12, eyeY: 34, cheekY: 42, headW: 64, pawY: 86, footW: 44, handX: 72, handY: 56 },
+    penguin: { crownY: 11, eyeY: 27, cheekY: 35, headW: 70, pawY: 89, footW: 50, handX: 75, handY: 54 },
+    corgi:   { crownY: 15, eyeY: 35, cheekY: 42, headW: 62, pawY: 88, footW: 46, handX: 70, handY: 55 },
+    owl:     { crownY: 10, eyeY: 33, cheekY: 41, headW: 72, pawY: 88, footW: 46, handX: 74, handY: 54 },
+    turtle:  { crownY: 10, eyeY: 31, cheekY: 38, headW: 68, pawY: 88, footW: 50, handX: 73, handY: 55 }
+  };
+
+  const ACCESSORY_FIT_TYPE = {
+    acc_school_cap: 'hat',
+    acc_tram_cap: 'hat',
+    acc_gold_crown: 'hat',
+    acc_artist_beret: 'hat',
+    acc_voice_speaker_cap: 'hat',
+    acc_star_ferry_cap: 'hat',
+    acc_eggtart_beret: 'hat',
+    acc_postman_dove_hat: 'hat',
+    acc_chef_hat: 'tall_hat',
+    acc_dimsum_basket_hat: 'tall_hat',
+    acc_rainbow_wizard_hat: 'tall_hat',
+    acc_storybook_pop_crown: 'tall_hat',
+    acc_dolphin_hat: 'hood',
+    acc_cable_car_aviator: 'hood',
+    acc_lion_dance_hood: 'hood',
+    acc_bike_helmet: 'helmet',
+    acc_space_com_helmet: 'helmet_bubble',
+    acc_magic_ears: 'ears',
+    acc_berry_bow: 'bow',
+    acc_tst_glasses: 'glasses',
+    acc_star_glasses: 'glasses',
+    acc_round_glasses: 'glasses',
+    acc_sun_shades: 'glasses',
+    acc_storyteller_specs: 'glasses',
+    acc_rainbow_candy_glasses: 'glasses',
+    acc_lemon_iced_shades: 'glasses',
+    acc_heart_star_mismatch: 'glasses',
+    acc_peak_goggles: 'goggles',
+    acc_dingding_tram_goggles: 'goggles',
+    acc_kid_scientist_goggles: 'goggles',
+    acc_detective_monocle: 'monocle',
+    acc_celestial_monocle: 'monocle',
+    acc_heart_blush: 'cheek_pair',
+    acc_star_cheek: 'cheek_pair',
+    acc_flower_blush: 'cheek_pair',
+    acc_speech_bubble_blush: 'cheek_pair',
+    acc_kitten_whiskers_blush: 'cheek_pair',
+    acc_phonics_sparkle_decals: 'cheek_pair',
+    acc_mk_sneakers: 'footwear',
+    acc_magic_star_wand: 'handheld',
+    acc_lantern_glow: 'side_float',
+    acc_star_cape: 'cape_back',
+    acc_lion_rock_dawn_cape: 'cape_back',
+    acc_dimsum_picnic_pack: 'backpack',
+    acc_angel_wings: 'wings',
+    acc_tram_track_trail: 'ground_trail',
+    acc_rainbow_arc: 'rainbow_arch',
+    acc_harbour_halo: 'ring_halo',
+    acc_music_notes: 'ring_halo',
+    acc_bubble_ring: 'ring_halo',
+    acc_sakura_petals: 'ring_halo',
+    acc_candy_orbit_aura: 'ring_halo',
+    acc_flying_books_aura: 'ring_halo',
+    acc_block_step_sparkles: 'ring_halo',
+    acc_victoria_firework_halo: 'ring_halo',
+    acc_speech_bubble_halo: 'ring_halo',
+    acc_bird_chorus_aura: 'ring_halo'
+  };
+
+  function getAccessoryLayerStyle(accId, slot, petId = 'shiba') {
+    const a = PET_ANCHORS[petId] || PET_ANCHORS.shiba;
+    const fit = ACCESSORY_FIT_TYPE[accId] || (slot === 'head' ? 'hat' : slot === 'face' ? 'glasses' : 'ring_halo');
+    const center = (w) => Math.round((100 - w) / 2);
+    let box;
+    switch (fit) {
+      case 'hat': {
+        const w = Math.round(a.headW * 0.68);
+        box = { w, h: 34, l: center(w), t: a.crownY - 18, z: 4 };
+        break;
+      }
+      case 'tall_hat': {
+        const w = Math.round(a.headW * 0.74);
+        box = { w, h: 44, l: center(w), t: a.crownY - 26, z: 4 };
+        break;
+      }
+      case 'hood': {
+        const w = Math.min(92, Math.round(a.headW * 1.04));
+        box = { w, h: 48, l: center(w), t: a.crownY - 24, z: 4 };
+        break;
+      }
+      case 'helmet': {
+        const w = Math.round(a.headW * 0.88);
+        box = { w, h: 44, l: center(w), t: a.crownY - 20, z: 4 };
+        break;
+      }
+      case 'helmet_bubble': {
+        const w = Math.min(96, Math.round(a.headW * 1.14));
+        const h = Math.round(w * 0.9);
+        box = { w, h, l: center(w), t: Math.max(-16, a.eyeY - Math.round(h * 0.56)), z: 4 };
+        break;
+      }
+      case 'ears': {
+        const w = Math.round(a.headW * 0.92);
+        box = { w, h: 36, l: center(w), t: a.crownY - 20, z: 4 };
+        break;
+      }
+      case 'bow': {
+        const w = Math.round(a.headW * 0.52);
+        box = { w, h: 26, l: center(w), t: a.crownY - 14, z: 4 };
+        break;
+      }
+      case 'glasses': {
+        const w = Math.round(a.headW * 0.78);
+        box = { w, h: 24, l: center(w), t: a.eyeY - 12, z: 3 };
+        break;
+      }
+      case 'goggles': {
+        const w = Math.round(a.headW * 0.84);
+        box = { w, h: 27, l: center(w), t: a.eyeY - 13, z: 3 };
+        break;
+      }
+      case 'monocle': {
+        const w = Math.round(a.headW * 0.42);
+        box = { w, h: 26, l: 48, t: a.eyeY - 9, z: 3 };
+        break;
+      }
+      case 'cheek_pair': {
+        const w = Math.round(a.headW * 0.88);
+        box = { w, h: 24, l: center(w), t: a.cheekY - 12, z: 3 };
+        break;
+      }
+      case 'footwear': {
+        const w = Math.round(a.footW * 0.78);
+        box = { w, h: 24, l: center(w), t: a.pawY - 16, z: 4 };
+        break;
+      }
+      case 'handheld':
+        box = { w: 34, h: 36, l: a.handX - 6, t: a.handY - 18, z: 4 };
+        break;
+      case 'side_float':
+        box = { w: 34, h: 36, l: 70, t: 14, z: 4 };
+        break;
+      case 'cape_back': {
+        const w = Math.min(112, Math.round(a.headW * 1.4));
+        box = { w, h: 62, l: center(w), t: 34, z: 1 };
+        break;
+      }
+      case 'backpack': {
+        const w = Math.min(116, Math.round(a.headW * 1.38));
+        box = { w, h: 64, l: center(w) + 10, t: 28, z: 1 };
+        break;
+      }
+      case 'wings':
+        box = { w: 118, h: 56, l: -9, t: 24, z: 1 };
+        break;
+      case 'ground_trail':
+        box = { w: 120, h: 102, l: -10, t: 8, z: 1 };
+        break;
+      case 'rainbow_arch':
+        box = { w: 122, h: 68, l: -11, t: -18, z: 1 };
+        break;
+      case 'ring_halo':
+      default:
+        box = { w: 122, h: 120, l: -11, t: -10, z: 1 };
+        break;
+    }
+    return `left:${box.l}%;top:${box.t}%;width:${box.w}%;height:${box.h}%;z-index:${box.z};`;
+  }
+
+  function buildPetLayersHTML(equippedAccessories, { petId = 'shiba', isNapping = false } = {}) {
     const eq = equippedAccessories || {};
     const hasAcc = (id) => Boolean(id && id !== 'none' && (ACCESSORY_SVG_MAP[id] || getAssetUrl(id)));
     const auraHTML = hasAcc(eq.aura)
-      ? `<span class="pet-layer pet-layer-aura">${getAccessorySVG(eq.aura)}</span>`
+      ? `<span class="pet-layer pet-layer-aura has-fit" style="${getAccessoryLayerStyle(eq.aura, 'aura', petId)}">${getAccessorySVG(eq.aura)}</span>`
       : '';
     const faceHTML = !isNapping && hasAcc(eq.face)
-      ? `<span class="pet-layer pet-layer-face">${getAccessorySVG(eq.face)}</span>`
+      ? `<span class="pet-layer pet-layer-face has-fit" style="${getAccessoryLayerStyle(eq.face, 'face', petId)}">${getAccessorySVG(eq.face)}</span>`
       : '';
     const headHTML = hasAcc(eq.head)
-      ? `<span class="pet-layer pet-layer-head">${getAccessorySVG(eq.head)}</span>`
+      ? `<span class="pet-layer pet-layer-head has-fit" style="${getAccessoryLayerStyle(eq.head, 'head', petId)}">${getAccessorySVG(eq.head)}</span>`
       : '';
     const napHTML = isNapping ? `<span class="pet-layer pet-layer-nap">${getNapQuiltSVG()}</span>` : '';
     return { auraHTML, faceHTML, headHTML, napHTML };
@@ -1033,7 +1262,7 @@ window.FungArt = (function () {
       : animState === 'happy-jump'
       ? 'is-happy-jump'
       : '';
-    const layers = buildPetLayersHTML(equippedAccessories, { isNapping });
+    const layers = buildPetLayersHTML(equippedAccessories, { petId, isNapping });
     return `
       <div class="pet-dressed-avatar ${stateCls}">
         ${layers.auraHTML}
@@ -1067,7 +1296,7 @@ window.FungArt = (function () {
         : happyBoost
         ? 'is-happy'
         : '';
-      const layers = buildPetLayersHTML(equippedAccessories, { isNapping });
+      const layers = buildPetLayersHTML(equippedAccessories, { petId, isNapping });
       const stageBadge = foodIcon
         ? `<span class="pet-stage-food-badge" aria-label="剛享用的美食">${foodIcon}</span>`
         : !hasEquippedObj && hatId && hatId !== 'none' && HAT_ICONS[hatId]
@@ -1325,6 +1554,14 @@ window.FungArt = (function () {
     return svg;
   }
 
+  function getPetFoodMedia(foodId, fallbackEmoji = '🍽️') {
+    const url = getAssetUrl(`food_${foodId}`);
+    if (url) {
+      return `<img src="${safeAttrUrl(url)}" alt="寵物美食" class="pet-food-photo" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';" /><span class="pet-food-ico" style="display:none;" aria-hidden="true">${fallbackEmoji}</span>`;
+    }
+    return `<span class="pet-food-ico" aria-hidden="true">${fallbackEmoji}</span>`;
+  }
+
   return {
     getFungSirSVG,
     getFungSirMedia,
@@ -1338,6 +1575,7 @@ window.FungArt = (function () {
     getStoryPanelSVG,
     getStoryElementMedia,
     getPetItemMedia,
+    getPetFoodMedia,
     getMagicChestMedia,
     getWordArtSVG,
     getTongueModelMedia

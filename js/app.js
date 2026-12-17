@@ -176,16 +176,28 @@
           delete parsed.settings.monthlyGoalTitle;
           delete parsed.settings.monthlyGoalTarget;
           delete parsed.settings.monthlySchoolBonusStars;
-          // 自動升級至 v3.2（每組每級 5 題與舌位圖鍵值），保留自訂詞卡
-          const has5PerLevel =
-            Array.isArray(parsed.articulationGroups) &&
-            parsed.articulationGroups.length === base.articulationGroups.length &&
-            parsed.articulationGroups.every(
-              (g) => g.tongueKey && Array.isArray(g.levels) && g.levels.every((l) => l.items && l.items.length >= 5)
-            );
-          if (!has5PerLevel) {
-            parsed.articulationGroups = base.articulationGroups;
-          }
+          // 自動升級至 v4.9（更新 L1 單音題庫與圖卡、8 款食物及 57 件配件），保留自訂詞卡
+          const builtInWordRe = /^(g|z|d|n|k|s|c|m)-(cv|ch|wh|wt|sn|ps)-\d+$/;
+          const oldGroups = Array.isArray(parsed.articulationGroups) ? parsed.articulationGroups : [];
+          parsed.articulationGroups = base.articulationGroups.map((baseGroup) => {
+            const prevGroup = oldGroups.find((g) => g && g.id === baseGroup.id);
+            const prevLevels = prevGroup && Array.isArray(prevGroup.levels) ? prevGroup.levels : [];
+            return {
+              ...baseGroup,
+              levels: baseGroup.levels.map((baseLevel) => {
+                const prevLevel = prevLevels.find((l) => l && l.key === baseLevel.key);
+                const customItems = prevLevel && Array.isArray(prevLevel.items)
+                  ? prevLevel.items.filter((it) => it && it.id && !builtInWordRe.test(String(it.id)))
+                  : [];
+                return {
+                  ...baseLevel,
+                  items: [...baseLevel.items, ...customItems]
+                };
+              })
+            };
+          });
+          parsed.petFoods = base.petFoods;
+          parsed.petAccessories = base.petAccessories;
           if (!parsed.students.some((s) => s.code === '03489')) {
             const testSeed = base.students.find((s) => s.code === '03489');
             if (testSeed) parsed.students.push(testSeed);
@@ -387,6 +399,7 @@
   let petLastBubbleText = '';
   let petNicknameOpen = false;
   let narDemoScriptOpen = false;
+  let narPracticeScriptOpen = false;
   let petLastChestReward = null;
   let lastTaskPetReward = null;
   let celPetTimerId = null;
@@ -1587,6 +1600,7 @@
     narSessionLastReward = null;
     petNicknameOpen = false;
     narDemoScriptOpen = false;
+    narPracticeScriptOpen = false;
     try {
       sessionStorage.removeItem(SESSION_KEY);
     } catch (e) {}
@@ -2117,7 +2131,7 @@
           <button type="button" class="dash-tile dash-tile-peach" data-nav="articulation" ${mission.isRestricted && !mission.needsArticulation ? 'hidden' : ''}>
             <div class="dash-tile-top">
               <span class="dash-art-box"><img src="./assets/images/dash_articulation.jpg" alt="" loading="lazy"></span>
-              <span class="portal-tag tag-peach">8 音組 · 6 級</span>
+              <span class="portal-tag tag-peach">8 音組 · 5-6 級</span>
             </div>
             <h3 class="dash-title">發音魔法屋</h3>
             <p class="dash-desc">/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，附口腔舌位圖、目標字辨識與 5 次練習計數器。</p>
@@ -2205,10 +2219,10 @@
     const stu = getCurrentStudent();
     const mission = getMissionState(stu);
     const fallbackCatalog = [
-      { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
-      { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
+      { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', artImg: './assets/images/dash_articulation.jpg', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 5-6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
+      { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', artImg: './assets/images/dash_narrative.jpg', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
-      { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
+      { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', artImg: './assets/images/dash_complex.jpg', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
       { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
       { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
@@ -2220,6 +2234,9 @@
 
     const liveCardsHTML = liveTasks
       .map((t) => {
+        const iconBoxHTML = t.artImg
+          ? `<span class="dash-art-box"><img src="${escapeHtml(t.artImg)}" alt="" loading="lazy"></span>`
+          : `<span class="dash-icon-box">${ico(t.icon)}</span>`;
         const missionLocked =
           mission.isRestricted &&
           ((t.missionType === 'articulation' && !mission.needsArticulation) ||
@@ -2230,7 +2247,7 @@
           return `
             <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（請先完成本週指定任務以解鎖）">
               <div class="dash-tile-top">
-                <span class="dash-icon-box">${ico(t.icon)}</span>
+                ${iconBoxHTML}
                 <span class="portal-tag tag-sun">${ico('lock')} 完成本週任務解鎖</span>
               </div>
               <h3 class="dash-title">${escapeHtml(t.title)}</h3>
@@ -2244,7 +2261,7 @@
         return `
           <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)}" data-nav="${escapeHtml(t.targetTab)}">
             <div class="dash-tile-top">
-              <span class="dash-icon-box">${ico(t.icon)}</span>
+              ${iconBoxHTML}
               <span class="portal-tag tag-sun">${escapeHtml(t.badge)}</span>
             </div>
             <h3 class="dash-title">${escapeHtml(t.title)}</h3>
@@ -2737,7 +2754,7 @@
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">${ico('speech')} 發音魔法屋（8 音組 × 6 級 × 每級 5 題）</h1>
+            <h1 class="section-title">${ico('speech')} 發音魔法屋（8 音組 × 5-6 級分級訓練）</h1>
             <p class="section-sub">
               ${mission.isRestricted ? `${ico('target')} 專注目標模式：請先完成指定音組，完成後即可解鎖全部 8 個廣東話音組。` : '選擇目標音組與練習層級（單音 → 單字 → 詞首 → 詞尾 → 句子 → 篇章），配合舌位圖循序練習。'}
             </p>
@@ -2835,6 +2852,7 @@
     narAttempt1Missed = [];
     narCurrentAttempt = 1;
     narIs1Countdown = 10;
+    narPracticeScriptOpen = false;
   }
 
   function initNarrativeSession(stu, forceStoryId = null) {
@@ -3571,6 +3589,41 @@
         ${freePickerHTML}
       `;
 
+      const hasPracticeScript = Boolean(
+        story &&
+        story.parentScript &&
+        (narStoryStage === 'arrange' || narStoryStage === 'tell' || narStoryStage === 'retry')
+      );
+      const practiceNotesHTML =
+        Array.isArray(story && story.parentElementNotes) && story.parentElementNotes.length > 0
+          ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;">
+               ${story.parentElementNotes
+                 .map((note) => `<span class="portal-tag tag-sky" style="font-size:0.78rem;">${escapeHtml(note)}</span>`)
+                 .join('')}
+             </div>`
+          : '';
+      const practiceScriptBarHTML = hasPracticeScript
+        ? `<div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:-4px 0 12px;">
+             <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-practice-script" aria-expanded="${narPracticeScriptOpen}">
+               ${ico('book')} ${narPracticeScriptOpen ? '收起參考故事內容' : '參考故事內容（家長用）'}
+             </button>
+           </div>
+           ${
+             narPracticeScriptOpen
+               ? `<div class="card sg-demo-script-card" style="margin-bottom:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+                      <strong style="color:var(--sun-700);font-size:1rem;">📖 參考故事內容（家長有需要時才查看或朗讀）</strong>
+                      <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(String(story.parentScript).replace(/\n+/g, ' '))}">
+                        ${ico('volume')} 🔊 播放參考故事
+                      </button>
+                    </div>
+                    <div class="sg-demo-script-body">${escapeHtml(story.parentScript)}</div>
+                    ${practiceNotesHTML}
+                  </div>`
+               : ''
+           }`
+        : '';
+
       let practiceBody = '';
       if (narStoryStage === 'arrange') {
         const panelsHTML = narOrder
@@ -3862,7 +3915,7 @@
         `;
       }
 
-      phaseBodyHTML = `${headerBannerHTML}${practiceBody}`;
+      phaseBodyHTML = `${headerBannerHTML}${practiceScriptBarHTML}${practiceBody}`;
     }
 
     // -------- STAGE 6: SESSION SUMMARY / PROGRESS PAGE --------
@@ -4613,7 +4666,7 @@
         const cookedCount = Number(cookedMap[f.id] || 0);
         return `
           <button type="button" class="pet-food-card ${selected ? 'is-selected' : ''}" data-select-food="${escapeHtml(f.id)}">
-            <span class="pet-food-emoji" aria-hidden="true">${f.icon}</span>
+            <span class="pet-food-thumb">${window.FungArt.getPetFoodMedia(f.id, f.icon)}</span>
             <span class="pet-food-meta">
               <strong>${escapeHtml(f.name)}</strong>
               <span class="pet-food-sub">
@@ -4650,7 +4703,7 @@
         <div class="pet-kitchen-workbench" id="pet-kitchen-workbench">
           <div class="pet-kitchen-head">
             <div class="pet-kitchen-title-group">
-              <span class="pet-kitchen-hero-icon" aria-hidden="true">${activeFood.icon}</span>
+              <span class="pet-kitchen-hero-photo">${window.FungArt.getPetFoodMedia(activeFood.id, activeFood.icon)}</span>
               <div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <strong style="font-size:1.12rem;color:var(--ink-900);">${escapeHtml(activeFood.name)}</strong>
@@ -7972,6 +8025,15 @@
     if (btnToggleDemoScript) {
       btnToggleDemoScript.addEventListener('click', () => {
         narDemoScriptOpen = !narDemoScriptOpen;
+        render();
+        if (window.FungSFX) window.FungSFX.tap();
+      });
+    }
+
+    const btnTogglePracticeScript = document.getElementById('btn-toggle-practice-script');
+    if (btnTogglePracticeScript) {
+      btnTogglePracticeScript.addEventListener('click', () => {
+        narPracticeScriptOpen = !narPracticeScriptOpen;
         render();
         if (window.FungSFX) window.FungSFX.tap();
       });
