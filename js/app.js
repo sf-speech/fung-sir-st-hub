@@ -59,6 +59,144 @@
     };
   }
 
+  function isTestRangeCode(raw) {
+    if (window.isFungTestRangeCode) return window.isFungTestRangeCode(raw);
+    const digits = String(raw === null || raw === undefined ? '' : raw).replace(/\D/g, '').trim();
+    if (!digits) return false;
+    const clean = digits.length <= 5 ? digits.padStart(5, '0') : digits;
+    return /^05\d{3}$/.test(clean);
+  }
+
+  function isTestCode(raw) {
+    if (window.isFungTestCode) return window.isFungTestCode(raw);
+    const digits = String(raw === null || raw === undefined ? '' : raw).replace(/\D/g, '').trim();
+    if (!digits) return false;
+    const clean = digits.length <= 5 ? digits.padStart(5, '0') : digits;
+    return /^05\d{3}$/.test(clean) || clean === '03489';
+  }
+
+  function isTestStudent(stu) {
+    return Boolean(
+      stu && (stu.isTestAccount || stu.grade === '試用' || stu.grade === '測試' || isTestCode(stu.code))
+    );
+  }
+
+  function isStudentOnboarded(stu) {
+    return Boolean(stu && stu.artLevelProgress && stu.artLevelProgress._onboardingDone === true);
+  }
+
+  function resetStudentProgressToZero(stu, opts = {}) {
+    if (!stu) return null;
+    const preserveAssignments = opts.preserveAssignments !== false;
+    const prevProg = stu.artLevelProgress && typeof stu.artLevelProgress === 'object' ? stu.artLevelProgress : {};
+    const prevEpoch = Number(prevProg._resetEpoch || 0);
+    const targetEpoch = Number(opts.resetEpoch || Date.now());
+    const nextEpoch = Math.max(targetEpoch, prevEpoch);
+
+    const nextProg = {
+      _onboardingDone: false,
+      _resetEpoch: nextEpoch,
+      _petCare: {
+        xp: 0,
+        level: 1,
+        inventory: { sound_candy: 0, story_book: 0, sentence_block: 0 },
+        unlockedAccessories: ['acc_school_cap'],
+        equipped: { head: 'none', face: 'none', aura: 'none' },
+        lastLoginDate: '',
+        isNapping: false,
+        weeklyChestClaimedWeek: ''
+      },
+      _cookedFoods: {}
+    };
+    if (preserveAssignments) {
+      if (prevProg._narrativeLevel) nextProg._narrativeLevel = prevProg._narrativeLevel;
+      if (prevProg._narrativeLevelEditedAt) nextProg._narrativeLevelEditedAt = prevProg._narrativeLevelEditedAt;
+      if (prevProg._assignedStoryHistory && typeof prevProg._assignedStoryHistory === 'object') {
+        nextProg._assignedStoryHistory = { ...prevProg._assignedStoryHistory };
+      }
+    }
+
+    stu.stars = 0;
+    stu.weeklyWeekKey = getHKWeekKey();
+    stu.weeklySessions = 0;
+    stu.weeklyDays = [];
+    stu.weeklyCompletedTargets = [];
+    stu.completedAssignedWeek = '';
+    stu.totalSessions = 0;
+    if (!preserveAssignments) {
+      stu.assignedTargets = [];
+      stu.weeklyTarget = 3;
+    }
+    stu.petHunger = 60;
+    stu.petMood = 65;
+    stu.equippedHat = 'none';
+    stu.equippedBg = 'school';
+    stu.ownedHats = ['none'];
+    stu.unlockedLandmarks = ['school'];
+    stu.artStats = {};
+    stu.artLevelProgress = nextProg;
+    stu.narrativeDone = 0;
+    stu.completedStories = [];
+    stu.lastActive = '尚未登入';
+    stu.lastNicknameChangeDate = '';
+    ensureStudentWeekFresh(stu);
+    return stu;
+  }
+
+  function ensureTestStudentByCode(rawCode) {
+    const clean = normalizeCode(rawCode);
+    if (!isTestRangeCode(clean)) return null;
+    const existing = state.students.find((s) => normalizeCode(s.code) === clean);
+    if (existing) {
+      existing.grade = '測試';
+      existing.isTestAccount = true;
+      ensureStudentWeekFresh(existing);
+      return existing;
+    }
+    const created = window.createFreshStudentRecord
+      ? window.createFreshStudentRecord(clean, state.pets, state.adjectives, getHKWeekKey(), {
+          grade: '測試',
+          isTestAccount: true
+        })
+      : {
+          code: clean,
+          grade: '測試',
+          adjective: '勇敢',
+          animal: '柴犬',
+          petId: 'shiba',
+          stars: 0,
+          weeklyWeekKey: getHKWeekKey(),
+          weeklySessions: 0,
+          weeklyTarget: 3,
+          weeklyDays: [],
+          totalSessions: 0,
+          assignedTargets: [],
+          weeklyCompletedTargets: [],
+          completedAssignedWeek: '',
+          petHunger: 60,
+          petMood: 65,
+          equippedHat: 'none',
+          equippedBg: 'school',
+          ownedHats: ['none'],
+          unlockedLandmarks: ['school'],
+          artStats: {},
+          artLevelProgress: {
+            _onboardingDone: false,
+            _resetEpoch: window.FUNG_LAUNCH_RESET_EPOCH || 1700000000000,
+            _cookedFoods: {}
+          },
+          narrativeDone: 0,
+          completedStories: [],
+          lastActive: '尚未登入',
+          lastNicknameChangeDate: '',
+          isTestAccount: true
+        };
+    ensureStudentWeekFresh(created);
+    state.students.push(created);
+    saveState();
+    return created;
+  }
+
   function ensurePetCareState(stu) {
     if (!stu) return null;
     if (!stu.artLevelProgress || typeof stu.artLevelProgress !== 'object') {
@@ -76,10 +214,6 @@
     pc.level = 1 + Math.floor(pc.xp / 3);
 
     const inv = pc.inventory && typeof pc.inventory === 'object' ? { ...pc.inventory } : {};
-    if (!raw && stu.isTestAccount) {
-      inv.sound_candy = 1;
-      inv.story_book = 1;
-    }
     pc.inventory = {
       sound_candy: Math.max(0, Number(inv.sound_candy || 0)),
       story_book: Math.max(0, Number(inv.story_book || 0)),
@@ -139,6 +273,7 @@
 
   function loadState() {
     const base = deepClone(window.FUNG_DEFAULT_DATA);
+    const launchEpoch = window.FUNG_LAUNCH_RESET_EPOCH || 1700000000000;
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -198,10 +333,24 @@
           });
           parsed.petFoods = base.petFoods;
           parsed.petAccessories = base.petAccessories;
-          if (!parsed.students.some((s) => s.code === '03489')) {
-            const testSeed = base.students.find((s) => s.code === '03489');
-            if (testSeed) parsed.students.push(testSeed);
-          }
+
+          // 確保預置測試編號 05000–05002 及舊版 03489 存在並統一歸類為「測試」
+          const defaultTestCodes = (window.FUNG_DEFAULT_TEST_CODES || ['05000', '05001', '05002']).concat(['03489']);
+          parsed.students.forEach((s) => {
+            if (!s) return;
+            s.code = normalizeCode(s.code);
+            if (isTestCode(s.code)) {
+              s.grade = '測試';
+              s.isTestAccount = true;
+            }
+          });
+          defaultTestCodes.forEach((tCode) => {
+            if (!parsed.students.some((s) => normalizeCode(s.code) === tCode)) {
+              const seedStu = base.students.find((s) => normalizeCode(s.code) === tCode);
+              if (seedStu) parsed.students.push(seedStu);
+            }
+          });
+
           if (!Array.isArray(parsed.parentMessages)) {
             parsed.parentMessages = base.parentMessages;
           } else {
@@ -213,12 +362,26 @@
           if (!Array.isArray(parsed.practiceLogs)) {
             parsed.practiceLogs = [];
           }
+
+          // v5.0 派發家長前一次性清空舊有 26xxx 測試進度（保留已指派任務與故事級別）
+          if (!parsed._launchResetV5) {
+            parsed.students.forEach((s) => {
+              if (s && /^26\d{3}$/.test(normalizeCode(s.code))) {
+                resetStudentProgressToZero(s, { preserveAssignments: true, resetEpoch: launchEpoch });
+              }
+            });
+            parsed.practiceLogs = parsed.practiceLogs.filter((l) => !/^26\d{3}$/.test(normalizeCode(l.code)));
+            parsed.parentMessages = parsed.parentMessages.filter((m) => !/^msg-demo-/.test(String((m && m.id) || '')));
+            parsed._launchResetV5 = true;
+          }
+
           parsed.students.forEach(ensureStudentWeekFresh);
           return parsed;
         }
       }
     } catch (e) {}
     if (!Array.isArray(base.practiceLogs)) base.practiceLogs = [];
+    base._launchResetV5 = true;
     base.students.forEach(ensureStudentWeekFresh);
     return base;
   }
@@ -288,6 +451,9 @@
   let adminCheckTargetCode = null;
   let adminDrawerQrCode = null;
   let adminLogSearch = '';
+  let adminLogScope = 'real';
+  let adminMsgScope = 'real';
+  let adminNewTestCode = '';
   let qrGradeFilter = 'ALL';
   let adminActiveChatCode = null;
   let chatSyncLoading = false;
@@ -386,9 +552,19 @@
   let recordingTarget = null;
 
   // Pet & Nickname editor state
+  let onboardingPetId = 'shiba';
+  let onboardingAdj = '勇敢';
+  let onboardingAnimal = '柴犬';
   let petHappyBoost = false;
   let draftAdj = null;
   let draftAnimal = null;
+
+  function initOnboardingDraft(stu) {
+    const petMeta = stu ? getPetMeta(stu.petId) : getPetMeta('shiba');
+    onboardingPetId = petMeta ? petMeta.id : 'shiba';
+    onboardingAdj = (stu && stu.adjective) || '勇敢';
+    onboardingAnimal = (stu && stu.animal) || (petMeta ? petMeta.animal : '柴犬');
+  }
   let petKitchenFoodId = '';
   let petKitchenBowl = new Set();
   let petKitchenJustFedId = '';
@@ -619,26 +795,84 @@
       };
     }
 
+    merged._onboardingDone = Boolean((cloudProg && cloudProg._onboardingDone) || (localProg && localProg._onboardingDone));
+    merged._resetEpoch = Math.max(
+      Number((cloudProg && cloudProg._resetEpoch) || 0),
+      Number((localProg && localProg._resetEpoch) || 0)
+    );
+
     return merged;
   }
 
   function mergeCloudStudentSafely(cloudStu) {
     if (!cloudStu || !cloudStu.code) return;
     cloudStu.code = normalizeCode(cloudStu.code);
+    if (isTestCode(cloudStu.code)) {
+      cloudStu.grade = '測試';
+      cloudStu.isTestAccount = true;
+    }
     ensureStudentWeekFresh(cloudStu);
     const local = state.students.find((s) => normalizeCode(s.code) === cloudStu.code);
+    if (!local) {
+      upsertStudent(cloudStu);
+      return;
+    }
+
+    const localEpoch = Number((local.artLevelProgress && local.artLevelProgress._resetEpoch) || 0);
+    const cloudEpoch = Number((cloudStu.artLevelProgress && cloudStu.artLevelProgress._resetEpoch) || 0);
+
+    // 雲端已執行較新的重設（例如 resetAll26Students 或測試編號重設為 0）：以雲端全新狀態為準
+    if (cloudEpoch > localEpoch) {
+      const idx = state.students.findIndex((s) => normalizeCode(s.code) === cloudStu.code);
+      if (idx >= 0) state.students[idx] = { ...cloudStu };
+      else state.students.push({ ...cloudStu });
+      return;
+    }
+
+    // 本機已完成 v5.0 清空重設，但雲端試算表仍是舊資料（如尚未重設的 stars: 5）：保留本機由 0 開始進度，僅同步老師指派任務
+    if (localEpoch > cloudEpoch) {
+      if (Array.isArray(cloudStu.assignedTargets)) {
+        local.assignedTargets = cloudStu.assignedTargets.slice();
+      }
+      if (cloudStu.weeklyTarget) {
+        local.weeklyTarget = Number(cloudStu.weeklyTarget);
+      }
+      if (!local.artLevelProgress || typeof local.artLevelProgress !== 'object') {
+        local.artLevelProgress = {};
+      }
+      const cProg = cloudStu.artLevelProgress || {};
+      const cLvAt = Number(cProg._narrativeLevelEditedAt || 0);
+      const lLvAt = Number(local.artLevelProgress._narrativeLevelEditedAt || 0);
+      if (cProg._narrativeLevel && (!local.artLevelProgress._narrativeLevel || cLvAt > lLvAt)) {
+        local.artLevelProgress._narrativeLevel = cProg._narrativeLevel;
+        local.artLevelProgress._narrativeLevelEditedAt = cLvAt;
+      }
+      if (cProg._assignedStoryHistory && typeof cProg._assignedStoryHistory === 'object') {
+        local.artLevelProgress._assignedStoryHistory = {
+          ...cProg._assignedStoryHistory,
+          ...(local.artLevelProgress._assignedStoryHistory || {})
+        };
+      }
+      upsertStudent(local);
+      return;
+    }
+
     const shouldProtectLocal =
-      local &&
-      (hasPendingSyncForCode(cloudStu.code) ||
-        (local.weeklyWeekKey === cloudStu.weeklyWeekKey && (local.totalSessions || 0) > (cloudStu.totalSessions || 0)) ||
-        (local.stars || 0) > (cloudStu.stars || 0));
+      hasPendingSyncForCode(cloudStu.code) ||
+      (local.weeklyWeekKey === cloudStu.weeklyWeekKey && (local.totalSessions || 0) > (cloudStu.totalSessions || 0)) ||
+      (local.stars || 0) > (cloudStu.stars || 0) ||
+      (isStudentOnboarded(local) && !isStudentOnboarded(cloudStu));
     if (!shouldProtectLocal) {
       upsertStudent(cloudStu);
       return;
     }
+    const cloudAdoptedOnly = isStudentOnboarded(cloudStu) && !isStudentOnboarded(local);
     const sameWeek = local.weeklyWeekKey === cloudStu.weeklyWeekKey;
     const merged = {
       ...cloudStu,
+      petId: cloudAdoptedOnly ? cloudStu.petId : local.petId,
+      adjective: cloudAdoptedOnly ? cloudStu.adjective : local.adjective,
+      animal: cloudAdoptedOnly ? cloudStu.animal : local.animal,
       stars: Math.max(Number(local.stars || 0), Number(cloudStu.stars || 0)),
       totalSessions: Math.max(Number(local.totalSessions || 0), Number(cloudStu.totalSessions || 0)),
       narrativeDone: Math.max(Number(local.narrativeDone || 0), Number(cloudStu.narrativeDone || 0)),
@@ -713,10 +947,15 @@
     return `${stu.grade} - ${stu.adjective}的${stu.animal}`;
   }
 
-  function lookupStudentByCode(raw) {
+  function lookupStudentByCode(raw, opts = {}) {
     const clean = String(raw || '').replace(/\D/g, '').trim();
     if (!clean) return null;
-    return state.students.find((s) => String(s.code) === clean) || null;
+    const found = state.students.find((s) => String(s.code) === clean) || null;
+    if (found) return found;
+    if (opts && opts.autoCreateTest && isTestRangeCode(clean)) {
+      return ensureTestStudentByCode(clean);
+    }
+    return null;
   }
 
   function getTodayWeekdayHK() {
@@ -1458,18 +1697,21 @@
     const stu = getCurrentStudent();
     const headerEl = document.getElementById('site-header');
     const bottomNav = document.getElementById('mobile-bottom-nav');
+    const mainNav = document.querySelector('.main-nav');
     const shell = document.getElementById('app');
 
+    const isOnboarding = currentTab === 'onboarding';
     const showChrome = currentTab !== 'login' && (stu !== null || currentTab === 'admin');
     if (headerEl) headerEl.hidden = !showChrome;
+    if (mainNav) mainNav.hidden = currentTab === 'login' || isOnboarding;
 
-    const showBottom = Boolean(stu && currentTab !== 'login' && currentTab !== 'admin');
+    const showBottom = Boolean(stu && currentTab !== 'login' && currentTab !== 'admin' && !isOnboarding);
     if (bottomNav) bottomNav.hidden = !showBottom;
     if (shell) shell.classList.toggle('has-bottom-bar', showBottom);
 
     const mobileParentBtn = document.getElementById('btn-mobile-parent-menu');
     const mobileParentBadge = document.getElementById('mobile-parent-badge');
-    if (mobileParentBtn) mobileParentBtn.hidden = !(stu && currentTab !== 'login' && currentTab !== 'admin');
+    if (mobileParentBtn) mobileParentBtn.hidden = !(stu && currentTab !== 'login' && currentTab !== 'admin' && !isOnboarding);
     if (mobileParentBadge) mobileParentBadge.hidden = !hasUnreadTherapistMessage(stu);
 
     const mission = getMissionState(stu);
@@ -1485,8 +1727,16 @@
       const petEmojiEl = document.getElementById('header-pet-emoji');
       const starNum = document.getElementById('header-star-count');
       const weeklyEl = document.getElementById('header-weekly-label');
-      if (label) label.textContent = formatStudentDisplay(stu);
-      if (petEmojiEl) petEmojiEl.innerHTML = window.FungArt.getPetAvatarSVG(stu.petId);
+      if (label) {
+        label.textContent = isOnboarding
+          ? `${isTestStudent(stu) ? '測試' : stu.grade} · 編號 ${stu.code}（首次歡迎）`
+          : formatStudentDisplay(stu);
+      }
+      if (petEmojiEl) {
+        petEmojiEl.innerHTML = isOnboarding
+          ? ico('sparkles')
+          : window.FungArt.getPetAvatarSVG(stu.petId);
+      }
       if (starNum) starNum.textContent = stu.stars;
       if (weeklyEl) {
         const done = stu.weeklySessions || 0;
@@ -1560,9 +1810,16 @@
       }
     }
 
-    saveState();
-    navigate('home');
-    showToast(`歡迎回來，${formatStudentDisplay(stu)}！`, true);
+    const needsOnboarding = !isStudentOnboarded(stu);
+    if (needsOnboarding) {
+      initOnboardingDraft(stu);
+      saveState();
+      navigate('onboarding');
+    } else {
+      saveState();
+      navigate('home');
+      showToast(`歡迎回來，${formatStudentDisplay(stu)}！`, true);
+    }
 
     if (window.FungCloud && window.FungCloud.isConnected()) {
       const syncThenFetch = hasPendingSyncForCode(stu.code)
@@ -1574,7 +1831,13 @@
           if (res && res.ok && res.student) {
             mergeCloudStudentSafely(res.student);
             saveState();
-            render();
+            const updated = getCurrentStudent();
+            if (currentTab === 'onboarding' && updated && isStudentOnboarded(updated)) {
+              navigate('home');
+              showToast(`歡迎回來，${formatStudentDisplay(updated)}！`, true);
+            } else {
+              render();
+            }
           }
         })
         .catch(() => {});
@@ -1617,6 +1880,10 @@
       return;
     }
     const stu = getCurrentStudent();
+    if (stu && !isStudentOnboarded(stu) && tab !== 'onboarding' && tab !== 'login' && tab !== 'admin') {
+      initOnboardingDraft(stu);
+      tab = 'onboarding';
+    }
     if (stu && tab === 'articulation') {
       const m = getMissionState(stu);
       if (m.isRestricted && !m.allowedArtGroups.has(artGroupId) && m.allowedArtGroups.size > 0) {
@@ -1687,15 +1954,15 @@
   function renderLoginMatchHTML(codeRaw, forceError = false) {
     const digits = String(codeRaw || '').replace(/\D/g, '').slice(0, 5);
     if (!digits) {
-      return `<p class="login-hint-copy">輸入手冊上的 5 位學生編號（或掃描 QR 通行證）後，<br />下方會顯示你的魔法寵物及專屬名稱！</p>`;
+      return `<p class="login-hint-copy">輸入手冊上的 5 位學生編號（或掃描 QR 通行證）後，<br />下方會顯示你的專屬登入卡！</p>`;
     }
     if (digits.length < 5 && !forceError) {
       return `
         <div class="login-progress-hint">
-          ${ico('sparkles')} 已輸入 ${digits.length} / 5 位數字，尚欠 <strong>${5 - digits.length}</strong> 位即可顯示你的魔法寵物！
+          ${ico('sparkles')} 已輸入 ${digits.length} / 5 位數字，尚欠 <strong>${5 - digits.length}</strong> 位即可驗證通行證！
         </div>`;
     }
-    const stu = lookupStudentByCode(digits);
+    const stu = lookupStudentByCode(digits, { autoCreateTest: true });
     if (!stu) {
       return `
         <div class="privacy-callout" style="margin-top:14px;background:var(--rose-100);border-color:#fecdd3;color:var(--rose-600);text-align:center;">
@@ -1703,6 +1970,34 @@
         </div>`;
     }
     ensureStudentWeekFresh(stu);
+
+    if (!isStudentOnboarded(stu)) {
+      const badgeText = isTestStudent(stu)
+        ? `🧪 測試編號 · ${stu.code}（首次登入）`
+        : `${stu.grade} · 編號 ${stu.code}（首次登入）`;
+      return `
+        <div class="identity-popup" id="login-identity-card">
+          <div class="identity-pet-thumb">
+            ${window.FungArt.getFungSirMedia('happy')}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <span class="portal-tag tag-sky">${escapeHtml(badgeText)}</span>
+            <h2 style="margin:6px 0 4px;font-size:1.25rem;color:var(--ink-900);">歡迎來到魔法言語小天地！</h2>
+            <p style="margin:0 0 10px;font-size:0.86rem;color:var(--ink-600);">
+              首次登入會先介紹平台玩法，再由你親自挑選專屬魔法寵物及改名，從 0 開始快樂練習！
+            </p>
+            <label class="remember-device-row">
+              <input type="checkbox" id="chk-remember-device" ${rememberThisDevice ? 'checked' : ''} />
+              <span>在這部裝置記住此編號，下次一按直接進入（公用 iPad 可取消勾選）</span>
+            </label>
+            <button type="button" class="btn btn-primary" id="btn-enter-home" style="width:100%;">
+              ${ico('sparkles')} 開始歡迎介紹與領養寵物 ${ico('arrow-right')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
     const pet = getPetMeta(stu.petId);
     const display = formatStudentDisplay(stu);
     return `
@@ -1744,25 +2039,29 @@
         : `
           <div class="recent-login-section" aria-label="本機常用帳號登入">
             <div class="recent-login-head">
-              <span>${ico('sparkles')} ${isSharedDevice ? '本機常用帳號（多人共用裝置：點選後請核對寵物與名稱再進入）' : '本機常用帳號（點一下直接進入）'}</span>
+              <span>${ico('sparkles')} ${isSharedDevice ? '本機常用帳號（多人共用裝置：點選後請核對編號再進入）' : '本機常用帳號（點一下直接進入）'}</span>
               <button type="button" class="btn-text-subtle" id="btn-clear-recent-codes">清除紀錄</button>
             </div>
             <div class="recent-login-grid">
               ${recentStudents
                 .map((s) => {
                   ensureStudentWeekFresh(s);
+                  const onboarded = isStudentOnboarded(s);
                   const done = s.weeklySessions || 0;
                   const target = s.weeklyTarget || 3;
-                  const weekLabel =
-                    done >= target ? `${ico('check-circle')} 本週 ${done}/${target} 已達標` : `${ico('calendar')} 本週 ${done}/${target} 次`;
+                  const weekLabel = !onboarded
+                    ? `${ico('sparkles')} 首次領養寵物`
+                    : done >= target
+                    ? `${ico('check-circle')} 本週 ${done}/${target} 已達標`
+                    : `${ico('calendar')} 本週 ${done}/${target} 次`;
                   return `
                     <div class="recent-login-item">
                       <button type="button" class="recent-login-card" data-quick-login="${escapeHtml(s.code)}">
-                        <div class="recent-pet-avatar">${window.FungArt.getPetAvatarSVG(s.petId)}</div>
+                        <div class="recent-pet-avatar">${onboarded ? window.FungArt.getPetAvatarSVG(s.petId) : window.FungArt.getFungSirMedia('happy')}</div>
                         <div class="recent-login-meta">
-                          <div class="recent-login-name">${escapeHtml(formatStudentDisplay(s))}</div>
-                          <div class="recent-login-sub">編號 ${escapeHtml(s.code)} · ${ico('star')} ${s.stars}</div>
-                          <span class="portal-tag ${done >= target ? 'tag-mint' : 'tag-sky'}">${weekLabel}</span>
+                          <div class="recent-login-name">${onboarded ? escapeHtml(formatStudentDisplay(s)) : `編號 ${escapeHtml(s.code)}`}</div>
+                          <div class="recent-login-sub">${onboarded ? `編號 ${escapeHtml(s.code)} · ${ico('star')} ${s.stars}` : '首次登入歡迎頁'}</div>
+                          <span class="portal-tag ${!onboarded ? 'tag-sun' : done >= target ? 'tag-mint' : 'tag-sky'}">${weekLabel}</span>
                         </div>
                       </button>
                       <button type="button" class="recent-remove-btn" data-remove-recent="${escapeHtml(s.code)}" aria-label="移除編號 ${escapeHtml(s.code)} 本機紀錄" title="從此裝置移除">✕</button>
@@ -1784,7 +2083,7 @@
             <span class="portal-tag tag-sky">${ico('badge-talk')} 校本言語治療 · 家居訓練任務</span>
             <h1 style="margin:4px 0 0;font-size:1.55rem;color:var(--ink-900);">歡迎來到魔法言語小天地</h1>
             <p class="login-sub-copy">
-              請輸入你的 <strong>5 位學生編號</strong>（或用相機掃描專屬 QR 通行證），<br />核對寵物及名稱後即可進入！
+              請輸入你的 <strong>5 位學生編號</strong>（或用相機掃描專屬 QR 通行證），<br />核對身分後即可進入！
             </p>
             ${cloudPill}
           </div>
@@ -1793,7 +2092,7 @@
 
           <form id="login-gate-form" style="margin-top:18px;">
             <label for="login-code-input" style="display:block;font-weight:800;margin-bottom:10px;text-align:center;color:var(--sky-700);">
-              ${ico('backpack')} 輸入 5 位學生編號（例如 26001）
+              ${ico('backpack')} 輸入 5 位學生編號（例如 26111）
             </label>
             <div class="otp-digit-row" id="login-otp-slots" aria-hidden="true">
               ${renderOtpSlotsHTML(loginInputVal)}
@@ -1819,6 +2118,152 @@
         <div style="text-align:center;">
           <button type="button" class="btn btn-outline btn-sm" data-nav="admin">
             ${ico('settings')} 馮Sir 治療師管理後台登入
+          </button>
+        </div>
+      </section>
+    `;
+  }
+
+  // ---------- VIEW 0B: FIRST-LOGIN WELCOME & PET ADOPTION ONBOARDING ----------
+  function renderOnboardingPage() {
+    const stu = getCurrentStudent();
+    if (!stu) return renderLoginGate();
+    ensureStudentWeekFresh(stu);
+    if (!onboardingPetId) initOnboardingDraft(stu);
+    const chosenPet = getPetMeta(onboardingPetId);
+    const chosenAdj = onboardingAdj || stu.adjective || '勇敢';
+    const chosenAnimal = onboardingAnimal || chosenPet.animal;
+    const mission = getMissionState(stu);
+    const previewName = `${stu.grade} - ${chosenAdj}的${chosenAnimal}`;
+    const welcomeSpeech =
+      '歡迎來到魔法言語小天地！我是馮Sir。這裡是你的家居言語訓練平台。你可以跟隨本週任務練習發音、說故事或複句，賺取語言能量星照顧專屬寵物，並乘搭港鐵探索香港！現在請先選出喜歡的魔法寵物，再替牠選擇形容詞和寵物名稱吧！';
+
+    const petCardsHTML = state.pets
+      .map((p) => {
+        const chosen = chosenPet.id === p.id;
+        return `
+          <button type="button" class="pet-choice-card ${chosen ? 'is-chosen' : ''}" data-onboard-pet="${escapeHtml(p.id)}">
+            <div class="pet-choice-art">${window.FungArt.getPetAvatarSVG(p.id)}</div>
+            <strong style="font-size:0.92rem;">${escapeHtml(p.name)}</strong>
+            <small style="font-size:0.75rem;color:var(--ink-500);">${escapeHtml(p.desc)}</small>
+            ${chosen ? '<span class="portal-tag tag-sun">已選夥伴</span>' : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    const adjChipsHTML = state.adjectives
+      .map(
+        (adj) => `
+        <button type="button" class="word-chip-btn ${chosenAdj === adj ? 'is-active' : ''}" data-onboard-adj="${escapeHtml(adj)}">
+          ${escapeHtml(adj)}
+        </button>
+      `
+      )
+      .join('');
+
+    const animalChipsHTML = state.pets
+      .map(
+        (p) => `
+        <button type="button" class="word-chip-btn ${chosenAnimal === p.animal ? 'is-active-sun' : ''}" data-onboard-animal="${escapeHtml(p.animal)}">
+          ${escapeHtml(p.animal)}
+        </button>
+      `
+      )
+      .join('');
+
+    return `
+      <section class="onboarding-shell" aria-label="首次登入歡迎與領養寵物">
+        <div class="onboarding-hero">
+          <div class="onboarding-hero-avatar">
+            ${window.FungArt.getFungSirMedia('celebrate')}
+          </div>
+          <div style="flex:1;min-width:220px;">
+            <span class="portal-tag ${isTestStudent(stu) ? 'tag-sun' : 'tag-sky'}">
+              ${isTestStudent(stu) ? `🧪 測試編號 ${escapeHtml(stu.code)}` : `${escapeHtml(stu.grade)} · 編號 ${escapeHtml(stu.code)}`} · 首次登入歡迎頁
+            </span>
+            <h1 style="margin:6px 0 6px;font-size:1.55rem;color:var(--ink-900);">歡迎來到「魔法言語小天地」！</h1>
+            <p style="margin:0 0 10px;color:var(--ink-700);font-size:0.94rem;line-height:1.55;">
+              你好！我是馮Sir。這裡是你的專屬家居言語訓練平台。<br />
+              首次登入只需完成以下 2 個小步驟，領養並命名你的魔法寵物，即可從 0 開始展開語言冒險！
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+              <button type="button" class="speak-inline-btn" data-speak-text="${escapeHtml(welcomeSpeech)}">
+                ${ico('volume')} 聽馮Sir歡迎介紹
+              </button>
+              ${
+                mission.assigned.length > 0
+                  ? `<span class="portal-tag tag-mint">${ico('target')} 馮Sir已為你指派 ${mission.assigned.length} 項本週專屬任務</span>`
+                  : ''
+              }
+            </div>
+          </div>
+
+          <div class="onboarding-guide-grid" style="width:100%;">
+            <div class="onboarding-guide-item">
+              <strong>${ico('target')} 跟隨本週任務練習</strong>
+              <p>按馮Sir安排練習發音、說故事或複句，建議每週 3 天、每次約 5 分鐘。</p>
+            </div>
+            <div class="onboarding-guide-item">
+              <strong>${ico('star')} 賺星照顧魔法寵物</strong>
+              <p>完成練習即獲語言能量星與小道具，由 Lv.1 開始餵食、升級及換裝。</p>
+            </div>
+            <div class="onboarding-guide-item">
+              <strong>${ico('train')} 乘搭港鐵探索香港</strong>
+              <p>累積能量星解鎖香港不同港鐵站地標及限定配件，見證自己的進步！</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="card onboarding-step-card">
+          <div class="onboarding-step-head">
+            <div>
+              <span class="onboarding-step-badge">步驟 1 / 2</span>
+              <h2 style="margin:6px 0 2px;font-size:1.22rem;color:var(--ink-900);">選擇你的魔法寵物</h2>
+              <p style="margin:0;color:var(--ink-500);font-size:0.88rem;">點選一隻最喜愛的小動物，陪伴你一起練習說話與完成任務！</p>
+            </div>
+          </div>
+          <div class="pet-picker-grid">${petCardsHTML}</div>
+        </section>
+
+        <section class="card card-warm onboarding-step-card">
+          <div class="onboarding-step-head">
+            <div>
+              <span class="onboarding-step-badge">步驟 2 / 2</span>
+              <h2 style="margin:6px 0 2px;font-size:1.22rem;color:var(--ink-900);">為你的寵物改名（形容詞 ＋ 寵物名稱）</h2>
+              <p style="margin:0;color:var(--ink-500);font-size:0.88rem;">全站只顯示匿名動物代號，保障學童私隱；完成後無須再做此步驟。</p>
+            </div>
+          </div>
+
+          <div class="onboarding-preview-pill">
+            <div class="onboarding-preview-avatar">${window.FungArt.getPetAvatarSVG(chosenPet.id)}</div>
+            <div style="flex:1;min-width:180px;">
+              <div style="font-size:0.78rem;font-weight:800;color:#92400e;">專屬代號預覽</div>
+              <div style="font-size:1.3rem;font-weight:900;color:var(--ink-900);margin:2px 0;">${escapeHtml(previewName)}</div>
+              <small style="color:var(--ink-600);">夥伴造型：${escapeHtml(chosenPet.name)}（日後可在「我的魔法寵物」頁面修改）</small>
+            </div>
+          </div>
+
+          <div style="margin-bottom:14px;">
+            <strong style="display:block;margin-bottom:8px;color:var(--sky-700);">① 選擇正面性格形容詞（20 個）：</strong>
+            <div class="chip-select-grid">${adjChipsHTML}</div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <strong style="color:var(--sun-700);">② 選擇寵物名稱（10 個）：</strong>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-sync-onboard-animal">${ico('refresh')} 同步使用目前寵物（${escapeHtml(chosenPet.animal)}）</button>
+            </div>
+            <div class="chip-select-grid">${animalChipsHTML}</div>
+          </div>
+        </section>
+
+        <div class="onboarding-footer-actions">
+          <button type="button" class="btn btn-primary" id="btn-complete-onboarding" style="font-size:1.05rem;padding:14px 28px;min-width:min(100%, 340px);">
+            ${ico('sparkles')} 完成領養，進入魔法言語小天地！ ${ico('arrow-right')}
+          </button>
+          <button type="button" class="btn-text-subtle" id="btn-onboarding-logout">
+            切換其他學生編號
           </button>
         </div>
       </section>
@@ -1889,7 +2334,7 @@
   }
 
   function buildLeaderboardData(stu) {
-    const isTestUser = Boolean(stu && (stu.code === '03489' || stu.grade === '試用'));
+    const isTestUser = isTestStudent(stu);
     let sorted = Array.isArray(state.cloudLeaderboard) && state.cloudLeaderboard.length > 0
       ? state.cloudLeaderboard.map((row) => ({ ...row, _isCloud: true }))
       : state.students.map((s) => ({
@@ -1908,7 +2353,7 @@
 
     sorted = sorted.filter((row) => {
       const code = row._code ? String(row._code) : '';
-      return code !== '03489' && row.grade !== '試用';
+      return !isTestCode(code) && row.grade !== '試用' && row.grade !== '測試';
     });
 
     const goalRatio = (r) => Math.min(r.weeklySessions || 0, r.weeklyTarget || 3) / Math.max(1, r.weeklyTarget || 3);
@@ -1973,7 +2418,7 @@
         ${
           lbData.isTestUser
             ? `<div class="privacy-callout" style="margin-top:8px;">
-                 ${ico('target')} 目前正使用馮Sir專用獨立試用編號 <strong>03489</strong>，練習紀錄不會列入全校學生努力榜。
+                 ${ico('target')} 目前正使用馮Sir專用測試編號 <strong>${escapeHtml(stu ? stu.code : '')}</strong>，練習紀錄不會列入全校學生努力榜。
                </div>`
             : showExtraMe && stu
             ? `<div style="text-align:center;color:var(--ink-500);font-size:0.82rem;padding:2px 0;">⋯⋯ 你的目前排名 ⋯⋯</div>
@@ -5662,7 +6107,7 @@
       const res = await window.FungCloud.adminCall('admin_bootstrap', adminPasswordSession, {});
       if (res && res.ok) {
         if (Array.isArray(res.students) && res.students.length > 0) {
-          res.students.forEach(upsertStudent);
+          res.students.forEach(mergeCloudStudentSafely);
         }
         if (Array.isArray(res.privateMessages)) {
           state.parentMessages = res.privateMessages.map((m) => ({
@@ -5733,7 +6178,7 @@
 
   function renderAssignMissionPanel() {
     if (!adminAssignTargetCode) return '';
-    const targetStu = lookupStudentByCode(adminAssignTargetCode);
+    const targetStu = lookupStudentByCode(adminAssignTargetCode, { autoCreateTest: true });
     if (!targetStu) return '';
     ensureStudentWeekFresh(targetStu);
     const parsedTargets = (targetStu.assignedTargets || []).map(parseAssignedTarget).filter(Boolean);
@@ -5868,7 +6313,7 @@
 
   function renderStudentCheckDrawer() {
     if (!adminCheckTargetCode) return '';
-    const targetStu = lookupStudentByCode(adminCheckTargetCode);
+    const targetStu = lookupStudentByCode(adminCheckTargetCode, { autoCreateTest: true });
     if (!targetStu) return '';
     ensureStudentWeekFresh(targetStu);
 
@@ -6143,17 +6588,20 @@
     threads.sort((a, b) => String((b.last && b.last.date) || '').localeCompare(String((a.last && a.last.date) || '')));
     const unreadCount = threads.filter((t) => t.unread).length;
     const practiceLogs = state.practiceLogs || [];
+    const realStudents = state.students.filter((s) => !isTestStudent(s));
+    const testStudents = state.students
+      .filter((s) => isTestStudent(s))
+      .sort((a, b) => a.code.localeCompare(b.code));
 
     let subBody = '';
 
     if (adminSubTab === 'students') {
-      const schoolPool = state.students.filter((s) => s.code !== '03489' && s.grade !== '試用' && !s.isTestAccount);
-      const kpiDone = schoolPool.filter((s) => (s.weeklySessions || 0) >= (s.weeklyTarget || 3)).length;
-      const kpiProgress = schoolPool.filter((s) => (s.weeklySessions || 0) > 0 && (s.weeklySessions || 0) < (s.weeklyTarget || 3)).length;
-      const kpiTodo = schoolPool.filter((s) => (s.weeklySessions || 0) === 0).length;
-      const kpiAssigned = schoolPool.filter((s) => (s.assignedTargets || []).length > 0).length;
+      const kpiDone = realStudents.filter((s) => (s.weeklySessions || 0) >= (s.weeklyTarget || 3)).length;
+      const kpiProgress = realStudents.filter((s) => (s.weeklySessions || 0) > 0 && (s.weeklySessions || 0) < (s.weeklyTarget || 3)).length;
+      const kpiTodo = realStudents.filter((s) => (s.weeklySessions || 0) === 0).length;
+      const kpiAssigned = realStudents.filter((s) => (s.assignedTargets || []).length > 0).length;
 
-      const filteredStudents = state.students.filter((s) => {
+      const filteredStudents = realStudents.filter((s) => {
         const matchGrade = adminGradeFilter === 'ALL' || s.grade === adminGradeFilter;
         const done = s.weeklySessions || 0;
         const target = s.weeklyTarget || 3;
@@ -6179,8 +6627,8 @@
       subBody = `
         <div class="section-head">
           <div>
-            <h2 style="margin:0;font-size:1.15rem;">${ico('target')} 本週功課總覽、派任務與進度檢查（${filteredStudents.length} / ${state.students.length} 人）</h2>
-            <small style="color:var(--ink-500);">上堂後按「派任務」設定本週目標；下堂前按上方摘要卡或「查紀錄」即可 30 秒檢查完成情況！</small>
+            <h2 style="margin:0;font-size:1.15rem;">${ico('target')} 本週功課總覽、派任務與進度檢查（${filteredStudents.length} / ${realStudents.length} 位正式學生）</h2>
+            <small style="color:var(--ink-500);">上堂後按「派任務」設定本週目標；下堂前按上方摘要卡或「查紀錄」即可 30 秒檢查完成情況！（已自動分隔 05000–05999 測試編號）</small>
           </div>
           <div class="action-row">
             <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-students">${ico('refresh')} 刷新最新進度</button>
@@ -6208,8 +6656,8 @@
         </div>
 
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:center;">
-          <input id="admin-stu-search" type="search" value="${escapeHtml(adminSearchCode)}" placeholder="搜尋 5 位學生編號（如 26001 或 03489）或動物名稱" style="flex:1;min-width:210px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
-          ${['ALL', '試用', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6']
+          <input id="admin-stu-search" type="search" value="${escapeHtml(adminSearchCode)}" placeholder="搜尋 5 位正式學生編號（如 26111）或動物名稱" style="flex:1;min-width:210px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
+          ${['ALL', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6']
             .map(
               (gr) => `<button type="button" class="btn btn-sm ${adminGradeFilter === gr ? 'btn-primary' : 'btn-outline'}" data-admin-grade="${gr}">${gr === 'ALL' ? '全部年級' : gr}</button>`
             )
@@ -6244,11 +6692,12 @@
             <tbody>
               ${
                 filteredStudents.length === 0
-                  ? '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--ink-500);">未有符合篩選條件的學生紀錄。</td></tr>'
+                  ? '<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--ink-500);">未有符合篩選條件的正式學生紀錄。</td></tr>'
                   : filteredStudents
                       .map((s) => {
                         const pet = getPetMeta(s.petId);
                         const completedTargetSet = new Set(s.weeklyCompletedTargets || []);
+                        const onboarded = isStudentOnboarded(s);
                         const missionBadge =
                           (s.assignedTargets || []).length > 0
                             ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${s.assignedTargets
@@ -6272,11 +6721,11 @@
                             : '';
                         return `
                           <tr>
+                            <td><strong>${escapeHtml(s.code)}</strong></td>
                             <td>
-                              <strong>${escapeHtml(s.code)}</strong>
-                              ${s.code === '03489' || s.grade === '試用' ? '<span class="portal-tag tag-sky" style="margin-left:4px;font-size:0.7rem;">試用編號</span>' : ''}
+                              ${escapeHtml(formatStudentDisplay(s))}（${escapeHtml(pet.name)}）
+                              <span class="portal-tag ${onboarded ? 'tag-mint' : 'tag-sand'}" style="margin-left:4px;font-size:0.68rem;">${onboarded ? '已領養' : '待首次登入'}</span>
                             </td>
-                            <td>${escapeHtml(formatStudentDisplay(s))}（${escapeHtml(pet.name)}）</td>
                             <td>${missionBadge}</td>
                             <td>${progTag}${daysStr}</td>
                             <td><span style="font-size:0.8rem;color:var(--ink-600);">${escapeHtml(s.lastActive || '尚未登入')}</span></td>
@@ -6296,11 +6745,92 @@
           </table>
         </div>
       `;
+    } else if (adminSubTab === 'test_ids') {
+      subBody = `
+        <div class="section-head">
+          <div>
+            <h2 style="margin:0;font-size:1.15rem;">🧪 測試編號專區（05000–05999 · 共 ${testStudents.length} 個帳號）</h2>
+            <small style="color:var(--ink-500);">專供馮Sir測試指派功課、首次歡迎領養頁與新功能！全區編號與正式 26xxx 學生完全分開，絕不計入努力榜、學校統計、CSV 及 QR 通行證。</small>
+          </div>
+          <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-testids">${ico('refresh')} 刷新雲端進度</button>
+        </div>
+
+        <form id="admin-add-test-form" class="admin-test-toolbar">
+          <strong style="font-size:0.9rem;color:var(--sky-700);">＋ 快速建立或開啟任意測試編號（05000–05999）：</strong>
+          <input id="admin-new-test-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" value="${escapeHtml(adminNewTestCode)}" placeholder="輸入 05000–05999（如 05010）" />
+          <button type="submit" class="btn btn-primary btn-sm">${ico('plus')} 新增／開啟派任務</button>
+          <span style="font-size:0.78rem;color:var(--ink-500);">提示：學生登入頁亦可直接輸入任何 05000–05999 編號自動啟用測試。</span>
+        </form>
+
+        ${renderStudentCheckDrawer()}
+        ${renderAssignMissionPanel()}
+
+        <div class="data-table-wrap" style="margin-bottom:20px;max-height:520px;overflow:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>測試編號</th>
+                <th>寵物與代號狀態</th>
+                <th>已派測試任務</th>
+                <th>測試進度 / ⭐</th>
+                <th>測試工具（派任務 · 登入 · 重設回 0）</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                testStudents.length === 0
+                  ? '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--ink-500);">暫無測試編號，請於上方輸入 05000–05999 建立！</td></tr>'
+                  : testStudents
+                      .map((s) => {
+                        const pet = getPetMeta(s.petId);
+                        const onboarded = isStudentOnboarded(s);
+                        const completedTargetSet = new Set(s.weeklyCompletedTargets || []);
+                        const missionBadge =
+                          (s.assignedTargets || []).length > 0
+                            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${s.assignedTargets
+                                .map((t) => {
+                                  const isDone = completedTargetSet.has(t);
+                                  return `<span class="portal-tag ${isDone ? 'tag-mint' : 'tag-sun'}" style="font-size:0.74rem;">${isDone ? '✓ ' : ''}${escapeHtml(describeTarget(t).label)}</span>`;
+                                })
+                                .join('')}</div>`
+                            : `<span style="color:var(--ink-500);font-size:0.82rem;">自由全部開放</span>`;
+                        return `
+                          <tr>
+                            <td>
+                              <strong>${escapeHtml(s.code)}</strong>
+                              <span class="portal-tag tag-sky" style="margin-left:4px;font-size:0.7rem;">${isTestRangeCode(s.code) ? '05xxx 測試' : '舊版測試'}</span>
+                            </td>
+                            <td>
+                              ${escapeHtml(formatStudentDisplay(s))}（${escapeHtml(pet.name)}）
+                              <span class="portal-tag ${onboarded ? 'tag-mint' : 'tag-sun'}" style="margin-left:4px;font-size:0.68rem;">${onboarded ? '已領養' : '待首次歡迎頁'}</span>
+                            </td>
+                            <td>${missionBadge}</td>
+                            <td>本週 ${s.weeklySessions || 0}/${s.weeklyTarget || 3} · 總計 ${s.totalSessions || 0} 次 · ${ico('star')}${s.stars || 0}</td>
+                            <td>
+                              <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                                <button type="button" class="btn btn-soft btn-sm" data-open-assign="${escapeHtml(s.code)}">${ico('target')} 派任務</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-open-check="${escapeHtml(s.code)}">${ico('search')} 查紀錄</button>
+                                <button type="button" class="btn btn-primary btn-sm" data-test-login="${escapeHtml(s.code)}">▶ 登入測試</button>
+                                <button type="button" class="btn btn-outline btn-sm" data-test-reset="${escapeHtml(s.code)}" title="清空成績並重現首次登入歡迎頁，保留已派任務">🔄 重設為 0</button>
+                              </div>
+                            </td>
+                          </tr>
+                        `;
+                      })
+                      .join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      `;
     } else if (adminSubTab === 'logs') {
       const q = adminLogSearch.trim();
       const filteredLogs = practiceLogs.filter((l) => {
-        if (!q) return true;
         const c = normalizeCode(l.code);
+        const logIsTest = isTestCode(c) || l.grade === '試用' || l.grade === '測試';
+        if (adminLogScope === 'real' && logIsTest) return false;
+        if (adminLogScope === 'test' && !logIsTest) return false;
+        if (!q) return true;
         const sObj = lookupStudentByCode(c);
         const disp = sObj ? formatStudentDisplay(sObj) : '';
         const desc = describeTarget(l.levelKey ? `${l.targetId}:${l.levelKey}` : l.targetId).label;
@@ -6311,13 +6841,18 @@
         <div class="section-head">
           <div>
             <h2 style="margin:0;font-size:1.15rem;">${ico('calendar')} 學生最新練習打卡流水帳（${filteredLogs.length} 筆）</h2>
-            <small style="color:var(--ink-500);">即時顯示每位學生剛完成的發音回合或故事任務紀錄，方便馮Sir課前快速瀏覽！</small>
+            <small style="color:var(--ink-500);">即時顯示剛完成的發音回合、故事任務或複句練習紀錄，可切換查看正式學生或測試編號。</small>
           </div>
           <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-logs">${ico('refresh')} 刷新雲端紀錄</button>
         </div>
 
-        <div style="margin-bottom:14px;">
-          <input id="admin-log-search" type="search" value="${escapeHtml(adminLogSearch)}" placeholder="搜尋學生編號（如 26111）、音組（如 /g-/）或故事名稱" style="width:100%;max-width:440px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;align-items:center;">
+          <input id="admin-log-search" type="search" value="${escapeHtml(adminLogSearch)}" placeholder="搜尋學生編號（如 26111）、音組（如 /g-/）或故事名稱" style="flex:1;min-width:220px;max-width:440px;padding:9px 13px;border-radius:12px;border:1.5px solid var(--border-soft);" />
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="btn btn-sm ${adminLogScope === 'real' ? 'btn-primary' : 'btn-outline'}" data-admin-log-scope="real">正式學生 (26xxx)</button>
+            <button type="button" class="btn btn-sm ${adminLogScope === 'test' ? 'btn-primary' : 'btn-outline'}" data-admin-log-scope="test">🧪 測試編號 (05xxx)</button>
+            <button type="button" class="btn btn-sm ${adminLogScope === 'all' ? 'btn-primary' : 'btn-outline'}" data-admin-log-scope="all">全部紀錄</button>
+          </div>
         </div>
 
         <div class="data-table-wrap" style="margin-bottom:20px;max-height:520px;overflow:auto;">
@@ -6335,7 +6870,7 @@
             <tbody>
               ${
                 filteredLogs.length === 0
-                  ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--ink-500);">暫未有練習紀錄，學生完成發音回合或故事後將自動顯示於此。</td></tr>'
+                  ? '<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--ink-500);">暫未有符合篩選的練習紀錄，學生完成發音回合、故事或複句後將自動顯示於此。</td></tr>'
                   : filteredLogs
                       .slice(0, 80)
                       .map((l) => {
@@ -6346,12 +6881,15 @@
                         return `
                           <tr>
                             <td><span style="font-size:0.82rem;">${escapeHtml(l.timestampHK || '')}</span></td>
-                            <td><strong>${escapeHtml(stuTitle)}</strong></td>
+                            <td>
+                              <strong>${escapeHtml(stuTitle)}</strong>
+                              ${isTestCode(c) ? '<span class="portal-tag tag-sky" style="margin-left:4px;font-size:0.68rem;">測試</span>' : ''}
+                            </td>
                             <td>${escapeHtml(targetObj.label)}</td>
                             <td><span class="portal-tag tag-sky">${escapeHtml(l.scoreSummary || '已完成')}</span></td>
                             <td>+${Number(l.starsEarned || 0)} ${ico('star')}</td>
                             <td>
-                              ${sObj ? `<button type="button" class="btn btn-soft btn-sm" data-open-check="${escapeHtml(c)}">${ico('search')} 查此生</button>` : '—'}
+                              ${sObj ? `<button type="button" class="btn btn-soft btn-sm" data-open-check="${escapeHtml(c)}">${ico('search')} 查紀錄</button>` : '—'}
                             </td>
                           </tr>
                         `;
@@ -6365,9 +6903,7 @@
     } else if (adminSubTab === 'qr') {
       const baseUrl =
         (window.FUNG_CONFIG && window.FUNG_CONFIG.siteBaseUrl) || window.location.href.split('?')[0];
-      const studentPassPool = state.students.filter(
-        (s) => !s.isTestAccount && s.code !== '03489' && s.grade !== '試用'
-      );
+      const studentPassPool = state.students.filter((s) => !isTestStudent(s));
       const count = studentPassPool.filter((s) => qrGradeFilter === 'ALL' || s.grade === qrGradeFilter).length;
       subBody = `
         <div class="no-print">
@@ -6375,7 +6911,7 @@
             <div>
               <h2 style="margin:0;font-size:1.15rem;">${ico('qr')} 學生專屬 QR Code 通行證列印（目前篩選：${count} 張）</h2>
               <p style="margin:4px 0 0;color:var(--ink-500);font-size:0.88rem;">
-                每張通行證僅列印 5 位學生編號、年級及空白姓名欄，家長掃描後即可自動帶入該生編號！
+                每張通行證僅列印 5 位正式學生編號、年級及空白姓名欄（不含測試編號），家長掃描後即可自動帶入該生編號！
               </p>
             </div>
             <button type="button" class="btn btn-primary btn-sm" id="btn-print-qr">${ico('qr')} 列印 / 另存為 A4 PDF</button>
@@ -6392,8 +6928,14 @@
         ${window.FungQR ? window.FungQR.renderQrCardsGrid(state.students, state.pets, qrGradeFilter, baseUrl) : '<p>QR 模組尚未載入</p>'}
       `;
     } else if (adminSubTab === 'messages') {
-      if (!adminActiveChatCode && threads.length > 0) {
-        adminActiveChatCode = threads[0].code;
+      const scopedThreads = threads.filter((t) => {
+        const isT = isTestCode(t.code) || isTestStudent(t.stuObj);
+        if (adminMsgScope === 'real') return !isT;
+        if (adminMsgScope === 'test') return isT;
+        return true;
+      });
+      if ((!adminActiveChatCode || !scopedThreads.some((t) => t.code === adminActiveChatCode)) && scopedThreads.length > 0 && !lookupStudentByCode(adminActiveChatCode)) {
+        adminActiveChatCode = scopedThreads[0].code;
       }
       const activeThread = threads.find((t) => t.code === adminActiveChatCode);
       const activeStu = activeThread ? activeThread.stuObj : lookupStudentByCode(adminActiveChatCode);
@@ -6407,8 +6949,12 @@
       const activeMsgs = activeThread ? activeThread.messages : [];
       const activePetId = activeThread ? activeThread.petId : activeStu ? activeStu.petId : 'shiba';
 
-      const studentPickerOpts = [...state.students]
-        .sort((a, b) => (a.code === '03489' ? -1 : b.code === '03489' ? 1 : a.code.localeCompare(b.code)))
+      const pickerPool = adminMsgScope === 'test'
+        ? testStudents
+        : adminMsgScope === 'all'
+        ? [...realStudents, ...testStudents]
+        : realStudents;
+      const studentPickerOpts = pickerPool
         .map(
           (s) =>
             `<option value="${escapeHtml(s.code)}" ${String(adminActiveChatCode) === String(s.code) ? 'selected' : ''}>${escapeHtml(s.code)} · ${escapeHtml(formatStudentDisplay(s))}</option>`
@@ -6418,10 +6964,15 @@
       subBody = `
         <div class="section-head">
           <div>
-            <h2 style="margin:0;font-size:1.15rem;">${ico('chat')} 家長私密對話信箱（${threads.length} 個對話 · WhatsApp 式雙向即時回覆）</h2>
+            <h2 style="margin:0;font-size:1.15rem;">${ico('chat')} 家長私密對話信箱（${scopedThreads.length} 個對話 · WhatsApp 式雙向即時回覆）</h2>
             <small style="color:var(--ink-500);">點選左方學生對話即可閱讀查詢並直接回覆，家長會在自己裝置的「聯絡馮Sir」頁看見你的訊息。</small>
           </div>
-          <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-chat">${ico('refresh')} 同步最新對話</button>
+          <div class="action-row">
+            <button type="button" class="btn btn-sm ${adminMsgScope === 'real' ? 'btn-primary' : 'btn-outline'}" data-admin-msg-scope="real">正式學生</button>
+            <button type="button" class="btn btn-sm ${adminMsgScope === 'test' ? 'btn-primary' : 'btn-outline'}" data-admin-msg-scope="test">測試編號</button>
+            <button type="button" class="btn btn-sm ${adminMsgScope === 'all' ? 'btn-primary' : 'btn-outline'}" data-admin-msg-scope="all">全部</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btn-admin-refresh-chat">${ico('refresh')} 同步最新對話</button>
+          </div>
         </div>
 
         <div class="wa-admin-grid">
@@ -6433,9 +6984,9 @@
             </select>
 
             ${
-              threads.length === 0
-                ? '<p style="color:var(--ink-500);font-size:0.86rem;margin:8px 0;">暫未有家長查詢紀錄，可於上方下拉選單先向家長發訊。</p>'
-                : threads
+              scopedThreads.length === 0
+                ? '<p style="color:var(--ink-500);font-size:0.86rem;margin:8px 0;">此篩選暫未有查詢紀錄，可於上方下拉選單先向家長或測試帳號發訊。</p>'
+                : scopedThreads
                     .map(
                       (t) => `
                     <button type="button" class="wa-thread-btn ${String(t.code) === String(adminActiveChatCode) ? 'is-active' : ''}" data-chat-code="${escapeHtml(t.code)}">
@@ -6694,6 +7245,14 @@
           </form>
         </div>
 
+        <div class="card card-warm" style="padding:18px;margin-bottom:16px;border-color:#fca5a5;">
+          <h3 style="margin:0 0 6px;font-size:1.05rem;color:#991b1b;">🧹 派發家長前：清空全部 26xxx 正式學生數據（由 0 開始）</h3>
+          <p style="margin:0 0 12px;color:var(--ink-700);font-size:0.88rem;line-height:1.55;">
+            將 118 位 <code>26xxx</code> 正式學生的能量星、寵物等級、背包道具、配件、地標與「首次領養狀態」清空回 0，同時<strong>完整保留馮Sir已指派的本週功課與故事級別</strong>。學生首次登入時會看見歡迎介紹並親自領養及命名寵物。
+          </p>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-reset-all-26">${ico('refresh')} 一鍵清空所有 26xxx 數據（保留已派任務）</button>
+        </div>
+
         <h3 style="margin:0 0 8px;">${ico('save')} 離線備份與重設</h3>
         <div class="action-row">
           <button type="button" class="btn btn-soft btn-sm" id="btn-export-json">${ico('save')} 匯出全部資料 (JSON)</button>
@@ -6707,7 +7266,7 @@
         <div class="section-head no-print">
           <div>
             <h1 class="section-title">${ico('settings')} 馮Sir 校本言語治療管理後台</h1>
-            <p class="section-sub">課後 10 秒派功課 · 課前 30 秒檢視進度 · 列印 QR 通行證 · 家長雙向對話</p>
+            <p class="section-sub">課後 10 秒派功課 · 課前 30 秒檢視進度 · 05000–05999 獨立測試 · 列印 QR 通行證 · 家長雙向對話</p>
           </div>
           <div class="action-row">
             ${getCurrentStudent() ? `<button type="button" class="btn btn-soft btn-sm" data-nav="home">${ico('home')} 返回首頁</button>` : `<button type="button" class="btn btn-soft btn-sm" data-nav="login">${ico('backpack')} 前往學生登入頁</button>`}
@@ -6716,7 +7275,8 @@
         </div>
 
         <div class="admin-tabs no-print">
-          <button type="button" class="btn btn-sm ${adminSubTab === 'students' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="students">${ico('target')} 學生進度與派任務 (${state.students.length})</button>
+          <button type="button" class="btn btn-sm ${adminSubTab === 'students' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="students">${ico('target')} 正式學生與派任務 (${realStudents.length})</button>
+          <button type="button" class="btn btn-sm ${adminSubTab === 'test_ids' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="test_ids">🧪 測試編號 (${testStudents.length})</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'logs' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="logs">${ico('calendar')} 練習紀錄 (${practiceLogs.length})</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'qr' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="qr">${ico('qr')} 列印 QR 通行證</button>
           <button type="button" class="btn btn-sm ${adminSubTab === 'messages' ? 'btn-primary' : 'btn-outline'}" data-admin-tab="messages">${ico('chat')} 家長私密對話 ${unreadCount > 0 ? `(${unreadCount} 待回覆)` : ''}</button>
@@ -7275,7 +7835,7 @@
 
   function openQrSwitchModal(newCode) {
     const curStu = getCurrentStudent();
-    const targetStu = lookupStudentByCode(newCode);
+    const targetStu = lookupStudentByCode(newCode, { autoCreateTest: true });
     if (!targetStu) {
       showToast(`🔍 掃描到的編號「${newCode}」不存在，維持目前登入帳號。`);
       return;
@@ -7285,15 +7845,19 @@
     const body = document.getElementById('qr-switch-modal-body');
     if (!modal || !body) return;
 
+    const targetTitle = isStudentOnboarded(targetStu)
+      ? formatStudentDisplay(targetStu)
+      : `${isTestStudent(targetStu) ? '測試編號' : targetStu.grade} · 首次領養寵物`;
+
     body.innerHTML = `
       <p style="margin:0 0 12px;color:var(--ink-700);font-size:0.94rem;">
         此裝置目前登入了 <strong>${escapeHtml(formatStudentDisplay(curStu))}</strong>（編號 ${escapeHtml(curStu.code)}）。是否切換至剛掃描的通行證帳號？
       </p>
       <div class="identity-popup" style="margin-bottom:14px;">
-        <div class="identity-pet-thumb">${window.FungArt.getPetAvatarSVG(targetStu.petId)}</div>
+        <div class="identity-pet-thumb">${isStudentOnboarded(targetStu) ? window.FungArt.getPetAvatarSVG(targetStu.petId) : window.FungArt.getFungSirMedia('happy')}</div>
         <div style="flex:1;min-width:0;">
           <span class="portal-tag tag-sun">新掃描通行證 · 編號 ${escapeHtml(targetStu.code)}</span>
-          <h3 style="margin:6px 0 2px;font-size:1.15rem;color:var(--ink-900);">${escapeHtml(formatStudentDisplay(targetStu))}</h3>
+          <h3 style="margin:6px 0 2px;font-size:1.15rem;color:var(--ink-900);">${escapeHtml(targetTitle)}</h3>
           <div style="font-size:0.84rem;color:var(--ink-500);">${ico('star')} ${targetStu.stars} 顆能量星</div>
         </div>
       </div>
@@ -7322,6 +7886,7 @@
     const main = document.getElementById('main-content');
     if (!main) return;
     if (currentTab === 'login') main.innerHTML = renderLoginGate();
+    else if (currentTab === 'onboarding') main.innerHTML = renderOnboardingPage();
     else if (currentTab === 'home') main.innerHTML = renderHome();
     else if (currentTab === 'tasks') main.innerHTML = renderTasksHub();
     else if (currentTab === 'articulation') main.innerHTML = renderArticulation();
@@ -7357,7 +7922,7 @@
     const btnEnter = document.getElementById('btn-enter-home');
     if (btnEnter) {
       btnEnter.addEventListener('click', () => {
-        const stu = lookupStudentByCode(loginInputVal);
+        const stu = lookupStudentByCode(loginInputVal, { autoCreateTest: true });
         if (stu) loginWithStudent(stu);
       });
     }
@@ -7395,6 +7960,77 @@
         showToast(`「${btn.dataset.soonTitle}」訓練模組已預留位置，日後可隨時加入練習內容！`);
       });
     });
+
+    // ---- First-Login Welcome & Pet Adoption Onboarding events ----
+    document.querySelectorAll('[data-onboard-pet]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const picked = getPetMeta(btn.dataset.onboardPet);
+        onboardingPetId = picked.id;
+        onboardingAnimal = picked.animal;
+        if (window.FungSFX) window.FungSFX.tap();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-onboard-adj]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onboardingAdj = btn.dataset.onboardAdj;
+        if (window.FungSFX) window.FungSFX.tap();
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-onboard-animal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        onboardingAnimal = btn.dataset.onboardAnimal;
+        if (window.FungSFX) window.FungSFX.tap();
+        render();
+      });
+    });
+
+    const btnSyncOnboardAnimal = document.getElementById('btn-sync-onboard-animal');
+    if (btnSyncOnboardAnimal) {
+      btnSyncOnboardAnimal.addEventListener('click', () => {
+        onboardingAnimal = getPetMeta(onboardingPetId).animal;
+        render();
+      });
+    }
+
+    const btnCompleteOnboarding = document.getElementById('btn-complete-onboarding');
+    if (btnCompleteOnboarding) {
+      btnCompleteOnboarding.addEventListener('click', () => {
+        const stu = getCurrentStudent();
+        if (!stu) return;
+        const chosenPet = getPetMeta(onboardingPetId);
+        stu.petId = chosenPet.id;
+        stu.adjective = onboardingAdj || stu.adjective || '勇敢';
+        stu.animal = onboardingAnimal || chosenPet.animal;
+        draftAdj = stu.adjective;
+        draftAnimal = stu.animal;
+        if (!stu.artLevelProgress || typeof stu.artLevelProgress !== 'object') {
+          stu.artLevelProgress = {};
+        }
+        stu.artLevelProgress._onboardingDone = true;
+        if (!stu.artLevelProgress._resetEpoch) {
+          stu.artLevelProgress._resetEpoch = (window.FUNG_LAUNCH_RESET_EPOCH || 1700000000000);
+        }
+        stu.lastActive = '剛剛';
+        ensureStudentWeekFresh(stu);
+        saveState();
+        syncCurrentStudentToCloud();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(btnCompleteOnboarding, 26);
+        }
+        navigate('home');
+        showToast(`🎉 歡迎加入！已領養「${stu.adjective}的${stu.animal}」，現在開始魔法言語旅程吧！`, true);
+      });
+    }
+
+    const btnOnboardingLogout = document.getElementById('btn-onboarding-logout');
+    if (btnOnboardingLogout) {
+      btnOnboardingLogout.addEventListener('click', () => logoutToGate());
+    }
 
     document.querySelectorAll('[data-launch-art]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -7436,7 +8072,7 @@
     // ---- Login Gate & One-Tap / Shared-iPad Remembered Accounts events ----
     document.querySelectorAll('[data-quick-login]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const stu = lookupStudentByCode(btn.dataset.quickLogin);
+        const stu = lookupStudentByCode(btn.dataset.quickLogin, { autoCreateTest: true });
         if (!stu) return;
         const recentCount = loadRecentCodes().length;
         if (recentCount >= 2) {
@@ -7455,7 +8091,11 @@
               card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
           }
-          showToast(`已選取「${formatStudentDisplay(stu)}」，請核對下方寵物後按進入！`);
+          showToast(
+            isStudentOnboarded(stu)
+              ? `已選取「${formatStudentDisplay(stu)}」，請核對下方寵物後按進入！`
+              : `已選取編號 ${stu.code}，請按下方按鈕開始首次領養！`
+          );
         } else {
           loginWithStudent(stu, { remember: true });
         }
@@ -7503,7 +8143,7 @@
         gateForm.addEventListener('submit', (e) => {
           e.preventDefault();
           const digits = codeInput.value.replace(/\D/g, '').slice(0, 5);
-          const stu = digits.length === 5 ? lookupStudentByCode(digits) : null;
+          const stu = digits.length === 5 ? lookupStudentByCode(digits, { autoCreateTest: true }) : null;
           if (stu) {
             loginWithStudent(stu);
           } else {
@@ -9455,7 +10095,7 @@
               adminUnlocked = true;
               adminPasswordSession = pwd;
               if (Array.isArray(res.students) && res.students.length > 0) {
-                res.students.forEach(upsertStudent);
+                res.students.forEach(mergeCloudStudentSafely);
               }
               if (Array.isArray(res.privateMessages)) {
                 state.parentMessages = res.privateMessages.map((m) => ({
@@ -9515,6 +10155,9 @@
     document.querySelectorAll('[data-admin-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         adminSubTab = btn.dataset.adminTab;
+        adminAssignTargetCode = null;
+        adminCheckTargetCode = null;
+        adminDrawerQrCode = null;
         render();
         if (adminSubTab === 'messages') scrollWaChatToBottom();
       });
@@ -9548,6 +10191,22 @@
       });
     }
 
+    document.querySelectorAll('[data-admin-log-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminLogScope = btn.dataset.adminLogScope || 'real';
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-admin-msg-scope]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        adminMsgScope = btn.dataset.adminMsgScope || 'real';
+        adminActiveChatCode = null;
+        render();
+        scrollWaChatToBottom();
+      });
+    });
+
     document.querySelectorAll('[data-admin-grade]').forEach((btn) => {
       btn.addEventListener('click', () => { adminGradeFilter = btn.dataset.adminGrade; render(); });
     });
@@ -9572,15 +10231,77 @@
 
     const btnRefreshStudents = document.getElementById('btn-admin-refresh-students');
     if (btnRefreshStudents) btnRefreshStudents.addEventListener('click', () => refreshAdminCloudData(true));
+    const btnRefreshTestIds = document.getElementById('btn-admin-refresh-testids');
+    if (btnRefreshTestIds) btnRefreshTestIds.addEventListener('click', () => refreshAdminCloudData(true));
     const btnRefreshLogs = document.getElementById('btn-admin-refresh-logs');
     if (btnRefreshLogs) btnRefreshLogs.addEventListener('click', () => refreshAdminCloudData(true));
 
+    const addTestForm = document.getElementById('admin-add-test-form');
+    if (addTestForm) {
+      addTestForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('admin-new-test-code');
+        const rawDigits = inp ? inp.value.replace(/\D/g, '').trim() : '';
+        if (!/^05\d{3}$/.test(rawDigits)) {
+          return showToast('請輸入 05000 至 05999 之間的 5 位測試編號（例如 05010）！');
+        }
+        const already = state.students.some((s) => normalizeCode(s.code) === rawDigits);
+        const testStu = ensureTestStudentByCode(rawDigits);
+        adminNewTestCode = '';
+        adminAssignTargetCode = rawDigits;
+        adminCheckTargetCode = null;
+        adminSubTab = 'test_ids';
+        render();
+        if (testStu && window.FungCloud && window.FungCloud.isConnected() && !already) {
+          window.FungCloud.syncStudent(testStu).catch(() => {});
+        }
+        showToast(already ? `測試編號 ${rawDigits} 已存在，已為你開啟派任務設定！` : `已建立測試編號 ${rawDigits}，現在可直接測試派任務與首次歡迎頁！`, true);
+      });
+    }
+
+    document.querySelectorAll('[data-test-login]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetStu = lookupStudentByCode(btn.dataset.testLogin, { autoCreateTest: true });
+        if (targetStu) loginWithStudent(targetStu, { remember: false });
+      });
+    });
+
+    document.querySelectorAll('[data-test-reset]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = normalizeCode(btn.dataset.testReset);
+        const targetStu = lookupStudentByCode(code);
+        if (!targetStu) return;
+        const prevEpoch = Number((targetStu.artLevelProgress && targetStu.artLevelProgress._resetEpoch) || 0);
+        const resetEpoch = Math.max(Date.now(), prevEpoch + 1);
+        resetStudentProgressToZero(targetStu, { preserveAssignments: true, resetEpoch });
+        state.practiceLogs = (state.practiceLogs || []).filter((l) => normalizeCode(l.code) !== code);
+        saveState();
+        render();
+
+        if (window.FungCloud && window.FungCloud.isConnected()) {
+          try {
+            const res = await window.FungCloud.adminCall('admin_reset_single_student', adminPasswordSession, {
+              code,
+              preserveAssignments: true,
+              resetEpoch
+            });
+            if (!res || !res.ok) {
+              await window.FungCloud.syncStudent(targetStu);
+            }
+          } catch (err) {}
+        }
+        showToast(`已重設測試編號 ${code} 為 0（保留指派任務；下次登入會再顯示首次歡迎與領養頁）！`, true);
+      });
+    });
+
     document.querySelectorAll('[data-open-assign]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        adminAssignTargetCode = btn.dataset.openAssign;
+        const targetCode = normalizeCode(btn.dataset.openAssign);
+        lookupStudentByCode(targetCode, { autoCreateTest: true });
+        adminAssignTargetCode = targetCode;
         adminCheckTargetCode = null;
         adminDrawerQrCode = null;
-        adminSubTab = 'students';
+        adminSubTab = isTestCode(targetCode) ? 'test_ids' : 'students';
         render();
       });
     });
@@ -9589,10 +10310,12 @@
 
     document.querySelectorAll('[data-open-check]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        adminCheckTargetCode = btn.dataset.openCheck;
+        const targetCode = normalizeCode(btn.dataset.openCheck);
+        lookupStudentByCode(targetCode, { autoCreateTest: true });
+        adminCheckTargetCode = targetCode;
         adminAssignTargetCode = null;
         adminDrawerQrCode = null;
-        adminSubTab = 'students';
+        adminSubTab = isTestCode(targetCode) ? 'test_ids' : 'students';
         render();
       });
     });
@@ -9610,7 +10333,7 @@
     };
 
     const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false, narLevelVal = '') => {
-      const targetStu = lookupStudentByCode(adminAssignTargetCode);
+      const targetStu = lookupStudentByCode(adminAssignTargetCode, { autoCreateTest: true });
       if (!targetStu) return;
       ensureStudentWeekFresh(targetStu);
       if (!targetStu.artLevelProgress) targetStu.artLevelProgress = {};
@@ -9634,7 +10357,15 @@
       if (weeklyTargetVal) targetStu.weeklyTarget = Number(weeklyTargetVal);
       saveState();
       if (window.FungCloud && window.FungCloud.isConnected()) {
-        window.FungCloud.adminCall('admin_update_student', adminPasswordSession, { student: targetStu });
+        window.FungCloud.adminCall('admin_update_student', adminPasswordSession, { student: targetStu })
+          .then((res) => {
+            if (res && !res.ok && isTestCode(targetStu.code)) {
+              return window.FungCloud.syncStudent(targetStu).then(() =>
+                window.FungCloud.adminCall('admin_update_student', adminPasswordSession, { student: targetStu })
+              );
+            }
+          })
+          .catch(() => {});
       }
       if (sendNotice && targets.length > 0) {
         const noticeText = buildParentHomeworkNotice(targetStu, targets, weeklyTargetVal || targetStu.weeklyTarget || 3);
@@ -10085,28 +10816,31 @@
     const btnExportCsv = document.getElementById('btn-export-csv');
     if (btnExportCsv) {
       btnExportCsv.addEventListener('click', () => {
-        const rows = [['學生編號', '年級', '顯示名稱', '寵物', '本週指定任務', '本週完成次數', '本週目標', '總練習次數', '能量星', '故事完成', '已解鎖地標']];
-        state.students.forEach((s) => {
-          rows.push([
-            s.code,
-            s.grade,
-            formatStudentDisplay(s),
-            getPetMeta(s.petId).name,
-            (s.assignedTargets || []).join('|') || '全部開放',
-            s.weeklySessions || 0,
-            s.weeklyTarget || 3,
-            s.totalSessions,
-            s.stars,
-            s.narrativeDone || 0,
-            s.unlockedLandmarks.length
-          ]);
-        });
+        const rows = [['學生編號', '年級', '顯示名稱', '寵物', '首次領養', '本週指定任務', '本週完成次數', '本週目標', '總練習次數', '能量星', '故事完成', '已解鎖地標']];
+        state.students
+          .filter((s) => !isTestStudent(s))
+          .forEach((s) => {
+            rows.push([
+              s.code,
+              s.grade,
+              formatStudentDisplay(s),
+              getPetMeta(s.petId).name,
+              isStudentOnboarded(s) ? '已完成' : '待首次登入',
+              (s.assignedTargets || []).join('|') || '全部開放',
+              s.weeklySessions || 0,
+              s.weeklyTarget || 3,
+              s.totalSessions,
+              s.stars,
+              s.narrativeDone || 0,
+              s.unlockedLandmarks.length
+            ]);
+          });
         const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
         a.download = 'fung-sir-118-students-progress.csv';
         a.click();
-        showToast('已匯出學生進度 CSV 報告！');
+        showToast('已匯出 118 位正式學生進度 CSV 報告！');
       });
     }
 
@@ -10115,9 +10849,52 @@
       btnExportJson.addEventListener('click', () => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-        a.download = 'fung-sir-st-backup-v3.json';
+        a.download = 'fung-sir-st-backup-v5.json';
         a.click();
         showToast('已匯出完整備份 JSON！');
+      });
+    }
+
+    const btnResetAll26 = document.getElementById('btn-reset-all-26');
+    if (btnResetAll26) {
+      btnResetAll26.addEventListener('click', async () => {
+        const ok = window.confirm('確定要清空全部 118 位 26xxx 正式學生的星星、寵物及練習進度，讓學生由 0 開始嗎？（馮Sir已指派的本週任務將會保留）');
+        if (!ok) return;
+        const maxPrevEpoch = state.students.reduce((mx, s) => {
+          if (!/^26\d{3}$/.test(normalizeCode(s.code))) return mx;
+          const ep = Number((s.artLevelProgress && s.artLevelProgress._resetEpoch) || 0);
+          return Math.max(mx, ep);
+        }, 0);
+        const resetEpoch = Math.max(Date.now(), maxPrevEpoch + 1);
+        let resetCount = 0;
+        state.students.forEach((s) => {
+          if (/^26\d{3}$/.test(normalizeCode(s.code))) {
+            resetStudentProgressToZero(s, { preserveAssignments: true, resetEpoch });
+            resetCount += 1;
+          }
+        });
+        state.practiceLogs = (state.practiceLogs || []).filter((l) => !/^26\d{3}$/.test(normalizeCode(l.code)));
+        saveState();
+        render();
+
+        if (window.FungCloud && window.FungCloud.isConnected()) {
+          showToast('正在清空本機及 Google Sheets 全部 26xxx 學生進度...');
+          try {
+            const res = await window.FungCloud.adminCall('admin_reset_26_students', adminPasswordSession, {
+              preserveAssignments: true,
+              resetEpoch
+            });
+            if (res && res.ok) {
+              showToast(`已清空全部 ${res.resetCount || resetCount} 位 26xxx 學生數據（已保留指派任務），準備可分享予家長！`, true);
+            } else {
+              showToast('本機 26xxx 已清空！請同步更新 Code.gs 並於 Apps Script 執行一次 resetAll26Students() 清空雲端舊星星。');
+            }
+          } catch (err) {
+            showToast('本機 26xxx 已清空；雲端連線失敗，請稍後重試或於 Apps Script 執行 resetAll26Students()。');
+          }
+        } else {
+          showToast(`已清空全部 ${resetCount} 位 26xxx 正式學生數據（由 0 開始，已保留指派任務）！`, true);
+        }
       });
     }
 
@@ -10125,10 +10902,11 @@
     if (btnResetDemo) {
       btnResetDemo.addEventListener('click', () => {
         localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(RECENT_LOGINS_KEY);
         state = loadState();
         saveState();
         render();
-        showToast('已重設為初始學生預設資料！');
+        showToast('已重設為全新初始預設資料（所有學生由 0 開始）！');
       });
     }
   }
@@ -10180,7 +10958,9 @@
     if (Array.isArray(boot.articles) && boot.articles.length > 0) state.parentArticles = boot.articles;
     if (Array.isArray(boot.resources) && boot.resources.length > 0) state.resources = boot.resources;
     if (Array.isArray(boot.leaderboard)) {
-      state.cloudLeaderboard = boot.leaderboard.filter((row) => row.grade !== '試用' && row.code !== '03489');
+      state.cloudLeaderboard = boot.leaderboard.filter(
+        (row) => !isTestCode(row.code) && row.grade !== '試用' && row.grade !== '測試'
+      );
     }
     if (Array.isArray(boot.customWords)) {
       boot.customWords.forEach((w) => {
@@ -10205,6 +10985,10 @@
       const bootStu = getCurrentStudent();
       if (bootStu) {
         checkPetNapOnLogin(bootStu);
+        if (!isStudentOnboarded(bootStu) && currentTab !== 'login' && currentTab !== 'admin') {
+          initOnboardingDraft(bootStu);
+          currentTab = 'onboarding';
+        }
         saveState();
       }
     }

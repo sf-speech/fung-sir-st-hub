@@ -32,9 +32,11 @@ window.FungQR = (function () {
       window.location.href.split('?')[0];
 
     const normalizedBase = cleanBase.split('?')[0];
-    const filtered = (students || []).filter(
-      (s) => !s.isTestAccount && s.code !== '03489' && s.grade !== '試用' && (gradeFilter === 'ALL' || s.grade === gradeFilter)
-    );
+    const filtered = (students || []).filter((s) => {
+      const codeStr = String(s.code || '').padStart(5, '0');
+      const isTest = Boolean(s.isTestAccount || s.grade === '試用' || s.grade === '測試' || codeStr === '03489' || /^05\d{3}$/.test(codeStr));
+      return !isTest && (gradeFilter === 'ALL' || s.grade === gradeFilter);
+    });
 
     if (filtered.length === 0) {
       return '<p style="color:var(--ink-500);">未有符合篩選年級的學生編號。</p>';

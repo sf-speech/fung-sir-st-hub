@@ -10,6 +10,8 @@
 
 var DEFAULT_ADMIN_PASSWORD = 'fung2026';
 var TEST_STUDENT_CODE = '03489';
+var DEFAULT_TEST_CODES = ['05000', '05001', '05002'];
+var LAUNCH_RESET_EPOCH = 1700000000000;
 
 var ALL_118_CODES = [
   '26111', '26112', '26113', '26114', '26115', '26116', '26117',
@@ -67,6 +69,57 @@ var STUDENT_HEADERS = [
   'completedStoriesJson', 'lastActive'
 ];
 
+function isTestRangeCode_(raw) {
+  var c = normalizeCode_(raw);
+  return /^05\d{3}$/.test(c);
+}
+
+function isTestCode_(raw) {
+  var c = normalizeCode_(raw);
+  return /^05\d{3}$/.test(c) || c === TEST_STUDENT_CODE;
+}
+
+function buildFreshProgressJson_(resetEpoch, preservedExtra) {
+  var base = {
+    _onboardingDone: false,
+    _resetEpoch: Number(resetEpoch || LAUNCH_RESET_EPOCH),
+    _petCare: {
+      xp: 0,
+      level: 1,
+      inventory: { sound_candy: 0, story_book: 0, sentence_block: 0 },
+      unlockedAccessories: ['acc_school_cap'],
+      equipped: { head: 'none', face: 'none', aura: 'none' },
+      lastLoginDate: '',
+      isNapping: false,
+      weeklyChestClaimedWeek: ''
+    },
+    _cookedFoods: {}
+  };
+  if (preservedExtra) {
+    if (preservedExtra._narrativeLevel) base._narrativeLevel = preservedExtra._narrativeLevel;
+    if (preservedExtra._narrativeLevelEditedAt) base._narrativeLevelEditedAt = preservedExtra._narrativeLevelEditedAt;
+    if (preservedExtra._assignedStoryHistory) base._assignedStoryHistory = preservedExtra._assignedStoryHistory;
+  }
+  return JSON.stringify(base);
+}
+
+function buildFreshStudentRow_(code, grade, pet, adj, weekKey, resetEpoch) {
+  var norm = normalizeCode_(code);
+  var num = Math.abs(parseInt(norm, 10) || 0);
+  var usePet = pet || PET_SEEDS[num % PET_SEEDS.length];
+  var useAdj = adj || ADJECTIVE_SEEDS[(num * 3 + Math.floor(num / PET_SEEDS.length)) % ADJECTIVE_SEEDS.length];
+  var useGrade = grade || (isTestCode_(norm) ? '測試' : ('P' + norm.charAt(2)));
+  return [
+    norm, useGrade, useAdj, usePet.animal, usePet.id, 0,
+    weekKey || getCurrentHKWeekKey_(), 0, 3, '[]',
+    0, '[]', '[]',
+    '', 60, 65, 'none',
+    'school', '["none"]', '["school"]',
+    '{}', buildFreshProgressJson_(resetEpoch, null), 0,
+    '[]', '尚未登入'
+  ];
+}
+
 /**
  * 設定或更改馮Sir後台管理員密碼（只會保存在 Google 伺服器端，絕不會公開於網頁程式碼）
  */
@@ -85,7 +138,7 @@ function getAdminPassword_() {
 }
 
 /**
- * 初始化所有 Google Sheet 分頁與 118 位學生預設紀錄
+ * 初始化所有 Google Sheet 分頁與 118 位學生預設紀錄（全部由 0 開始）
  */
 function setupSheets() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -98,25 +151,14 @@ function setupSheets() {
       var pet = PET_SEEDS[idx % PET_SEEDS.length];
       var adj = ADJECTIVE_SEEDS[(idx * 3 + Math.floor(idx / PET_SEEDS.length)) % ADJECTIVE_SEEDS.length];
       var grade = 'P' + code.charAt(2);
-      return [
-        String(code), grade, adj, pet.animal, pet.id, 5,
-        weekKey, 0, 3, '[]',
-        0, '[]', '[]',
-        '', 80, 85, 'none',
-        'school', '["none"]', '["school"]',
-        '{}', '{}', 0,
-        '[]', '尚未登入'
-      ];
+      return buildFreshStudentRow_(code, grade, pet, adj, weekKey, LAUNCH_RESET_EPOCH);
     });
-    rows.push([
-      TEST_STUDENT_CODE, '試用', '勇敢', '柴犬', 'shiba', 16,
-      weekKey, 1, 3, '["星期一"]',
-      3, '[]', '[]',
-      '', 80, 85, 'wizard',
-      'school', '["none","wizard"]', '["school","cafe"]',
-      '{}', '{}', 0,
-      '[]', '馮Sir獨立試用編號'
-    ]);
+    DEFAULT_TEST_CODES.forEach(function (tCode, tIdx) {
+      var pet = PET_SEEDS[(tIdx + 1) % PET_SEEDS.length];
+      var adj = ADJECTIVE_SEEDS[(tIdx * 2) % ADJECTIVE_SEEDS.length];
+      rows.push(buildFreshStudentRow_(tCode, '測試', pet, adj, weekKey, LAUNCH_RESET_EPOCH));
+    });
+    rows.push(buildFreshStudentRow_(TEST_STUDENT_CODE, '測試', { id: 'shiba', animal: '柴犬' }, '勇敢', weekKey, LAUNCH_RESET_EPOCH));
     studentsSheet.getRange(2, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
   }
 
@@ -133,7 +175,7 @@ function setupSheets() {
   var settingsSheet = ensureSheet_(ss, 'Settings', ['key', 'value']);
   if (settingsSheet.getLastRow() <= 1) {
     settingsSheet.getRange(2, 1, 1, 2).setValues([
-      ['fungSirMessage', '各位同學和家長你好！我是馮Sir。\n每星期只需抽出 3 次、每次 5 分鐘，掃描手冊 QR 通行證或輸入 5 位學生編號登入。\n先完成本週指定任務，即可解鎖全部練習，並累積「語言能量星」照顧專屬魔法寵物！\n如遇到任何問題，歡迎隨時使用「私密聯絡馮Sir」通知我，我會經手冊或電話跟進。']
+      ['fungSirMessage', '各位家長及同學你好！我是馮Sir。\n每星期只需抽出 3 天、每次 5 分鐘，掃描手冊 QR 通行證或輸入 5 位學生編號登入，\n先完成本週指定任務，即可解鎖全部練習，並累積「語言能量星」照顧專屬的魔法寵物！\n如遇任何疑問，歡迎透過「私密聯絡馮Sir」留言，我會經手冊或電話跟進。']
     ]);
   }
 
@@ -156,7 +198,7 @@ function setupSheets() {
     PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', DEFAULT_ADMIN_PASSWORD);
   }
 
-  return '已成功建立魔法言語小天地全部 7 個分頁與 118 個學生編號！';
+  return '已成功建立魔法言語小天地全部 7 個分頁與 118 個學生編號（由 0 開始）！';
 }
 
 function ensureSheet_(ss, name, headers) {
@@ -314,6 +356,13 @@ function doGet(e) {
           return jsonOut_({ ok: true, weekKey: getCurrentHKWeekKey_(), student: rowToStudent_(rows[i]) });
         }
       }
+      if (isTestCode_(code)) {
+        var newTestRow = buildFreshStudentRow_(code, '測試', null, null, getCurrentHKWeekKey_(), LAUNCH_RESET_EPOCH);
+        var nextTestRowIdx = stuSheet.getLastRow() + 1;
+        stuSheet.getRange(nextTestRowIdx, 1).setNumberFormat('@');
+        stuSheet.getRange(nextTestRowIdx, 1, 1, STUDENT_HEADERS.length).setValues([newTestRow]);
+        return jsonOut_({ ok: true, weekKey: getCurrentHKWeekKey_(), student: rowToStudent_(newTestRow) });
+      }
       return jsonOut_({ ok: false, error: '找不到學生編號' });
     }
 
@@ -355,7 +404,7 @@ function doGet(e) {
     var totalStudentStars = 0;
     sRows.forEach(function (r) {
       var stu = rowToStudent_(r);
-      if (stu.code === TEST_STUDENT_CODE || stu.grade === '試用') return;
+      if (isTestCode_(stu.code) || stu.grade === '試用' || stu.grade === '測試') return;
       totalStudentStars += stu.stars;
       leaderboard.push({
         grade: stu.grade,
@@ -395,6 +444,99 @@ function doGet(e) {
   }
 }
 
+function resetStudentObjToZero_(existing, preserveAssignments, resetEpoch) {
+  var keepAssign = preserveAssignments !== false;
+  var prevProg = (existing && existing.artLevelProgress && typeof existing.artLevelProgress === 'object')
+    ? existing.artLevelProgress
+    : {};
+  var freshProg = JSON.parse(buildFreshProgressJson_(resetEpoch, keepAssign ? prevProg : null));
+
+  existing.stars = 0;
+  existing.weeklyWeekKey = getCurrentHKWeekKey_();
+  existing.weeklySessions = 0;
+  existing.weeklyDays = [];
+  existing.weeklyCompletedTargets = [];
+  existing.completedAssignedWeek = '';
+  existing.totalSessions = 0;
+  if (!keepAssign) {
+    existing.assignedTargets = [];
+    existing.weeklyTarget = 3;
+  }
+  existing.petHunger = 60;
+  existing.petMood = 65;
+  existing.equippedHat = 'none';
+  existing.equippedBg = 'school';
+  existing.ownedHats = ['none'];
+  existing.unlockedLandmarks = ['school'];
+  existing.artStats = {};
+  existing.artLevelProgress = freshProg;
+  existing.narrativeDone = 0;
+  existing.completedStories = [];
+  existing.lastActive = '尚未登入';
+  return existing;
+}
+
+function clearPracticeLogsByCodePredicate_(ss, shouldDeleteCodeFn) {
+  var logSheet = ss.getSheetByName('PracticeLogs');
+  if (!logSheet || logSheet.getLastRow() <= 1) return 0;
+  var rows = logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 8).getValues();
+  var kept = [];
+  var deletedCount = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var c = normalizeCode_(rows[i][1]);
+    if (shouldDeleteCodeFn(c)) {
+      deletedCount += 1;
+    } else {
+      kept.push(rows[i]);
+    }
+  }
+  if (deletedCount > 0) {
+    logSheet.getRange(2, 1, logSheet.getLastRow() - 1, 8).clearContent();
+    if (kept.length > 0) {
+      logSheet.getRange(2, 2).setNumberFormat('@');
+      logSheet.getRange(2, 1, kept.length, 8).setValues(kept);
+    }
+  }
+  return deletedCount;
+}
+
+function resetAll26StudentsInternal_(ss, preserveAssignments, resetEpoch) {
+  var epochVal = Number(resetEpoch || Date.now());
+  var stuSheet = ss.getSheetByName('Students');
+  var resetCount = 0;
+  if (stuSheet && stuSheet.getLastRow() > 1) {
+    var rows = stuSheet.getRange(2, 1, stuSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues();
+    for (var i = 0; i < rows.length; i++) {
+      var normCode = normalizeCode_(rows[i][0]);
+      if (/^26\d{3}$/.test(normCode)) {
+        var obj = rowToStudent_(rows[i]);
+        resetStudentObjToZero_(obj, preserveAssignments, epochVal);
+        rows[i] = studentToRow_(obj);
+        resetCount += 1;
+      }
+    }
+    if (resetCount > 0) {
+      stuSheet.getRange(2, 1).setNumberFormat('@');
+      stuSheet.getRange(2, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
+    }
+  }
+  var deletedLogs = clearPracticeLogsByCodePredicate_(ss, function (c) {
+    return /^26\d{3}$/.test(c);
+  });
+  return { ok: true, resetCount: resetCount, deletedLogs: deletedLogs, resetEpoch: epochVal };
+}
+
+/**
+ * 馮Sir課前發佈專用：直接於 Google Apps Script 執行一次，即可將試算表內全部 26xxx 學生進度清空由 0 開始（保留已指派任務）。
+ */
+function resetAll26Students() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var res = resetAll26StudentsInternal_(ss, true, Date.now());
+  var msg = '已清空全部 ' + res.resetCount + ' 位 26xxx 學生數據（由 0 開始並保留指派任務），清除 ' + res.deletedLogs + ' 筆舊練習紀錄！';
+  Logger.log(msg);
+  return msg;
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
@@ -408,6 +550,7 @@ function doPost(e) {
       var stu = data.student;
       if (!stu || !stu.code) return jsonOut_({ ok: false, error: '無效學生資料' });
       stu.code = normalizeCode_(stu.code);
+      if (isTestCode_(stu.code)) stu.grade = '測試';
       var stuSheet = ss.getSheetByName('Students');
       var rows = (stuSheet.getLastRow() > 1)
         ? stuSheet.getRange(2, 1, stuSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues()
@@ -531,10 +674,65 @@ function doPost(e) {
             if (patch.adjective !== undefined) existing.adjective = patch.adjective;
             if (patch.petId !== undefined) existing.petId = patch.petId;
             if (patch.animal !== undefined) existing.animal = patch.animal;
+            if (patch.artLevelProgress !== undefined && typeof patch.artLevelProgress === 'object') {
+              existing.artLevelProgress = patch.artLevelProgress;
+            }
             sSheet.getRange(j + 2, 1).setNumberFormat('@');
             sSheet.getRange(j + 2, 1, 1, STUDENT_HEADERS.length).setValues([studentToRow_(existing)]);
             return jsonOut_({ ok: true, student: existing });
           }
+        }
+        if (isTestCode_(normPatchCode)) {
+          var freshRow = buildFreshStudentRow_(normPatchCode, '測試', null, null, getCurrentHKWeekKey_(), LAUNCH_RESET_EPOCH);
+          var newObj = rowToStudent_(freshRow);
+          if (patch.assignedTargets !== undefined) newObj.assignedTargets = patch.assignedTargets;
+          if (patch.weeklyTarget !== undefined) newObj.weeklyTarget = Number(patch.weeklyTarget);
+          if (patch.adjective !== undefined) newObj.adjective = patch.adjective;
+          if (patch.petId !== undefined) newObj.petId = patch.petId;
+          if (patch.animal !== undefined) newObj.animal = patch.animal;
+          if (patch.artLevelProgress !== undefined && typeof patch.artLevelProgress === 'object') {
+            newObj.artLevelProgress = patch.artLevelProgress;
+          }
+          var appendIdx = sSheet.getLastRow() + 1;
+          sSheet.getRange(appendIdx, 1).setNumberFormat('@');
+          sSheet.getRange(appendIdx, 1, 1, STUDENT_HEADERS.length).setValues([studentToRow_(newObj)]);
+          return jsonOut_({ ok: true, student: newObj });
+        }
+        return jsonOut_({ ok: false, error: '找不到學生編號' });
+      }
+
+      if (action === 'admin_reset_26_students') {
+        var preserve26 = data.preserveAssignments !== false;
+        var epoch26 = Number(data.resetEpoch || Date.now());
+        var reset26Res = resetAll26StudentsInternal_(ss, preserve26, epoch26);
+        return jsonOut_(reset26Res);
+      }
+
+      if (action === 'admin_reset_single_student') {
+        var singleCode = normalizeCode_(data.code);
+        if (!singleCode) return jsonOut_({ ok: false, error: '缺少學生編號' });
+        var preserveSingle = data.preserveAssignments !== false;
+        var epochSingle = Number(data.resetEpoch || Date.now());
+        var singleSheet = ss.getSheetByName('Students');
+        var singleRows = (singleSheet && singleSheet.getLastRow() > 1)
+          ? singleSheet.getRange(2, 1, singleSheet.getLastRow() - 1, STUDENT_HEADERS.length).getValues()
+          : [];
+        for (var sr = 0; sr < singleRows.length; sr++) {
+          if (normalizeCode_(singleRows[sr][0]) === singleCode) {
+            var sObj = rowToStudent_(singleRows[sr]);
+            resetStudentObjToZero_(sObj, preserveSingle, epochSingle);
+            singleSheet.getRange(sr + 2, 1).setNumberFormat('@');
+            singleSheet.getRange(sr + 2, 1, 1, STUDENT_HEADERS.length).setValues([studentToRow_(sObj)]);
+            clearPracticeLogsByCodePredicate_(ss, function (c) { return c === singleCode; });
+            return jsonOut_({ ok: true, student: sObj });
+          }
+        }
+        if (isTestCode_(singleCode)) {
+          var createdRow = buildFreshStudentRow_(singleCode, '測試', null, null, getCurrentHKWeekKey_(), epochSingle);
+          var writeIdx = singleSheet.getLastRow() + 1;
+          singleSheet.getRange(writeIdx, 1).setNumberFormat('@');
+          singleSheet.getRange(writeIdx, 1, 1, STUDENT_HEADERS.length).setValues([createdRow]);
+          return jsonOut_({ ok: true, student: rowToStudent_(createdRow) });
         }
         return jsonOut_({ ok: false, error: '找不到學生編號' });
       }

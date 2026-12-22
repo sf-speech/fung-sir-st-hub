@@ -29,149 +29,129 @@ window.FUNG_STUDENT_CODES = [
 ];
 
 window.FUNG_TEST_CODE = '03489';
+window.FUNG_TEST_CODE_MIN = 5000;
+window.FUNG_TEST_CODE_MAX = 5999;
+window.FUNG_DEFAULT_TEST_CODES = ['05000', '05001', '05002'];
+window.FUNG_LAUNCH_RESET_EPOCH = 1700000000000;
 
-window.buildInitialStudents = function (pets, adjectives, weekKey, withDemoData = true) {
-  const safeWeek = weekKey || '2026-W50';
+window.isFungTestRangeCode = function (raw) {
+  const s = String(raw === null || raw === undefined ? '' : raw).replace(/\D/g, '').trim();
+  if (!s) return false;
+  const c = s.length <= 5 ? s.padStart(5, '0') : s;
+  return /^05\d{3}$/.test(c);
+};
+
+window.isFungTestCode = function (raw) {
+  const s = String(raw === null || raw === undefined ? '' : raw).replace(/\D/g, '').trim();
+  if (!s) return false;
+  const c = s.length <= 5 ? s.padStart(5, '0') : s;
+  return /^05\d{3}$/.test(c) || c === '03489';
+};
+
+window.createFreshStudentRecord = function (code, pets, adjectives, currentWeekKey, opts = {}) {
+  const digits = String(code === null || code === undefined ? '' : code).replace(/\D/g, '').trim();
+  const clean = digits.length <= 5 ? digits.padStart(5, '0') : digits;
+  const isTest = Boolean(opts.isTestAccount || window.isFungTestCode(clean));
+  const safeWeek = currentWeekKey || '2026-W51';
+  const safePets = Array.isArray(pets) && pets.length > 0 ? pets : [{ id: 'shiba', animal: '柴犬' }];
+  const safeAdjs = Array.isArray(adjectives) && adjectives.length > 0 ? adjectives : ['勇敢'];
+  const numIdx = Math.abs(parseInt(clean, 10) || 0);
+  const defaultPet = safePets[numIdx % safePets.length];
+  const defaultAdj = safeAdjs[(numIdx * 3 + Math.floor(numIdx / safePets.length)) % safeAdjs.length];
+
+  const petObj = opts.petId
+    ? safePets.find((p) => p.id === opts.petId) || defaultPet
+    : defaultPet;
+
+  const gradeNum = clean.charAt(2) || '1';
+  const defaultGrade = isTest ? '測試' : /^26[1-6]/.test(clean) ? `P${gradeNum}` : 'P1';
+  const resetEpoch = Number(opts.resetEpoch || window.FUNG_LAUNCH_RESET_EPOCH);
+
+  return {
+    code: clean,
+    grade: opts.grade || defaultGrade,
+    adjective: opts.adjective || defaultAdj,
+    animal: opts.animal || petObj.animal,
+    petId: opts.petId || petObj.id,
+    stars: 0,
+    weeklyWeekKey: safeWeek,
+    weeklySessions: 0,
+    weeklyTarget: Number(opts.weeklyTarget || 3),
+    weeklyDays: [],
+    totalSessions: 0,
+    assignedTargets: Array.isArray(opts.assignedTargets) ? opts.assignedTargets.slice() : [],
+    weeklyCompletedTargets: [],
+    completedAssignedWeek: '',
+    petHunger: 60,
+    petMood: 65,
+    equippedHat: 'none',
+    equippedBg: 'school',
+    ownedHats: ['none'],
+    unlockedLandmarks: ['school'],
+    artStats: {},
+    artLevelProgress: {
+      _onboardingDone: Boolean(opts.onboardingDone),
+      _resetEpoch: resetEpoch,
+      _petCare: {
+        xp: 0,
+        level: 1,
+        inventory: { sound_candy: 0, story_book: 0, sentence_block: 0 },
+        unlockedAccessories: ['acc_school_cap'],
+        equipped: { head: 'none', face: 'none', aura: 'none' },
+        lastLoginDate: '',
+        isNapping: false,
+        weeklyChestClaimedWeek: ''
+      },
+      _cookedFoods: {}
+    },
+    narrativeDone: 0,
+    completedStories: [],
+    lastActive: '尚未登入',
+    lastNicknameChangeDate: '',
+    isTestAccount: isTest
+  };
+};
+
+window.buildInitialStudents = function (pets, adjectives, weekKey, withDemoData = false) {
+  const safeWeek = weekKey || '2026-W51';
   const students = window.FUNG_STUDENT_CODES.map((code, idx) => {
     const pet = pets[idx % pets.length];
     const adj = adjectives[(idx * 3 + Math.floor(idx / pets.length)) % adjectives.length];
     const gradeNum = code.charAt(2) || '1';
-    return {
-      code,
+    return window.createFreshStudentRecord(code, pets, adjectives, safeWeek, {
       grade: `P${gradeNum}`,
-      adjective: adj,
-      animal: pet.animal,
       petId: pet.id,
-      stars: 5,
-      weeklyWeekKey: safeWeek,
-      weeklySessions: 0,
-      weeklyTarget: 3,
-      weeklyDays: [],
-      totalSessions: 0,
-      assignedTargets: [],
-      weeklyCompletedTargets: [],
-      completedAssignedWeek: '',
-      petHunger: 80,
-      petMood: 85,
-      equippedHat: 'none',
-      equippedBg: 'school',
-      ownedHats: ['none'],
-      unlockedLandmarks: ['school'],
-      artStats: {},
-      artLevelProgress: {},
-      narrativeDone: 0,
-      completedStories: [],
-      lastActive: '尚未登入'
-    };
-  });
-
-  if (withDemoData) {
-    const demoPatches = {
-      '26111': {
-        adjective: '勇敢',
-        petId: 'dolphin',
-        animal: '海豚',
-        stars: 14,
-        weeklySessions: 2,
-        weeklyDays: ['星期一', '星期三'],
-        totalSessions: 5,
-        assignedTargets: ['g-initial'],
-        equippedHat: 'wizard',
-        ownedHats: ['none', 'wizard'],
-        unlockedLandmarks: ['school', 'cafe'],
-        artStats: { 'g-initial': { right: 8, tryAgain: 2 } },
-        narrativeDone: 1,
-        lastActive: '今天'
-      },
-      '26211': {
-        adjective: '開心',
-        petId: 'panda',
-        animal: '熊貓',
-        stars: 18,
-        weeklySessions: 3,
-        weeklyDays: ['星期一', '星期二', '星期四'],
-        totalSessions: 9,
-        assignedTargets: [],
-        equippedHat: 'eggtart',
-        equippedBg: 'cafe',
-        ownedHats: ['none', 'eggtart'],
-        unlockedLandmarks: ['school', 'cafe', 'tram'],
-        artStats: { 'z-initial': { right: 12, tryAgain: 1 } },
-        narrativeDone: 2,
-        lastActive: '今天'
-      },
-      '26411': {
-        adjective: '聰明',
-        petId: 'shiba',
-        animal: '柴犬',
-        stars: 26,
-        weeklySessions: 4,
-        weeklyDays: ['星期一', '星期二', '星期三', '星期五'],
-        totalSessions: 14,
-        assignedTargets: ['story-01', 'story-02'],
-        equippedHat: 'tram',
-        equippedBg: 'tram',
-        ownedHats: ['none', 'wizard', 'tram'],
-        unlockedLandmarks: ['school', 'cafe', 'tram', 'ferry'],
-        artStats: { 'd-initial': { right: 14, tryAgain: 1 } },
-        narrativeDone: 4,
-        lastActive: '昨天'
-      },
-      '26511': {
-        adjective: '努力',
-        petId: 'penguin',
-        animal: '企鵝',
-        stars: 22,
-        weeklySessions: 3,
-        weeklyDays: ['星期一', '星期三', '星期四'],
-        totalSessions: 11,
-        assignedTargets: [],
-        equippedHat: 'crown',
-        equippedBg: 'ferry',
-        ownedHats: ['none', 'crown'],
-        unlockedLandmarks: ['school', 'cafe', 'tram', 'ferry'],
-        artStats: { 'n-final': { right: 13, tryAgain: 2 } },
-        narrativeDone: 3,
-        lastActive: '今天'
-      }
-    };
-
-    students.forEach((stu) => {
-      if (demoPatches[stu.code]) {
-        Object.assign(stu, demoPatches[stu.code]);
-      }
+      animal: pet.animal,
+      adjective: adj,
+      isTestAccount: false
     });
-  }
-
-  // 馮Sir專用學生介面獨立試用編號 03489（無論連線或離線皆可使用，且不列入學生努力榜）
-  students.push({
-    code: window.FUNG_TEST_CODE,
-    grade: '試用',
-    adjective: '勇敢',
-    animal: '柴犬',
-    petId: 'shiba',
-    stars: 16,
-    weeklyWeekKey: safeWeek,
-    weeklySessions: 1,
-    weeklyTarget: 3,
-    weeklyDays: ['星期一'],
-    totalSessions: 3,
-    assignedTargets: [],
-    weeklyCompletedTargets: [],
-    completedAssignedWeek: '',
-    petHunger: 80,
-    petMood: 85,
-    equippedHat: 'wizard',
-    equippedBg: 'school',
-    ownedHats: ['none', 'wizard'],
-    unlockedLandmarks: ['school', 'cafe'],
-    artStats: {},
-    artLevelProgress: {},
-    narrativeDone: 0,
-    completedStories: [],
-    isTestAccount: true,
-    lastActive: '馮Sir獨立試用編號'
   });
+
+  // 預置 05000–05999 測試編號代表帳號（與正式 26xxx 學生完全分開，專供馮Sir測試派功課與新功能）
+  window.FUNG_DEFAULT_TEST_CODES.forEach((tCode, tIdx) => {
+    const pet = pets[(tIdx + 1) % pets.length];
+    const adj = adjectives[(tIdx * 2) % adjectives.length];
+    students.push(
+      window.createFreshStudentRecord(tCode, pets, adjectives, safeWeek, {
+        grade: '測試',
+        petId: pet.id,
+        animal: pet.animal,
+        adjective: adj,
+        isTestAccount: true
+      })
+    );
+  });
+
+  // 保留舊版試用編號 03489 以兼容舊連結，並歸入測試編號池（不列入全校學生努力榜）
+  students.push(
+    window.createFreshStudentRecord(window.FUNG_TEST_CODE, pets, adjectives, safeWeek, {
+      grade: '測試',
+      petId: 'shiba',
+      animal: '柴犬',
+      adjective: '勇敢',
+      isTestAccount: true
+    })
+  );
 
   return students;
 };

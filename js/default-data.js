@@ -34,8 +34,6 @@ window.FUNG_DEFAULT_DATA = (function () {
     return `${utcDate.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
   }
 
-  const hasCloud = Boolean(window.FUNG_CONFIG && window.FUNG_CONFIG.appsScriptUrl);
-
   return {
     settings: {
       fungSirMessage:
@@ -44,7 +42,7 @@ window.FUNG_DEFAULT_DATA = (function () {
 
     pets,
     adjectives,
-    students: window.buildInitialStudents(pets, adjectives, getCurrentHKWeekKey(), !hasCloud),
+    students: window.buildInitialStudents(pets, adjectives, getCurrentHKWeekKey(), false),
     articulationGroups: window.FUNG_ARTICULATION_GROUPS || [],
     stories: window.FUNG_STORIES || [],
 
@@ -459,40 +457,7 @@ window.FUNG_DEFAULT_DATA = (function () {
       { id: 'res-3', category: '繪本共讀', title: '香港公共圖書館兒童電子繪本', desc: '免費借閱廣東話及中文故事繪本，配合 8 元素練習講故事。', url: 'https://www.hkpl.gov.hk/' }
     ],
 
-    parentMessages: hasCloud
-      ? []
-      : [
-          {
-            id: 'msg-demo-03489-1',
-            date: '2026-12-11 18:10',
-            code: '03489',
-            studentDisplay: '試用 - 勇敢的柴犬 (03489)',
-            topic: '家長',
-            sender: 'parent',
-            message: '馮Sir你好！孩子剛才試讀了 /g-/ 家家音單字「雞蛋」，舌位圖十分清晰易明，他練習了 5 次！',
-            status: '已回覆'
-          },
-          {
-            id: 'msg-demo-03489-2',
-            date: '2026-12-11 18:18',
-            code: '03489',
-            studentDisplay: '試用 - 勇敢的柴犬 (03489)',
-            topic: '馮Sir回覆',
-            sender: 'therapist',
-            message: '家長你好！做得非常好！可提醒孩子讀 /g-/ 時舌尖放鬆不要頂住牙齒，下階段可嘗試 L3 雙字詞「蛋糕」。',
-            status: '已回覆'
-          },
-          {
-            id: 'msg-demo-1',
-            date: '2026-12-10 19:20',
-            code: '26111',
-            studentDisplay: 'P1 - 勇敢的海豚 (26111)',
-            topic: '家長',
-            sender: 'parent',
-            message: '馮Sir你好！孩子今天掃描 QR 通行證登入練習了 /g-/ 家家音 L3 雙字詞，能夠自行找出目標字，很有成功感！',
-            status: '未回覆'
-          }
-        ]
+    parentMessages: []
   };
 })();
 
