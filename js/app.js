@@ -537,6 +537,25 @@
   let csBuildPoolOrder = [];
   let csBuildResult = null;
 
+  // Phonetic Radical Word Recognition (魔法認讀訓練) runtime state
+  let rdBankCache = null;
+  let rdBankLoading = false;
+  let rdBankError = '';
+  let rdLevelFilter = 'ALL'; // 'ALL' | '初小' | '中小'
+  let rdActiveFamilyId = null;
+  let rdStage = 'sound'; // 'sound' | 'meaning' | 'sentence'
+  let rdOrder = [];
+  let rdQuestionIdx = 0;
+  let rdOptions = [];
+  let rdSolved = false;
+  let rdWrongChar = null;
+  let rdPickedChar = null;
+  let rdCorrectFirstTry = 0;
+  let rdHadWrongOnCurrent = false;
+  let rdDualColor = true;
+  let rdShowJyutping = false;
+  let rdStageSummary = null;
+
   // Audio playback & Local Recorder state (100% on-device privacy)
   let activeAudioPlayer = null;
   let cachedHkVoice = null;
@@ -695,6 +714,22 @@
     const localLife = (localProg && localProg._lifeChecks) || {};
     if (Object.keys(cloudLife).length > 0 || Object.keys(localLife).length > 0) {
       merged._lifeChecks = { ...cloudLife, ...localLife };
+    }
+    const cloudRd = (cloudProg && cloudProg._readingMastery) || {};
+    const localRd = (localProg && localProg._readingMastery) || {};
+    if (Object.keys(cloudRd).length > 0 || Object.keys(localRd).length > 0) {
+      const mRd = { ...cloudRd };
+      Object.keys(localRd).forEach((fid) => {
+        const cEntry = cloudRd[fid] || {};
+        const lEntry = localRd[fid] || {};
+        const stages = Array.from(new Set([...(cEntry.stages || []), ...(lEntry.stages || [])]));
+        mRd[fid] = {
+          stages,
+          badgeUnlocked: Boolean(cEntry.badgeUnlocked || lEntry.badgeUnlocked || stages.length >= 3),
+          updatedAt: String(lEntry.updatedAt || cEntry.updatedAt || '')
+        };
+      });
+      merged._readingMastery = mRd;
     }
     const cDR = cloudProg && cloudProg._dailyRewards;
     const lDR = localProg && localProg._dailyRewards;
@@ -1073,7 +1108,8 @@
     const dropMap = {
       articulation: 'sound_candy',
       narrative: 'story_book',
-      complex: 'sentence_block'
+      complex: 'sentence_block',
+      reading: 'story_book'
     };
     const dropId = dropMap[activityType] || 'sound_candy';
     pc.inventory[dropId] = Number(pc.inventory[dropId] || 0) + 1;
@@ -1756,7 +1792,7 @@
 
     document.querySelectorAll('.nav-tab, .mb-tab').forEach((btn) => {
       const navKey = btn.dataset.nav;
-      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex') && navKey === 'tasks';
+      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex' || currentTab === 'reading') && navKey === 'tasks';
       btn.classList.toggle('is-active', navKey === currentTab || isTaskChild);
     });
     updateSyncStatusUI();
@@ -2633,7 +2669,7 @@
       { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', artImg: './assets/images/dash_narrative.jpg', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', artImg: './assets/images/dash_comprehension.jpg', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
       { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', artImg: './assets/images/dash_complex.jpg', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
-      { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
+      { id: 'reading_recognition', title: '認讀訓練', subtitle: '魔法認讀訓練', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'live', targetTab: 'reading', badge: '10 組聲旁 · 50 字', reward: '+4⭐', desc: '10 組常用聲旁家族（共 50 字），透過「形音聽音捉字、形義部首合體、音義句子填空」三關提升字詞認讀與部首推義能力。', missionType: 'reading' },
       { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', artImg: './assets/images/dash_social.jpg', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
     const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
@@ -5115,6 +5151,522 @@
         <div class="cs-step-bar" role="tablist" aria-label="選擇學習步驟">${stepBarHTML}</div>
 
         ${bodyHTML}
+      </section>
+    `;
+  }
+
+  // ---------- VIEW 3C: PHONETIC RADICAL WORD RECOGNITION (魔法認讀訓練) ----------
+  const RD_STAGES = [
+    { key: 'sound', label: '① 形音 · 聽音捉字', short: '形音', icon: 'volume' },
+    { key: 'meaning', label: '② 形義 · 部首合體', short: '形義', icon: 'puzzle' },
+    { key: 'sentence', label: '③ 音義 · 句子填空', short: '音義', icon: 'book' }
+  ];
+
+  function getReadingBank() {
+    if (Array.isArray(window.WORD_RECOGNITION_BANK) && window.WORD_RECOGNITION_BANK.length > 0) {
+      return window.WORD_RECOGNITION_BANK;
+    }
+    if (Array.isArray(rdBankCache) && rdBankCache.length > 0) {
+      return rdBankCache;
+    }
+    return [];
+  }
+
+  function ensureReadingBankLoaded() {
+    if (getReadingBank().length > 0 || rdBankLoading || typeof fetch !== 'function') return;
+    rdBankLoading = true;
+    rdBankError = '';
+    fetch('./data/word-recognition-bank.json')
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        if (!Array.isArray(data) || data.length === 0) throw new Error('題庫格式不正確');
+        rdBankCache = data;
+        rdBankLoading = false;
+        if (currentTab === 'reading') render();
+      })
+      .catch(() => {
+        rdBankLoading = false;
+        rdBankError = '暫時未能載入認讀題庫，請確認已開啟本機伺服器或重新整理頁面。';
+        if (currentTab === 'reading') render();
+      });
+  }
+
+  function getReadingMastery(stu) {
+    if (!stu || !stu.artLevelProgress || typeof stu.artLevelProgress._readingMastery !== 'object') {
+      return {};
+    }
+    return stu.artLevelProgress._readingMastery;
+  }
+
+  function getFamilyMastery(stu, familyId) {
+    const all = getReadingMastery(stu);
+    const entry = all[familyId] || {};
+    const stages = Array.isArray(entry.stages) ? entry.stages : [];
+    const badgeUnlocked = Boolean(entry.badgeUnlocked || RD_STAGES.every((s) => stages.includes(s.key)));
+    return { stages, badgeUnlocked, updatedAt: entry.updatedAt || '' };
+  }
+
+  function shuffleArrayCopy(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function getActiveReadingFamily() {
+    const bank = getReadingBank();
+    if (!rdActiveFamilyId) return null;
+    return bank.find((f) => f.id === rdActiveFamilyId) || null;
+  }
+
+  function startReadingStage(familyId, stageKey) {
+    const bank = getReadingBank();
+    const fam = bank.find((f) => f.id === familyId);
+    if (!fam || !Array.isArray(fam.items) || fam.items.length === 0) return;
+    rdActiveFamilyId = fam.id;
+    rdStage = RD_STAGES.some((s) => s.key === stageKey) ? stageKey : 'sound';
+    rdOrder = shuffleArrayCopy(fam.items.map((_, idx) => idx));
+    rdQuestionIdx = 0;
+    rdOptions = shuffleArrayCopy(fam.items.map((it) => it.char));
+    rdSolved = false;
+    rdWrongChar = null;
+    rdPickedChar = null;
+    rdCorrectFirstTry = 0;
+    rdHadWrongOnCurrent = false;
+    rdStageSummary = null;
+  }
+
+  function prepareNextReadingQuestion(fam) {
+    if (!fam || !Array.isArray(fam.items)) return;
+    rdOptions = shuffleArrayCopy(fam.items.map((it) => it.char));
+    rdSolved = false;
+    rdWrongChar = null;
+    rdPickedChar = null;
+    rdHadWrongOnCurrent = false;
+  }
+
+  function getCurrentReadingItem(fam) {
+    if (!fam || !Array.isArray(fam.items) || fam.items.length === 0) return null;
+    if (!Array.isArray(rdOrder) || rdOrder.length !== fam.items.length) {
+      rdOrder = fam.items.map((_, idx) => idx);
+      rdQuestionIdx = 0;
+    }
+    const itemIdx = rdOrder[Math.min(rdQuestionIdx, rdOrder.length - 1)];
+    return fam.items[itemIdx] || fam.items[0];
+  }
+
+  function recordReadingStageCompletion(stu, family, stageKey, firstTryScore, totalCount) {
+    if (!stu || !family) {
+      return { starsEarned: 0, petReward: null, isNewFamilyBadge: false, allThreeDone: false };
+    }
+    ensureStudentWeekFresh(stu);
+    if (!stu.artLevelProgress || typeof stu.artLevelProgress !== 'object') {
+      stu.artLevelProgress = {};
+    }
+    if (!stu.artLevelProgress._readingMastery || typeof stu.artLevelProgress._readingMastery !== 'object') {
+      stu.artLevelProgress._readingMastery = {};
+    }
+    const prev = stu.artLevelProgress._readingMastery[family.id] || {};
+    const prevStages = Array.isArray(prev.stages) ? prev.stages.slice() : [];
+    const wasBadgeUnlocked = Boolean(prev.badgeUnlocked || RD_STAGES.every((s) => prevStages.includes(s.key)));
+    if (!prevStages.includes(stageKey)) {
+      prevStages.push(stageKey);
+    }
+    const allThreeDone = RD_STAGES.every((s) => prevStages.includes(s.key));
+    const isNewFamilyBadge = !wasBadgeUnlocked && allThreeDone;
+    stu.artLevelProgress._readingMastery[family.id] = {
+      stages: prevStages,
+      badgeUnlocked: allThreeDone,
+      updatedAt: getNowHKTimestampString()
+    };
+
+    const stageMeta = RD_STAGES.find((s) => s.key === stageKey);
+    const stageShort = stageMeta ? stageMeta.short : stageKey;
+    const rewardTarget = isNewFamilyBadge ? 4 : 2;
+    const reasonText = isNewFamilyBadge
+      ? `獲得「${family.phonetic}」家族通關徽章！`
+      : `完成「${family.phonetic}」${stageShort}關卡！`;
+
+    recordCompletedSession(stu);
+    const petReward = grantPetTaskReward(stu, 'reading');
+    const starsEarned = claimDailyReward(stu, `reading:${family.id}:${stageKey}`, rewardTarget, reasonText);
+
+    syncCurrentStudentToCloud({
+      activityType: 'reading',
+      targetId: family.id,
+      levelKey: stageKey,
+      scoreSummary: `${family.phonetic}·${stageShort} ${firstTryScore}/${totalCount}${isNewFamilyBadge ? '（解鎖徽章）' : ''}`,
+      starsEarned
+    });
+    saveState();
+
+    return { starsEarned, petReward, isNewFamilyBadge, allThreeDone };
+  }
+
+  function renderReadingBreakdownHTML(item) {
+    return `
+      <div class="rd-breakdown" aria-label="字形結構拆解">
+        <span class="rd-part rd-part-radical">形旁：${escapeHtml(item.radical)}（${escapeHtml(item.radicalIcon)} ${escapeHtml(item.radicalMeaning)}）</span>
+        <span class="rd-plus" aria-hidden="true">＋</span>
+        <span class="rd-part rd-part-phonetic">聲旁：${escapeHtml(item.phonetic)}</span>
+        <span class="rd-plus" aria-hidden="true">→</span>
+        <strong class="rd-result-char">${escapeHtml(item.char)}</strong>
+      </div>
+    `;
+  }
+
+  function renderReadingTraining() {
+    ensureReadingBankLoaded();
+    const stu = getCurrentStudent();
+    const bank = getReadingBank();
+    const totalChars = bank.reduce((acc, fam) => acc + (Array.isArray(fam.items) ? fam.items.length : 0), 0);
+    const badgesUnlocked = bank.filter((fam) => getFamilyMastery(stu, fam.id).badgeUnlocked).length;
+    const dualCls = rdDualColor ? 'is-dual-color' : '';
+
+    if (bank.length === 0) {
+      return `
+        <section class="card rd-shell ${dualCls}">
+          <div class="section-head">
+            <div>
+              <h1 class="section-title">${ico('library')} 魔法認讀訓練</h1>
+              <p class="section-sub">聲旁家族字詞認讀與部首推義練習</p>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('arrow-left')} 返回任務中心</button>
+          </div>
+          <div class="privacy-callout">
+            ${rdBankError ? escapeHtml(rdBankError) : '正在載入 10 組聲旁字庫，請稍候…'}
+          </div>
+        </section>
+      `;
+    }
+
+    const activeFamily = getActiveReadingFamily();
+
+    // Sub-view A: 10-Family Overview Grid
+    if (!activeFamily) {
+      const levels = ['ALL', '初小', '中小'];
+      const filteredBank = rdLevelFilter === 'ALL'
+        ? bank
+        : bank.filter((fam) => fam.level === rdLevelFilter);
+
+      const levelFilterHTML = levels
+        .map((lv) => {
+          const count = lv === 'ALL' ? bank.length : bank.filter((f) => f.level === lv).length;
+          const label = lv === 'ALL' ? `全部 (${count})` : `${lv} (${count})`;
+          return `<button type="button" class="btn btn-sm ${rdLevelFilter === lv ? 'btn-sun' : 'btn-outline'}" data-rd-level="${escapeHtml(lv)}">${escapeHtml(label)}</button>`;
+        })
+        .join('');
+
+      const familyCardsHTML = filteredBank
+        .map((fam) => {
+          const m = getFamilyMastery(stu, fam.id);
+          const lvClass = fam.level === '初小' ? 'tag-mint' : 'tag-sky';
+          const stageChipsHTML = RD_STAGES.map((st) => {
+            const done = m.stages.includes(st.key);
+            return `<span class="rd-mini-stage ${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${escapeHtml(st.short)}</span>`;
+          }).join('');
+
+          const charPreviewHTML = (fam.items || [])
+            .map(
+              (it) => `<span class="rd-char-chip" title="${escapeHtml(it.word)}">${escapeHtml(it.char)}</span>`
+            )
+            .join('');
+
+          return `
+            <article class="rd-family-card ${m.badgeUnlocked ? 'is-mastered' : ''}">
+              <div class="rd-fam-top">
+                <span class="rd-phonetic-badge" aria-label="聲旁 ${escapeHtml(fam.phonetic)}">${escapeHtml(fam.phonetic)}</span>
+                <div class="rd-fam-badges">
+                  <span class="portal-tag ${lvClass}">${escapeHtml(fam.level)}</span>
+                  ${m.badgeUnlocked ? `<span class="portal-tag tag-sun rd-badge-earned">${ico('medal')} 通關徽章</span>` : ''}
+                </div>
+              </div>
+              <h2 class="rd-fam-title">「${escapeHtml(fam.phonetic)}」聲旁家族</h2>
+              <p class="rd-fam-desc">${escapeHtml(fam.description)}</p>
+              <div class="rd-char-preview">${charPreviewHTML}</div>
+              <div class="rd-fam-stages">${stageChipsHTML}</div>
+              <button type="button" class="btn ${m.badgeUnlocked ? 'btn-soft' : 'btn-sun'} btn-sm rd-fam-btn" data-rd-open-family="${escapeHtml(fam.id)}">
+                ${m.badgeUnlocked ? `${ico('check-circle')} 再次重溫` : `${ico('play')} 開始三關挑戰`}
+              </button>
+            </article>
+          `;
+        })
+        .join('');
+
+      return `
+        <section class="card rd-shell ${dualCls}">
+          <div class="section-head">
+            <div>
+              <h1 class="section-title">${ico('library')} 魔法認讀訓練</h1>
+              <p class="section-sub">認識聲旁家族與形旁意思，完成三關挑戰即可解鎖家族通關徽章及寵物獎勵！</p>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('arrow-left')} 返回任務中心</button>
+          </div>
+
+          <div class="rd-stats-bar">
+            <span class="portal-tag tag-cream">${ico('book')} 已載入 ${bank.length} 組聲旁 · ${totalChars} 字</span>
+            <span class="portal-tag tag-sun">${ico('medal')} 已獲通關徽章 ${badgesUnlocked}/${bank.length}</span>
+            <span class="portal-tag tag-mint">${ico('paw')} 每關 +2⭐ · 集齊徽章 +4⭐</span>
+          </div>
+
+          <div class="rd-toolbar">
+            <div class="rd-filter-group" role="group" aria-label="篩選年級程度">
+              ${levelFilterHTML}
+            </div>
+            <div class="rd-toggle-group">
+              <button type="button" class="btn btn-sm ${rdDualColor ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-dual" aria-pressed="${rdDualColor}">
+                <span class="rd-dot-radical"></span><span class="rd-dot-phonetic"></span>
+                形旁／聲旁雙色：${rdDualColor ? '開' : '關'}
+              </button>
+              <button type="button" class="btn btn-sm ${rdShowJyutping ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-jp" aria-pressed="${rdShowJyutping}">
+                粵拼提示：${rdShowJyutping ? '開' : '關'}
+              </button>
+            </div>
+          </div>
+
+          <div class="rd-legend" aria-label="雙色標示說明">
+            <span class="rd-part rd-part-radical">藍色：形旁／意思線索</span>
+            <span class="rd-part rd-part-phonetic">琥珀色：聲旁／讀音線索</span>
+          </div>
+
+          <div class="rd-family-grid">${familyCardsHTML}</div>
+        </section>
+      `;
+    }
+
+    // Sub-view B: Active Family 3-Stage Interactive Arena
+    const mastery = getFamilyMastery(stu, activeFamily.id);
+    const items = activeFamily.items || [];
+    const item = getCurrentReadingItem(activeFamily);
+    if (!item) {
+      rdActiveFamilyId = null;
+      return renderReadingTraining();
+    }
+    if (!Array.isArray(rdOptions) || rdOptions.length !== items.length) {
+      rdOptions = shuffleArrayCopy(items.map((it) => it.char));
+    }
+
+    const stageTabsHTML = RD_STAGES.map((st) => {
+      const isDone = mastery.stages.includes(st.key);
+      const isActive = rdStage === st.key;
+      return `
+        <button type="button" class="rd-stage-tab ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}" data-rd-stage="${escapeHtml(st.key)}">
+          <span>${ico(isDone ? 'check-circle' : st.icon)}</span>
+          <span>${escapeHtml(st.label)}</span>
+        </button>
+      `;
+    }).join('');
+
+    const totalQ = items.length;
+    const progressPct = Math.round(((rdQuestionIdx + (rdSolved ? 1 : 0)) / Math.max(1, totalQ)) * 100);
+    const fullSentence = String(item.sentence || '').replace(/___/g, item.char);
+
+    let promptHTML = '';
+    if (rdStage === 'sound') {
+      promptHTML = `
+        <div class="rd-prompt-box rd-prompt-sound">
+          <div class="rd-prompt-eyebrow">${ico('volume')} 第一關：形音（聽音捉字）</div>
+          <p class="rd-prompt-inst">先按喇叭聆聽詞語，再選出正確的漢字。</p>
+          <button type="button" class="btn btn-sun btn-lg rd-listen-btn" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.88">
+            ${ico('volume')} 聆聽詞語
+          </button>
+          ${
+            rdShowJyutping
+              ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>`
+              : ''
+          }
+          ${
+            rdSolved
+              ? `
+                <div class="rd-solved-reveal">
+                  <div class="rd-reveal-word">${escapeHtml(item.word)}</div>
+                  ${renderReadingBreakdownHTML(item)}
+                </div>
+              `
+              : `<div class="rd-cue-subtle">小提示：留意「${escapeHtml(item.phonetic)}」家族中哪一個字的形旁配對這個詞語！</div>`
+          }
+        </div>
+      `;
+    } else if (rdStage === 'meaning') {
+      promptHTML = `
+        <div class="rd-prompt-box rd-prompt-meaning">
+          <div class="rd-prompt-eyebrow">${ico('puzzle')} 第二關：形義（部首合體）</div>
+          <p class="rd-prompt-inst">把形旁意思線索與聲旁結合，選出合體後變成的漢字！</p>
+          <div class="rd-fusion-eq" aria-label="部首合體提示">
+            <div class="rd-fusion-piece rd-part-radical">
+              <span class="rd-fusion-icon" aria-hidden="true">${escapeHtml(item.radicalIcon)}</span>
+              <span class="rd-fusion-tag">形旁意思</span>
+              <strong>${escapeHtml(item.radicalMeaning)}</strong>
+            </div>
+            <span class="rd-fusion-op" aria-hidden="true">＋</span>
+            <div class="rd-fusion-piece rd-part-phonetic">
+              <span class="rd-fusion-phonetic">${escapeHtml(item.phonetic)}</span>
+              <span class="rd-fusion-tag">聲旁線索</span>
+              <strong>「${escapeHtml(item.phonetic)}」家族</strong>
+            </div>
+            <span class="rd-fusion-op" aria-hidden="true">＝</span>
+            <div class="rd-fusion-piece rd-fusion-result ${rdSolved ? 'is-fused' : ''}">
+              ${
+                rdSolved
+                  ? `<span class="rd-fused-char">${escapeHtml(item.char)}</span><strong>${escapeHtml(item.word)}</strong>`
+                  : `<span class="rd-fused-q">？</span><strong>合體字</strong>`
+              }
+            </div>
+          </div>
+          ${
+            rdShowJyutping
+              ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>`
+              : ''
+          }
+          <p class="rd-structure-note">${ico('sparkles')} 提示：漢字可以有左右、上下或疊合等不同結構，記得同時留意形旁與聲旁！</p>
+          ${rdSolved ? renderReadingBreakdownHTML(item) : ''}
+        </div>
+      `;
+    } else {
+      const sentenceHtml = escapeHtml(item.sentence || '').replace(
+        /___/g,
+        rdSolved
+          ? `<span class="rd-blank-slot is-filled">${escapeHtml(item.char)}</span>`
+          : `<span class="rd-blank-slot" aria-label="空格">＿</span>`
+      );
+      promptHTML = `
+        <div class="rd-prompt-box rd-prompt-sentence">
+          <div class="rd-prompt-eyebrow">${ico('book')} 第三關：音義（句子填空）</div>
+          <p class="rd-prompt-inst">聆聽並閱讀句子，為空格揀選最適合的漢字。</p>
+          <div class="rd-sentence-card">${sentenceHtml}</div>
+          <div class="rd-sentence-actions">
+            <button type="button" class="btn btn-sun btn-sm" data-speak-text="${escapeHtml(fullSentence)}" data-speak-rate="0.9">
+              ${ico('volume')} 朗讀句子
+            </button>
+            ${
+              rdShowJyutping
+                ? `<span class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></span>`
+                : ''
+            }
+          </div>
+          ${
+            rdSolved
+              ? `
+                <div class="rd-solved-reveal">
+                  <div class="rd-reveal-word">${escapeHtml(item.word)}</div>
+                  ${renderReadingBreakdownHTML(item)}
+                </div>
+              `
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    const optionsHTML = rdOptions
+      .map((ch) => {
+        const isCorrectPicked = rdSolved && ch === item.char;
+        const isWrongPicked = !rdSolved && rdWrongChar === ch;
+        const cls = isCorrectPicked
+          ? 'is-correct'
+          : isWrongPicked
+          ? 'is-wrong'
+          : '';
+        return `
+          <button type="button" class="rd-option-btn ${cls}" data-rd-pick="${escapeHtml(ch)}" ${rdSolved ? 'disabled' : ''}>
+            <span class="rd-option-char">${escapeHtml(ch)}</span>
+          </button>
+        `;
+      })
+      .join('');
+
+    let feedbackHTML = '';
+    if (rdSolved) {
+      feedbackHTML = `
+        <div class="rd-feedback is-ok" role="status">
+          <div>
+            <strong>${ico('check-circle')} 答對了！是「${escapeHtml(item.char)}」（${escapeHtml(item.word)}）</strong>
+            <div class="rd-feedback-sub">${escapeHtml(item.radicalIcon)} 形旁「${escapeHtml(item.radical)}」${escapeHtml(item.radicalMeaning)} · 聲旁「${escapeHtml(item.phonetic)}」</div>
+          </div>
+          <button type="button" class="btn btn-sun" id="btn-rd-next">
+            ${rdQuestionIdx + 1 < totalQ ? `下一題 ${ico('arrow-right')}` : `完成本關領獎 ${ico('sparkles')}`}
+          </button>
+        </div>
+      `;
+    } else if (rdWrongChar) {
+      const wrongMeta = items.find((it) => it.char === rdWrongChar);
+      const hintLine = wrongMeta
+        ? `你剛才選的「${wrongMeta.char}」形旁是「${wrongMeta.radical}」（${wrongMeta.radicalMeaning}），再試一次吧！`
+        : '差一點點，再聽一次或看看形旁意思提示！';
+      feedbackHTML = `
+        <div class="rd-feedback is-retry" role="status">
+          <span>${ico('sparkles')} ${escapeHtml(hintLine)}</span>
+        </div>
+      `;
+    }
+
+    let summaryHTML = '';
+    if (rdStageSummary) {
+      const nextStageObj = RD_STAGES.find((s) => !mastery.stages.includes(s.key)) || null;
+      summaryHTML = `
+        <div class="rd-stage-done-banner">
+          <div>
+            <strong>${rdStageSummary.isNewFamilyBadge ? '🏅 恭喜解鎖家族通關徽章！' : '🎉 本關練習完成！'}</strong>
+            <p style="margin:4px 0 0;font-size:0.9rem;">
+              首試答對 ${rdStageSummary.firstTryScore}/${rdStageSummary.totalCount} 題 · 已獲得 +${rdStageSummary.starsEarned} ⭐ 並記錄本週進度與寵物獎勵！
+            </p>
+          </div>
+          <div class="action-row">
+            ${
+              nextStageObj
+                ? `<button type="button" class="btn btn-sun btn-sm" data-rd-stage="${escapeHtml(nextStageObj.key)}">前往${escapeHtml(nextStageObj.short)}關卡 ${ico('arrow-right')}</button>`
+                : `<button type="button" class="btn btn-sun btn-sm" id="btn-rd-back-done">${ico('medal')} 返回家族列表</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <section class="card rd-shell ${dualCls}">
+        <div class="section-head">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <button type="button" class="btn btn-soft btn-sm" id="btn-rd-back">${ico('arrow-left')} 返回家族列表</button>
+              <span class="portal-tag ${activeFamily.level === '初小' ? 'tag-mint' : 'tag-sky'}">${escapeHtml(activeFamily.level)}</span>
+              ${mastery.badgeUnlocked ? `<span class="portal-tag tag-sun">${ico('medal')} 已獲通關徽章</span>` : ''}
+            </div>
+            <h1 class="section-title">「${escapeHtml(activeFamily.phonetic)}」聲旁家族</h1>
+            <p class="section-sub">${escapeHtml(activeFamily.description)}</p>
+          </div>
+          <div class="rd-toggle-group">
+            <button type="button" class="btn btn-sm ${rdDualColor ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-dual" aria-pressed="${rdDualColor}">
+              雙色標示：${rdDualColor ? '開' : '關'}
+            </button>
+            <button type="button" class="btn btn-sm ${rdShowJyutping ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-jp" aria-pressed="${rdShowJyutping}">
+              粵拼：${rdShowJyutping ? '開' : '關'}
+            </button>
+          </div>
+        </div>
+
+        <div class="rd-stage-tabs" role="tablist" aria-label="認讀三關切換">${stageTabsHTML}</div>
+
+        ${summaryHTML}
+
+        <div class="rd-progress-row">
+          <span>第 <strong>${rdQuestionIdx + 1}</strong> / ${totalQ} 題</span>
+          <div class="rd-progress-bar" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
+            <div class="rd-progress-fill" style="width:${progressPct}%;"></div>
+          </div>
+        </div>
+
+        ${promptHTML}
+
+        <div class="rd-options-grid" role="group" aria-label="選擇正確漢字">${optionsHTML}</div>
+
+        ${feedbackHTML}
       </section>
     `;
   }
@@ -7975,6 +8527,7 @@
     else if (currentTab === 'articulation') main.innerHTML = renderArticulation();
     else if (currentTab === 'narrative') main.innerHTML = renderNarrative();
     else if (currentTab === 'complex') main.innerHTML = renderComplexSentences();
+    else if (currentTab === 'reading') main.innerHTML = renderReadingTraining();
     else if (currentTab === 'pet') main.innerHTML = renderPetPage();
     else if (currentTab === 'map') main.innerHTML = renderMapPage();
     else if (currentTab === 'leaderboard') main.innerHTML = renderLeaderboardPage();
@@ -9757,6 +10310,144 @@
         stu.artLevelProgress._lifeChecks[conn.id] = todayHK;
         recordComplexProgress(stu, conn.id, 'life', `生活實戰打卡`, 2, { lifeChecks: 1 });
         render();
+      });
+    }
+
+    // ---- Phonetic Radical Word Recognition (魔法認讀訓練) ----
+    document.querySelectorAll('[data-rd-level]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rdLevelFilter = btn.dataset.rdLevel || 'ALL';
+        render();
+      });
+    });
+
+    const btnRdDual = document.getElementById('btn-rd-toggle-dual');
+    if (btnRdDual) {
+      btnRdDual.addEventListener('click', () => {
+        rdDualColor = !rdDualColor;
+        render();
+      });
+    }
+
+    const btnRdJp = document.getElementById('btn-rd-toggle-jp');
+    if (btnRdJp) {
+      btnRdJp.addEventListener('click', () => {
+        rdShowJyutping = !rdShowJyutping;
+        render();
+      });
+    }
+
+    document.querySelectorAll('[data-rd-open-family]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fid = btn.dataset.rdOpenFamily;
+        const stu = getCurrentStudent();
+        const mastery = getFamilyMastery(stu, fid);
+        const nextUnfinished = RD_STAGES.find((s) => !mastery.stages.includes(s.key));
+        startReadingStage(fid, nextUnfinished ? nextUnfinished.key : 'sound');
+        render();
+      });
+    });
+
+    const btnRdBack = document.getElementById('btn-rd-back');
+    if (btnRdBack) {
+      btnRdBack.addEventListener('click', () => {
+        rdActiveFamilyId = null;
+        rdStageSummary = null;
+        render();
+      });
+    }
+
+    const btnRdBackDone = document.getElementById('btn-rd-back-done');
+    if (btnRdBackDone) {
+      btnRdBackDone.addEventListener('click', () => {
+        rdActiveFamilyId = null;
+        rdStageSummary = null;
+        render();
+      });
+    }
+
+    document.querySelectorAll('[data-rd-stage]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!rdActiveFamilyId) return;
+        startReadingStage(rdActiveFamilyId, btn.dataset.rdStage);
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-rd-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (rdSolved) return;
+        const fam = getActiveReadingFamily();
+        const item = getCurrentReadingItem(fam);
+        if (!fam || !item) return;
+        const picked = btn.dataset.rdPick;
+        rdPickedChar = picked;
+        if (picked === item.char) {
+          rdSolved = true;
+          rdWrongChar = null;
+          if (!rdHadWrongOnCurrent) rdCorrectFirstTry += 1;
+          if (window.FungSFX) window.FungSFX.success();
+          render();
+          speakCantonese(item.word, 0.9);
+        } else {
+          rdWrongChar = picked;
+          rdHadWrongOnCurrent = true;
+          if (window.FungSFX) window.FungSFX.tap();
+          render();
+        }
+      });
+    });
+
+    const btnRdNext = document.getElementById('btn-rd-next');
+    if (btnRdNext) {
+      btnRdNext.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        if (!fam) return;
+        const totalQ = (fam.items || []).length;
+        if (rdQuestionIdx + 1 < totalQ) {
+          rdQuestionIdx += 1;
+          prepareNextReadingQuestion(fam);
+          render();
+          const nextItem = getCurrentReadingItem(fam);
+          if (nextItem && rdStage === 'sound') {
+            speakCantonese(nextItem.word, 0.88);
+          }
+          return;
+        }
+        const stu = getCurrentStudent();
+        const finalScore = rdCorrectFirstTry;
+        const res = recordReadingStageCompletion(stu, fam, rdStage, finalScore, totalQ);
+        const stageMeta = RD_STAGES.find((s) => s.key === rdStage);
+        rdStageSummary = {
+          stageKey: rdStage,
+          firstTryScore: finalScore,
+          totalCount: totalQ,
+          starsEarned: res.starsEarned,
+          isNewFamilyBadge: res.isNewFamilyBadge
+        };
+        rdCorrectFirstTry = 0;
+        rdQuestionIdx = 0;
+        prepareNextReadingQuestion(fam);
+        updateHeaderUI();
+        render();
+        if (window.FungSFX) {
+          window.FungSFX.celebrate();
+          window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 24);
+        }
+        openCelebrationModal({
+          title: res.isNewFamilyBadge
+            ? `恭喜解鎖「${fam.phonetic}」家族通關徽章！`
+            : `「${fam.phonetic}」${stageMeta ? stageMeta.short : ''}關卡完成！`,
+          subtitle: res.isNewFamilyBadge
+            ? `你已完成形音、形義、音義全部三關！（首試答對 ${finalScore}/${totalQ} 題）`
+            : `首試答對 ${finalScore} / ${totalQ} 題，繼續挑戰其餘關卡集齊徽章吧！`,
+          starsEarned: res.starsEarned,
+          badgeText: res.isNewFamilyBadge
+            ? `🏅 「${fam.phonetic}」聲旁家族徽章`
+            : `魔法認讀 · ${fam.phonetic}（${stageMeta ? stageMeta.short : ''}）`,
+          keepStayLabel: res.allThreeDone ? '繼續重溫或返回列表' : '前往下一關',
+          petReward: res.petReward
+        });
       });
     }
 

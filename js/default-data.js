@@ -523,14 +523,16 @@ window.FUNG_TASKS_CATALOG = [
   {
     id: 'reading_recognition',
     title: '認讀訓練',
-    subtitle: '字詞認讀小達人',
+    subtitle: '魔法認讀訓練',
     icon: 'library',
     artImg: './assets/images/dash_reading.jpg',
     tone: 'blush',
-    status: 'coming_soon',
-    badge: '預留擴充範疇',
-    reward: '即將推出',
-    desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。'
+    status: 'live',
+    targetTab: 'reading',
+    badge: '10 組聲旁 · 50 字',
+    reward: '+4⭐',
+    desc: '10 組常用聲旁家族（共 50 字），透過「形音聽音捉字、形義部首合體、音義句子填空」三關提升字詞認讀與部首推義能力。',
+    missionType: 'reading'
   },
   {
     id: 'social_problem_solving',
