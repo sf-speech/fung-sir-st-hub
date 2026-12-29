@@ -462,6 +462,8 @@
   // Articulation runtime state
   let artGroupId = state.articulationGroups[0].id;
   let artLevelKey = state.articulationGroups[0].levels[0].key;
+  let artShowPicker = true;
+  let artSkipPickerOnce = false;
   let artMode = 'practice';
   let artCardIdx = 0;
   let artSprintDone = 0;
@@ -1925,6 +1927,12 @@
       if (m.isRestricted && !m.allowedArtGroups.has(artGroupId) && m.allowedArtGroups.size > 0) {
         artGroupId = [...m.allowedArtGroups][0];
       }
+      if (artSkipPickerOnce) {
+        artShowPicker = false;
+        artSkipPickerOnce = false;
+      } else {
+        artShowPicker = true;
+      }
       if (artSprintDone === 0 && !artTipPinnedByUser) {
         artTipExpanded = true;
       }
@@ -3035,23 +3043,64 @@
   function renderArticulation() {
     const stu = getCurrentStudent();
     const mission = getMissionState(stu);
+    const visibleGroups = state.articulationGroups.filter(
+      (g) => !mission.isRestricted || mission.allowedArtGroups.has(g.id)
+    );
+
+    if (artShowPicker) {
+      const cardsHTML = visibleGroups
+        .map((g) => {
+          const totalItems = g.levels.reduce((sum, l) => sum + l.items.length, 0);
+          const lvCount = g.levels.length;
+          return `
+            <button type="button" class="art-sound-card" data-art-open-group="${escapeHtml(g.id)}">
+              <div class="art-sound-card-head">
+                <span class="art-sound-code">${escapeHtml(g.code)}</span>
+                <span class="art-sound-thumb">
+                  ${window.FungArt.getTongueModelMedia(g.tongueKey || 'tongue_g')}
+                </span>
+              </div>
+              <div class="art-sound-meta">
+                <span class="portal-tag tag-peach">${escapeHtml(g.badge)}</span>
+                <span class="portal-tag tag-cream">${lvCount} 級 · ${totalItems} 題</span>
+              </div>
+              <h2 class="art-sound-title">${escapeHtml(g.code)} ${escapeHtml(g.name)}</h2>
+              <p class="art-sound-tip">${escapeHtml(g.tip)}</p>
+              <span class="btn btn-sun btn-sm art-sound-cta">開始練習 ${ico('arrow-right')}</span>
+            </button>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="tasks-back-row">
+          <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
+        </div>
+        <section class="card art-picker-shell">
+          <div class="section-head">
+            <div>
+              <h1 class="section-title">${ico('speech')} 發音魔法屋 · 選擇目標音組</h1>
+              <p class="section-sub">
+                ${
+                  mission.isRestricted
+                    ? `${ico('target')} 專注目標模式：請點選本週指定的音組開始練習。`
+                    : `共有 ${visibleGroups.length} 個廣東話目標音組，請先點選一個音組進入專屬練習畫面！`
+                }
+              </p>
+            </div>
+            <span class="portal-tag tag-peach">${ico('sparkles')} 可選 ${visibleGroups.length} 組音</span>
+          </div>
+
+          <div class="art-picker-grid">${cardsHTML}</div>
+        </section>
+      `;
+    }
+
     const group = getActiveArtGroup();
     const level = getActiveArtLevel(group);
     const items = level.items || [];
     if (artCardIdx >= items.length) artCardIdx = 0;
     const card = items[artCardIdx];
-
-    const pillsHTML = state.articulationGroups
-      .filter((g) => !mission.isRestricted || mission.allowedArtGroups.has(g.id))
-      .map((g) => {
-        const totalItems = g.levels.reduce((sum, l) => sum + l.items.length, 0);
-        return `
-        <button type="button" class="sound-pill ${g.id === group.id ? 'is-selected' : ''}" data-art-group="${g.id}">
-          <strong style="font-size:1.05rem;">${escapeHtml(g.code)} ${escapeHtml(g.name)}</strong>
-          <small>${escapeHtml(g.badge)} · ${totalItems} 題</small>
-        </button>`;
-      })
-      .join('');
 
     const levelTabsHTML = group.levels
       .map(
@@ -3264,15 +3313,20 @@
       `;
 
     return `
-      <div class="tasks-back-row">
-        <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} ← 返回任務總覽</button>
+      <div class="tasks-back-row art-training-nav-row">
+        <button type="button" class="btn btn-soft btn-sm" id="btn-art-back-picker">${ico('arrow-left')} 更換音組</button>
+        <button type="button" class="btn btn-outline btn-sm" data-nav="tasks">${ico('target')} 返回任務總覽</button>
       </div>
       <section class="card">
         <div class="section-head">
           <div>
-            <h1 class="section-title">${ico('speech')} 發音魔法屋（8 音組 × 5-6 級分級訓練）</h1>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="portal-tag tag-peach">${escapeHtml(group.badge)}</span>
+              <span class="portal-tag tag-cream">${group.levels.length} 級分級訓練</span>
+            </div>
+            <h1 class="section-title">${ico('speech')} ${escapeHtml(group.code)} ${escapeHtml(group.name)} 發音訓練</h1>
             <p class="section-sub">
-              ${mission.isRestricted ? `${ico('target')} 專注目標模式：請先完成指定音組，完成後即可解鎖全部 8 個廣東話音組。` : '選擇目標音組與練習層級（單音 → 單字 → 詞首 → 詞尾 → 句子 → 篇章），配合舌位圖循序練習。'}
+              配合口腔側面舌位圖，由「單音 → 單字 → 詞首 → 詞尾 → 句子 → 篇章」循序練習。
             </p>
           </div>
           <div class="mode-switch">
@@ -3280,8 +3334,6 @@
             <button type="button" class="mode-btn ${artMode === 'listen' ? 'is-active' : ''}" data-art-mode="listen">${ico('volume')} 小耳朵辨音魔法</button>
           </div>
         </div>
-
-        <div class="sound-pills">${pillsHTML}</div>
 
         ${tongueTipSectionHTML}
 
@@ -8670,7 +8722,9 @@
 
     document.querySelectorAll('[data-launch-art]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        artGroupId = btn.dataset.launchArt || state.articulationGroups[0].id;
+        const target = btn.dataset.launchArt || '';
+        const isSpecificGroup = Boolean(target && target !== 'articulation');
+        artGroupId = isSpecificGroup ? target : state.articulationGroups[0].id;
         const grp = getActiveArtGroup();
         artLevelKey = btn.dataset.launchLevel || grp.levels[0].key;
         artCardIdx = 0;
@@ -8680,6 +8734,7 @@
         artTipPinnedByUser = false;
         resetCardRuntimeState();
         artMode = 'practice';
+        artSkipPickerOnce = isSpecificGroup;
         navigate('articulation');
       });
     });
@@ -8805,6 +8860,36 @@
         artTipExpanded = !artTipExpanded;
         artTipPinnedByUser = true;
         render();
+      });
+    }
+
+    document.querySelectorAll('[data-art-open-group]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        artGroupId = btn.dataset.artOpenGroup;
+        const grp = getActiveArtGroup();
+        artLevelKey = grp.levels[0].key;
+        artCardIdx = 0;
+        artSprintDone = 0;
+        artSprintClearCount = 0;
+        artTipExpanded = true;
+        artTipPinnedByUser = false;
+        resetCardRuntimeState();
+        listenQuestion = null;
+        listenFeedback = null;
+        artMode = 'practice';
+        artShowPicker = false;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    const btnArtBackPicker = document.getElementById('btn-art-back-picker');
+    if (btnArtBackPicker) {
+      btnArtBackPicker.addEventListener('click', () => {
+        stopAllPlayback();
+        artShowPicker = true;
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     }
 
