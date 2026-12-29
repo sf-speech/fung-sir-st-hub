@@ -53,9 +53,12 @@
               <span class="ui-ico" data-ico="sound-on"></span>
             </button>
 
-            <button type="button" id="btn-mobile-parent-menu" class="icon-toggle mobile-parent-btn" title="家長專區與聯絡馮Sir" aria-label="家長專區與聯絡馮Sir">
-              <span class="ui-ico" data-ico="chat"></span>
-              <span>家長</span>
+            <button type="button" id="btn-mobile-parent-menu" class="icon-toggle parent-lock-btn" title="長按 2 秒進入家長專區" aria-label="長按 2 秒進入家長專區">
+              <span class="parent-hold-fill" aria-hidden="true"></span>
+              <span class="parent-btn-content">
+                <span class="ui-ico" data-ico="lock"></span>
+                <span>家長</span>
+              </span>
               <span id="mobile-parent-badge" class="nav-unread-dot" hidden></span>
             </button>
 
@@ -71,15 +74,13 @@
         </div>
       </div>
 
-      <!-- Desktop / iPad Unified Storybook Navigation -->
+      <!-- Desktop / iPad Unified Student Navigation (Exact 5 Tabs) -->
       <nav class="main-nav" aria-label="主導覽">
         <button type="button" class="nav-tab is-active" data-nav="home"><span class="ui-ico" data-ico="home"></span> 首頁</button>
         <button type="button" class="nav-tab" data-nav="tasks"><span class="ui-ico" data-ico="target"></span> 任務</button>
-        <button type="button" class="nav-tab" data-nav="map"><span class="ui-ico" data-ico="train"></span> 任務地圖</button>
+        <button type="button" class="nav-tab" data-nav="pet"><span class="ui-ico" data-ico="paw"></span> 寵物</button>
+        <button type="button" class="nav-tab" data-nav="map"><span class="ui-ico" data-ico="train"></span> 港鐵地圖</button>
         <button type="button" class="nav-tab" data-nav="leaderboard"><span class="ui-ico" data-ico="medal"></span> 努力榜</button>
-        <button type="button" class="nav-tab" data-nav="parents"><span class="ui-ico" data-ico="library"></span> 家長錦囊</button>
-        <button type="button" class="nav-tab" data-nav="contact"><span class="ui-ico" data-ico="chat"></span> 聯絡馮Sir</button>
-        <button type="button" class="nav-tab nav-admin nav-cat-admin" data-nav="admin"><span class="ui-ico" data-ico="settings"></span> 馮Sir後台</button>
       </nav>
     </header>
 
@@ -92,7 +93,7 @@
     </footer>
   </div>
 
-  <!-- Mobile Bottom Tab Bar (首頁・任務・寵物・地圖・努力榜) -->
+  <!-- Mobile Bottom Tab Bar (Exact 5 Tabs: 首頁・任務・寵物・港鐵地圖・努力榜) -->
   <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="手機快捷導覽" hidden>
     <button type="button" class="mb-tab is-active" data-nav="home">
       <span class="mb-ico"><span class="ui-ico" data-ico="home"></span></span><span>首頁</span>
@@ -104,7 +105,7 @@
       <span class="mb-ico"><span class="ui-ico" data-ico="paw"></span></span><span>寵物</span>
     </button>
     <button type="button" class="mb-tab" data-nav="map">
-      <span class="mb-ico"><span class="ui-ico" data-ico="train"></span></span><span>地圖</span>
+      <span class="mb-ico"><span class="ui-ico" data-ico="train"></span></span><span>港鐵地圖</span>
     </button>
     <button type="button" class="mb-tab" data-nav="leaderboard">
       <span class="mb-ico"><span class="ui-ico" data-ico="medal"></span></span><span>努力榜</span>
@@ -133,11 +134,11 @@
     </div>
   </div>
 
-  <!-- Mobile Parent Quick Menu Modal -->
+  <!-- Parent Area Modal (Opened by 2s Long-Press on 家長 Button) -->
   <div id="parent-quick-modal" class="modal-backdrop" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="parent-quick-modal-title">
       <div class="modal-head">
-        <h2 id="parent-quick-modal-title"><span class="ui-ico" data-ico="chat"></span> 家長專區與快捷選單</h2>
+        <h2 id="parent-quick-modal-title"><span class="ui-ico" data-ico="lock"></span> 家長專區</h2>
         <button type="button" class="modal-close" data-close-modal="parent-quick-modal" aria-label="關閉">✕</button>
       </div>
       <div id="parent-quick-modal-body"></div>

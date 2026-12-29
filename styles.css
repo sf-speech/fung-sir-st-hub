@@ -1472,6 +1472,8 @@ button {
   align-items: center;
   justify-content: center;
   padding: 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-backdrop[hidden] {
@@ -1481,17 +1483,28 @@ button {
 .modal-card {
   width: 100%;
   max-width: 480px;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: #ffffff;
   border-radius: var(--radius-lg);
-  padding: 22px;
+  padding: 0 22px 22px;
   box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
 }
 
 .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
+  padding: 18px 0 12px;
   margin-bottom: 10px;
+  background: #ffffff;
+  border-bottom: 1px solid rgba(226, 232, 240, 0.7);
 }
 
 .modal-head h2 {
@@ -1500,13 +1513,26 @@ button {
 }
 
 .modal-close {
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
-  border: none;
+  border: 1.5px solid #dfd3bc;
   background: var(--sky-50);
   color: var(--ink-700);
   font-weight: 800;
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  background: #fde8a6;
+  color: var(--ink-900);
 }
 
 .toast-layer {
@@ -7293,6 +7319,721 @@ html.large-font .sg-question-main {
     height: 76px;
   }
 }
+
+/* ==========================================================================
+   P0 + P1: 5-Tab Student Nav, 2s Long-Press Parent Lock, Home Hero,
+   Layered Tasks Hub & 360-390px A+ Large-Font Responsive Safety
+   ========================================================================== */
+
+/* Desktop & Mobile Unified Parent Lock Button (2-Second Hold) */
+.parent-lock-btn {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 11px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #5c4635;
+  background: #f8f2e4;
+  border: 1.5px solid #dfd3bc;
+  border-radius: var(--radius-pill);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  overflow: visible;
+  cursor: pointer;
+}
+
+.parent-lock-btn[hidden] {
+  display: none !important;
+}
+
+.parent-hold-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.parent-hold-fill::after {
+  content: "";
+  display: block;
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #fde68a 0%, #f59e0b 100%);
+  transition: width 0.14s ease-out;
+}
+
+.parent-lock-btn.is-holding .parent-hold-fill::after {
+  width: 100%;
+  transition: width 2s linear;
+}
+
+.parent-lock-btn.is-holding {
+  border-color: #d97706;
+  color: #451a03;
+  transform: scale(0.97);
+}
+
+.parent-btn-content {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.parent-btn-content .ui-ico {
+  width: 15px;
+  height: 15px;
+}
+
+/* Parent Area Modal Extensions (Pass / QR Management) */
+.parent-quick-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fefce8;
+  border: 1.5px solid #fde68a;
+  color: #78350f;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.parent-pass-box {
+  padding: 14px;
+  border-radius: 18px;
+  border: 2px solid #e3d8c4;
+  border-bottom: 4px solid #d2c2a7;
+  background: #fffdf8;
+}
+
+.parent-pass-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.parent-pass-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.parent-pass-hint {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: var(--ink-500);
+  line-height: 1.5;
+}
+
+.parent-qr-preview {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px dashed #cbd5e1;
+  text-align: center;
+}
+
+.parent-qr-svg svg {
+  width: 156px;
+  height: 156px;
+  max-width: 100%;
+  height: auto;
+}
+
+.parent-qr-caption {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-700);
+}
+
+/* Home Page — Primary Weekly Mission Hero Card */
+.home-mission-hero-card {
+  background: linear-gradient(135deg, #fffdf4 0%, #fef3c7 55%, #fde8a6 100%);
+  border: 2px solid #e7c677;
+  border-bottom: 5px solid #d4a644;
+  padding: 22px 24px;
+}
+
+.home-mission-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.home-mission-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.home-mission-title {
+  margin: 0;
+  font-size: 1.65rem;
+  line-height: 1.25;
+  color: #4a3010;
+  font-weight: 900;
+}
+
+.home-weekly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  border: 2px solid #d9a441;
+  color: #713f12;
+  font-weight: 900;
+  font-size: 0.96rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.home-weekly-pill.is-done {
+  background: #dcfce7;
+  border-color: #16a34a;
+  color: #14532d;
+}
+
+.home-weekly-bar {
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px solid #e2be6d;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.home-weekly-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #f59e0b 0%, #eab308 55%, #10b981 100%);
+  transition: width 0.35s ease;
+}
+
+.home-mission-sub {
+  margin: 0 0 16px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #5c401a;
+  line-height: 1.55;
+}
+
+.home-mission-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-primary-cta {
+  font-size: 1.12rem;
+  padding: 14px 28px;
+  min-height: 52px;
+  font-weight: 900;
+  box-shadow: 0 10px 20px -8px rgba(180, 83, 9, 0.45);
+}
+
+/* Home Page — Secondary Feedback Grid (Pet + MTR Progress) */
+.home-feedback-section {
+  margin-bottom: 18px;
+}
+
+.home-flow-cue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: #7c6248;
+  text-align: center;
+}
+
+.home-feedback-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-feedback-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 16px 18px;
+  background: #fffdf8;
+  border: 2px solid #e7dcc8;
+}
+
+.home-feedback-card.is-pet {
+  background: linear-gradient(180deg, #fffdf8 0%, #fef9ed 100%);
+}
+
+.home-feedback-card.is-map {
+  background: linear-gradient(180deg, #fffdf8 0%, #f0fdf8 100%);
+}
+
+.home-fb-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.home-fb-pet-avatar {
+  width: 78px;
+  height: 78px;
+  border-radius: 18px;
+  flex-shrink: 0;
+  background: #fef3c7;
+  border: 1.5px solid #ead8ad;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home-fb-map-thumb {
+  width: 96px;
+  height: 72px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1.5px solid #c7e2d5;
+  background: #e6f4ee;
+}
+
+.home-fb-map-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-fb-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.home-fb-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 5px;
+}
+
+.home-fb-title {
+  margin: 0 0 5px;
+  font-size: 1.12rem;
+  color: var(--ink-900);
+}
+
+.home-fb-speech {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.88rem;
+  color: var(--ink-700);
+  line-height: 1.45;
+}
+
+.home-fb-progress-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: #dcfce7;
+  overflow: hidden;
+  margin: 6px 0 6px;
+}
+
+.home-fb-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #14b8a6 0%, #10b981 100%);
+}
+
+.home-fb-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-500);
+}
+
+.home-fb-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Home Page — Compact Fung Sir Card */
+.home-fung-card {
+  padding: 16px 20px;
+}
+
+.home-fung-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.home-fung-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 2px solid #e3d8c4;
+  background: #fffdf8;
+}
+
+.home-fung-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.home-fung-body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Tasks Hub — Layered Assigned vs. Optional Review */
+.tasks-assigned-section {
+  background: linear-gradient(180deg, #fffdf6 0%, #fef6db 100%);
+  border: 2px solid #e6c678;
+  border-bottom: 5px solid #d4a644;
+}
+
+.assigned-task-list {
+  display: grid;
+  gap: 10px;
+}
+
+.assigned-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid #e8d5a3;
+}
+
+.assigned-task-row.is-pending {
+  border-left: 6px solid #f59e0b;
+}
+
+.assigned-task-row.is-done {
+  background: #f8faf8;
+  border-color: #c8e3d2;
+  border-left: 6px solid #10b981;
+  opacity: 0.9;
+}
+
+.assigned-task-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.assigned-task-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #b45309;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.assigned-task-row.is-done .assigned-task-ico {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.assigned-task-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.assigned-task-title {
+  font-size: 1rem;
+  color: var(--ink-900);
+}
+
+.assigned-empty-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px dashed #d9b561;
+}
+
+.tasks-review-section {
+  background: #fcfaf5;
+  border: 1.5px solid #e6dccb;
+  box-shadow: 0 4px 14px -8px rgba(74, 55, 40, 0.08);
+}
+
+.tasks-review-grid .dash-tile {
+  border-width: 1.5px;
+  border-bottom-width: 3px;
+  box-shadow: none;
+}
+
+@media (max-width: 760px) {
+  .home-mission-hero-card {
+    padding: 16px;
+  }
+
+  .home-mission-title {
+    font-size: 1.38rem;
+  }
+
+  .home-primary-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .home-feedback-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Defensive Mobile Header & A+ Large-Font Overflow Protection (360px - 420px) */
+html,
+body,
+.app-shell,
+.site-header,
+.main-content {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+@media (max-width: 640px) {
+  .header-inner {
+    width: 100%;
+    max-width: 100%;
+    gap: 6px 5px;
+  }
+
+  #btn-student-profile {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .hud-util-group {
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .hud-util-group .icon-toggle {
+    min-height: 36px;
+    height: auto;
+    padding: 4px 7px;
+  }
+
+  .parent-lock-btn {
+    padding: 4px 8px;
+    font-size: 0.76rem;
+  }
+
+  .parent-btn-content .ui-ico {
+    width: 13px;
+    height: 13px;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-header {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .brand-title {
+    font-size: 0.9rem;
+  }
+
+  /* Row 1: Brand + Stars + Weekly pill; Row 2: Student badge + Utility controls */
+  #btn-student-profile {
+    flex: 1 1 100%;
+    width: 100%;
+    order: 4;
+  }
+
+  .hud-util-group {
+    order: 5;
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 3px 4px;
+  }
+
+  .hud-util-group .icon-toggle,
+  .hud-util-group .btn-logout-pill {
+    font-size: 0.78rem;
+    padding: 4px 8px;
+    min-height: 34px;
+  }
+
+  html.large-font .site-header,
+  body.large-font .site-header {
+    font-size: 16px;
+  }
+
+  html.large-font .brand-avatar,
+  body.large-font .brand-avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  html.large-font .brand-title,
+  body.large-font .brand-title {
+    font-size: 0.92rem;
+  }
+
+  html.large-font .star-pill,
+  html.large-font #btn-weekly-progress,
+  body.large-font .star-pill,
+  body.large-font #btn-weekly-progress {
+    font-size: 0.8rem;
+    padding: 4px 8px;
+  }
+
+  html.large-font #btn-student-profile,
+  body.large-font #btn-student-profile {
+    font-size: 0.84rem;
+    padding: 5px 10px;
+  }
+
+  html.large-font .hud-util-group .icon-toggle,
+  html.large-font .hud-util-group .btn-logout-pill,
+  body.large-font .hud-util-group .icon-toggle,
+  body.large-font .hud-util-group .btn-logout-pill {
+    font-size: 0.78rem;
+    padding: 4px 7px;
+  }
+
+  html.large-font .home-mission-title,
+  body.large-font .home-mission-title {
+    font-size: 1.48rem;
+  }
+
+  html.large-font .home-weekly-pill,
+  body.large-font .home-weekly-pill {
+    font-size: 0.88rem;
+    padding: 5px 11px;
+  }
+
+  html.large-font .assigned-task-row,
+  body.large-font .assigned-task-row {
+    padding: 12px;
+  }
+
+  html.large-font .home-fb-head,
+  body.large-font .home-fb-head {
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 760px) {
+  html.large-font .mb-tab,
+  body.large-font .mb-tab {
+    font-size: 0.72rem;
+    padding: 6px 2px;
+  }
+}
+
+@media (max-width: 560px) {
+  .assigned-task-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .assigned-task-left {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .assigned-task-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .assigned-task-title {
+    width: 100%;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    line-height: 1.4;
+  }
+
+  .assigned-task-row > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .modal-card {
+    padding: 0 16px 18px;
+    border-radius: 20px;
+  }
+
+  .modal-head {
+    padding: 14px 0 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  html.large-font .assigned-task-row,
+  body.large-font .assigned-task-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  html.large-font .assigned-task-row > .btn,
+  body.large-font .assigned-task-row > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
 
 
 
