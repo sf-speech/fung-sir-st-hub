@@ -2666,10 +2666,10 @@
     const fallbackCatalog = [
       { id: 'articulation', title: '發音訓練', subtitle: '發音魔法屋', icon: 'speech', artImg: './assets/images/dash_articulation.jpg', tone: 'peach', status: 'live', targetTab: 'articulation', badge: '8 音組 · 5-6 級', reward: '+3⭐', desc: '/g-/ /z-/ /d-/ /-n/ /k-/ /s-/ /c-/ /-m/，配合口腔側面舌位圖、目標字辨識與 5 次練習計數器。', missionType: 'articulation' },
       { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', artImg: './assets/images/dash_narrative.jpg', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
-      { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
+      { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', artImg: './assets/images/dash_comprehension.jpg', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
       { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', artImg: './assets/images/dash_complex.jpg', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
-      { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
-      { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
+      { id: 'reading_recognition', title: '認讀訓練', subtitle: '字詞認讀小達人', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '針對讀寫及詞彙辨識，透過部首拆字、形近字配對與詞彙應用提升認讀流暢度。' },
+      { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', artImg: './assets/images/dash_social.jpg', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
     const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
       ? window.FUNG_TASKS_CATALOG
@@ -2719,11 +2719,14 @@
       .join('');
 
     const soonCardsHTML = soonTasks
-      .map(
-        (t) => `
+      .map((t) => {
+        const iconBoxHTML = t.artImg
+          ? `<span class="dash-art-box"><img src="${escapeHtml(t.artImg)}" alt="" loading="lazy"></span>`
+          : `<span class="dash-icon-box">${ico(t.icon)}</span>`;
+        return `
         <button type="button" class="dash-tile dash-tile-${escapeHtml(t.tone)} is-planned" data-soon-title="${escapeHtml(t.title)}（${escapeHtml(t.subtitle)}）">
           <div class="dash-tile-top">
-            <span class="dash-icon-box">${ico(t.icon)}</span>
+            ${iconBoxHTML}
             <span class="portal-tag tag-cream">${escapeHtml(t.badge)}</span>
           </div>
           <h3 class="dash-title">${escapeHtml(t.title)}</h3>
@@ -2731,8 +2734,8 @@
           <p class="dash-desc">${escapeHtml(t.desc)}</p>
           <span class="dash-cta">${ico('sparkles')} 預留擴充模組 · 日後加入內容</span>
         </button>
-      `
-      )
+      `;
+      })
       .join('');
 
     return `

@@ -326,7 +326,43 @@ window.FungArt = (function () {
     'word_c-cv-1': './assets/images/word_c-cv-1.jpg',
     'word_c-cv-2': './assets/images/word_c-cv-2.jpg',
     'word_c-cv-3': './assets/images/word_c-cv-3.jpg',
-    'word_c-cv-4': './assets/images/word_c-cv-4.jpg'
+    'word_c-cv-4': './assets/images/word_c-cv-4.jpg',
+    cs_rain_cloud: './assets/images/cs_rain_cloud.jpg',
+    cs_yellow_umbrella: './assets/images/cs_yellow_umbrella.jpg',
+    cs_late_clock: './assets/images/cs_late_clock.jpg',
+    cs_sleepy_desk: './assets/images/cs_sleepy_desk.jpg',
+    cs_study_desk: './assets/images/cs_study_desk.jpg',
+    cs_star_trophy: './assets/images/cs_star_trophy.jpg',
+    cs_music_notes: './assets/images/cs_music_notes.jpg',
+    cs_paint_canvas: './assets/images/cs_paint_canvas.jpg',
+    cs_cook_pot: './assets/images/cs_cook_pot.jpg',
+    cs_happy_talk: './assets/images/cs_happy_talk.jpg',
+    cs_tram_window: './assets/images/cs_tram_window.jpg',
+    cs_scenic_city: './assets/images/cs_scenic_city.jpg',
+    cs_sunny_sky: './assets/images/cs_sunny_sky.jpg',
+    cs_park_kite: './assets/images/cs_park_kite.jpg',
+    cs_lost_card: './assets/images/cs_lost_card.jpg',
+    cs_mtr_helper: './assets/images/cs_mtr_helper.jpg',
+    cs_homework_done: './assets/images/cs_homework_done.jpg',
+    cs_storybook_read: './assets/images/cs_storybook_read.jpg',
+    cs_light_rain: './assets/images/cs_light_rain.jpg',
+    cs_boy_jogging: './assets/images/cs_boy_jogging.jpg',
+    cs_hard_puzzle: './assets/images/cs_hard_puzzle.jpg',
+    cs_idea_bulb: './assets/images/cs_idea_bulb.jpg',
+    cs_small_puppy: './assets/images/cs_small_puppy.jpg',
+    cs_brave_guard: './assets/images/cs_brave_guard.jpg',
+    cs_goal_medal: './assets/images/cs_goal_medal.jpg',
+    cs_bright_smile: './assets/images/cs_bright_smile.jpg',
+    cs_brush_teeth: './assets/images/cs_brush_teeth.jpg',
+    cs_happy_pet_goal: './assets/images/cs_happy_pet_goal.jpg',
+    cs_speech_practice: './assets/images/cs_speech_practice.jpg',
+    cs_tidy_together: './assets/images/cs_tidy_together.jpg',
+    cs_neat_classroom: './assets/images/cs_neat_classroom.jpg',
+    cs_collect_stars: './assets/images/cs_collect_stars.jpg',
+    cs_ferris_happy: './assets/images/cs_ferris_happy.jpg',
+    dash_comprehension: './assets/images/dash_comprehension.jpg',
+    dash_reading: './assets/images/dash_reading.jpg',
+    dash_social: './assets/images/dash_social.jpg'
   };
 
   function getAssetUrl(key) {
@@ -1563,6 +1599,7 @@ window.FungArt = (function () {
   }
 
   return {
+    getAssetUrl,
     getFungSirSVG,
     getFungSirMedia,
     getLandmarkThumbMedia,
