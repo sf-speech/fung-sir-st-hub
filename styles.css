@@ -9446,6 +9446,25 @@ body.large-font .art-sound-title {
   margin-bottom: 14px;
 }
 
+.rd-fusion-eq.is-struct-other {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rd-radical-btn.is-multi .rd-option-char {
+  font-size: 1.32rem;
+  white-space: nowrap;
+  padding: 0 4px;
+}
+
+html.large-font .rd-radical-btn.is-multi .rd-option-char,
+body.large-font .rd-radical-btn.is-multi .rd-option-char {
+  font-size: 1.45rem;
+}
+
 /* Mobile 360px - 390px + A+ Safety */
 @media (max-width: 640px) {
   .rd-track-tabs,

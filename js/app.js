@@ -6183,8 +6183,9 @@
             ${rdRadicalOptions.map((opt) => {
               const isOk = rdSolved && opt.radical === item.radical;
               const isBad = !rdSolved && rdRadicalWrong === opt.radical;
+              const isMultiRad = String(opt.radical || '').length > 1;
               return `
-                <button type="button" class="rd-option-btn rd-radical-btn ${isOk ? 'is-correct' : isBad ? 'is-wrong' : ''}" data-rd-pick-radical="${escapeHtml(opt.radical)}" ${rdSolved ? 'disabled' : ''}>
+                <button type="button" class="rd-option-btn rd-radical-btn ${isMultiRad ? 'is-multi' : ''} ${isOk ? 'is-correct' : isBad ? 'is-wrong' : ''}" data-rd-pick-radical="${escapeHtml(opt.radical)}" ${rdSolved ? 'disabled' : ''}>
                   <span class="rd-option-char">${escapeHtml(opt.radical)}</span>
                 </button>
               `;
