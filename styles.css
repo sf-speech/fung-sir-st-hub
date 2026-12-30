@@ -8075,11 +8075,11 @@ body,
 }
 
 .rd-dot-radical {
-  background: #0284c7;
+  background: #ea580c;
 }
 
 .rd-dot-phonetic {
-  background: #d97706;
+  background: #059669;
 }
 
 .rd-legend {
@@ -8089,7 +8089,7 @@ body,
   margin-bottom: 16px;
 }
 
-/* Dual-color vs Neutral Token Styling */
+/* Dual-color vs Neutral Token Styling (暖橙形旁 / 薄荷綠聲旁) */
 .rd-part {
   display: inline-flex;
   align-items: center;
@@ -8104,15 +8104,15 @@ body,
 }
 
 .rd-shell.is-dual-color .rd-part-radical {
-  background: #e0f2fe;
-  border-color: #7dd3fc;
-  color: #0369a1;
+  background: #fff7ed;
+  border-color: #fdba74;
+  color: #c2410c;
 }
 
 .rd-shell.is-dual-color .rd-part-phonetic {
-  background: #fef3c7;
-  border-color: #fcd34d;
-  color: #b45309;
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
 }
 
 .rd-family-grid {
@@ -8167,9 +8167,9 @@ body,
 }
 
 .rd-shell.is-dual-color .rd-phonetic-badge {
-  background: #fef3c7;
-  border-color: #f59e0b;
-  color: #92400e;
+  background: #ecfdf5;
+  border-color: #34d399;
+  color: #047857;
 }
 
 .rd-fam-badges {
@@ -8831,6 +8831,658 @@ body.large-font .art-sound-title {
     padding: 14px;
   }
 }
+
+/* ==========================================================================
+   ARA v2: 雙軌制・五層級魔法認讀訓練 (Track A L1–L4 & Track B 防伏偵探館)
+   ========================================================================== */
+
+/* 3-Color Reward Badges */
+.rd-badge-decode {
+  background: #dcfce7 !important;
+  border: 1.5px solid #22c55e !important;
+  color: #14532d !important;
+}
+
+.rd-badge-radar {
+  background: #fef9c3 !important;
+  border: 1.5px solid #eab308 !important;
+  color: #713f12 !important;
+}
+
+.rd-badge-detective {
+  background: #e0e7ff !important;
+  border: 1.5px solid #4f46e5 !important;
+  color: #1e1b4b !important;
+}
+
+/* Dual-Track Switcher Tabs */
+.rd-track-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.rd-track-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-height: 60px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  border: 2px solid #e3d8c4;
+  border-bottom: 4px solid #d2c2a7;
+  background: #fffdf8;
+  color: #4a3728;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rd-track-tab-title {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.rd-track-tab small {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+.rd-track-tab.is-track-a.is-active {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border-color: #10b981;
+  border-bottom-color: #059669;
+  color: #064e3b;
+}
+
+.rd-track-tab.is-track-b.is-active {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  border-color: #f59e0b;
+  border-bottom-color: #b45309;
+  color: #fef3c7;
+}
+
+/* Track B Detective Theme Shell */
+.rd-shell.is-track-b {
+  background: linear-gradient(180deg, #fffbeb 0%, #f1f5f9 100%);
+  border-color: #f59e0b;
+}
+
+.rd-detective-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  border: 2px solid #f59e0b;
+  color: #fef3c7;
+}
+
+.rd-detective-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rd-family-card.is-detective-card {
+  background: linear-gradient(180deg, #fffdf8 0%, #fef9e7 100%);
+  border-color: #f59e0b;
+  border-bottom-color: #b45309;
+}
+
+.rd-phonetic-badge.is-detective {
+  background: #1e293b !important;
+  border-color: #f59e0b !important;
+  color: #fde68a !important;
+}
+
+.rd-card-trap-line {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9a3412;
+  background: #ffedd5;
+  border: 1px solid #fdba74;
+  border-radius: 10px;
+  padding: 6px 9px;
+  line-height: 1.45;
+}
+
+.rd-family-card.is-coming-soon {
+  opacity: 0.78;
+  border-style: dashed;
+  background: #fafaf9;
+}
+
+.rd-coming-note {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #78716c;
+}
+
+/* Collapsible Dynamic 10s Parent Tip */
+.rd-parent-tip {
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: #fefce8;
+  border: 1.5px solid #fde047;
+  padding: 10px 14px;
+}
+
+.rd-parent-tip summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #713f12;
+  min-height: 28px;
+}
+
+.rd-parent-tip p {
+  margin: 8px 0 2px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #5c401a;
+  line-height: 1.55;
+}
+
+/* Track A Tier Sections */
+.rd-tier-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 2px dashed #e7dcc8;
+}
+
+.rd-tier-head {
+  margin-bottom: 12px;
+}
+
+.rd-tier-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.rd-tier-title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--ink-900);
+}
+
+.rd-tier-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-500);
+}
+
+/* Dynamic Arena Stage Tabs (auto-wrap gracefully for 3–4 games) */
+.rd-stage-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.rd-stage-tab,
+.rd-option-btn,
+.rd-mini-speak-btn,
+.rd-sort-char-btn,
+.rd-basket,
+.rd-branch-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.rd-tts-fallback {
+  margin: 10px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #9a3412;
+  background: #fff7ed;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+/* op_flash */
+.rd-base-sound-card {
+  background: linear-gradient(135deg, #fffdf4 0%, #fef3c7 100%);
+  border-color: #eab308;
+}
+
+.rd-base-title {
+  margin: 8px 0;
+  font-size: 1.45rem;
+  color: #451a03;
+}
+
+.rd-base-jp {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #78350f;
+}
+
+.rd-flash-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.rd-flash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 10px auto;
+  max-width: 280px;
+  min-height: 150px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #fffdf5;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 10px 24px -10px rgba(180, 83, 9, 0.25);
+}
+
+.rd-flash-char {
+  font-size: 3.6rem;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #064e3b;
+}
+
+.rd-flash-word {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #047857;
+}
+
+.rd-flash-q {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #78716c;
+}
+
+/* irc_reveal */
+.rd-irc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.rd-irc-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 2px solid #dfd3bc;
+  background: #faf6ef;
+}
+
+.rd-irc-card.is-boss {
+  background: #fef9c3;
+  border-color: #eab308;
+}
+
+.rd-irc-card.is-brother {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.rd-irc-card.is-highlight {
+  box-shadow: 0 0 0 3px #10b981;
+}
+
+.rd-irc-badge {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #4a3728;
+}
+
+.rd-irc-big {
+  font-size: 3.1rem;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.rd-irc-chars {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.rd-irc-char-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 2px solid #34d399;
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #065f46;
+}
+
+.rd-irc-sub {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--ink-700);
+}
+
+/* sound_sort & track_splitter */
+.rd-sort-pool {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.rd-sort-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 2px solid #dfd3bc;
+  border-bottom: 4px solid #cbb99a;
+  background: #fffdf8;
+  cursor: grab;
+}
+
+.rd-sort-card.is-selected {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.25);
+  transform: translateY(-2px);
+}
+
+.rd-sort-card.is-ticket {
+  border-style: dashed;
+  border-color: #f59e0b;
+}
+
+.rd-ticket-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #b45309;
+  background: #fef3c7;
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+
+.rd-sort-char-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--ink-900);
+}
+
+.rd-sort-char {
+  font-size: 1.7rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.rd-sort-char-btn small {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-500);
+}
+
+.rd-mini-speak-btn {
+  border: none;
+  border-radius: 12px;
+  background: #fef3c7;
+  color: #92400e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rd-sort-all-done {
+  font-weight: 900;
+  color: #15803d;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: #dcfce7;
+}
+
+.rd-sort-baskets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.rd-basket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 12px;
+  border-radius: 20px;
+  border: 3px dashed #94a3b8;
+  background: #f8fafc;
+  cursor: pointer;
+  text-align: center;
+  color: var(--ink-900);
+}
+
+.rd-basket.is-core {
+  background: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.rd-basket.is-egg {
+  background: #fefce8;
+  border-color: #eab308;
+}
+
+.rd-basket.is-drag-over,
+.rd-branch-btn.is-drag-over {
+  transform: scale(1.02);
+  box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.3);
+}
+
+.rd-basket.is-wrong,
+.rd-branch-btn.is-wrong {
+  animation: rdGentleShake 0.28s ease;
+  border-color: #ef4444 !important;
+}
+
+.rd-basket-items {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+}
+
+.rd-sorted-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+/* MTR Branch Lines (track_splitter) */
+.rd-branch-lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+
+.rd-branch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 18px;
+  border: 2.5px solid #cbd5e1;
+  background: #ffffff;
+  cursor: pointer;
+  color: var(--ink-900);
+}
+
+.rd-branch-rail {
+  display: block;
+  width: 85%;
+  height: 8px;
+  border-radius: 999px;
+}
+
+.rd-branch-btn.is-line-blue { border-color: #38bdf8; background: #f0f9ff; }
+.rd-branch-btn.is-line-blue .rd-branch-rail { background: #0284c7; }
+.rd-branch-btn.is-line-amber { border-color: #fbbf24; background: #fffbeb; }
+.rd-branch-btn.is-line-amber .rd-branch-rail { background: #d97706; }
+.rd-branch-btn.is-line-mint { border-color: #34d399; background: #ecfdf5; }
+.rd-branch-btn.is-line-mint .rd-branch-rail { background: #059669; }
+
+/* Structure-aware Fusion Layouts */
+.rd-struct-badge-row {
+  margin-bottom: 8px;
+}
+
+.rd-struct-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.rd-struct-surround {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 20px;
+  border: 3px dashed #ea580c;
+  background: #fff7ed;
+}
+
+.rd-struct-inner {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+/* Track B: trap_alert & radical_match */
+.rd-trap-alert-box {
+  background: linear-gradient(135deg, #fef2f2 0%, #fff7ed 100%);
+  border: 3px solid #ef4444;
+}
+
+.rd-trap-light {
+  font-size: 3.2rem;
+  line-height: 1.1;
+}
+
+.rd-trap-title {
+  margin: 8px 0;
+  color: #991b1b;
+  font-size: 1.5rem;
+}
+
+.rd-trap-warning {
+  margin: 0 auto 18px;
+  max-width: 520px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #7c2d12;
+  line-height: 1.6;
+}
+
+.rd-detective-clue {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 24px;
+  border-radius: 18px;
+  background: #fff7ed;
+  border: 2px solid #fdba74;
+  color: #9a3412;
+  margin-bottom: 12px;
+}
+
+.rd-detective-synth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.rd-radical-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+/* Mobile 360px - 390px + A+ Safety */
+@media (max-width: 640px) {
+  .rd-track-tabs,
+  .rd-irc-grid,
+  .rd-sort-baskets {
+    grid-template-columns: 1fr;
+  }
+
+  .rd-radical-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rd-stage-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rd-struct-stack {
+    width: 100%;
+  }
+
+  .rd-struct-surround {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  html.large-font .rd-stage-tabs,
+  body.large-font .rd-stage-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  html.large-font .rd-track-tab-title,
+  body.large-font .rd-track-tab-title {
+    font-size: 0.96rem;
+  }
+}
+
 
 
 

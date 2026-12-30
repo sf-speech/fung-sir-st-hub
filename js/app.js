@@ -539,13 +539,14 @@
   let csBuildPoolOrder = [];
   let csBuildResult = null;
 
-  // Phonetic Radical Word Recognition (魔法認讀訓練) runtime state
+  // Phonetic Radical Word Recognition v2 (雙軌制・五層級 ARA 魔法認讀訓練) runtime state
   let rdBankCache = null;
   let rdBankLoading = false;
   let rdBankError = '';
-  let rdLevelFilter = 'ALL'; // 'ALL' | '初小' | '中小'
+  let rdActiveTrack = 'ARA'; // 'ARA' | 'SEMANTIC_ONLY'
+  let rdLevelFilter = 'ALL';
   let rdActiveFamilyId = null;
-  let rdStage = 'sound'; // 'sound' | 'meaning' | 'sentence'
+  let rdStage = 'op_flash';
   let rdOrder = [];
   let rdQuestionIdx = 0;
   let rdOptions = [];
@@ -557,6 +558,18 @@
   let rdDualColor = true;
   let rdShowJyutping = false;
   let rdStageSummary = null;
+  // v2 game-specific runtime state
+  let rdBaseSoundAck = false;
+  let rdFlashRevealed = false;
+  let rdFlashNoTimer = true;
+  let rdIrcStep = 0;
+  let rdSortSelectedChar = null;
+  let rdSortedMap = {}; // char -> bucketKey ('core' | 'egg' | clusterId)
+  let rdSortWrongKey = '';
+  let rdRadicalOptions = [];
+  let rdRadicalWrong = '';
+  let rdSkipHomeOnce = false;
+  let adminRdFilter = 'ALL'; // 'ALL' | 'L12' | 'L34' | 'TRACK_B'
 
   // Audio playback & Local Recorder state (100% on-device privacy)
   let activeAudioPlayer = null;
@@ -728,6 +741,7 @@
         mRd[fid] = {
           stages,
           badgeUnlocked: Boolean(cEntry.badgeUnlocked || lEntry.badgeUnlocked || stages.length >= 3),
+          badgeTier: String(lEntry.badgeTier || cEntry.badgeTier || ''),
           updatedAt: String(lEntry.updatedAt || cEntry.updatedAt || '')
         };
       });
@@ -1111,7 +1125,10 @@
       articulation: 'sound_candy',
       narrative: 'story_book',
       complex: 'sentence_block',
-      reading: 'story_book'
+      reading: 'story_book',
+      reading_decode: 'story_book',
+      reading_radar: 'sound_candy',
+      reading_detective: 'sentence_block'
     };
     const dropId = dropMap[activityType] || 'sound_candy';
     pc.inventory[dropId] = Number(pc.inventory[dropId] || 0) + 1;
@@ -1549,6 +1566,25 @@
     if (baseId === 'complex') {
       return { label: '複句建築師練習', type: 'complex', baseId, levelKey };
     }
+    if (baseId === 'reading') {
+      return { label: '魔法認讀訓練', type: 'reading', baseId, levelKey };
+    }
+    if (/^rd-/.test(baseId)) {
+      const famId = baseId.slice(3);
+      const bank = Array.isArray(window.WORD_RECOGNITION_BANK) ? window.WORD_RECOGNITION_BANK : [];
+      const fam = bank.find((f) => f.id === famId);
+      if (fam) {
+        const trackTag = fam.track === 'SEMANTIC_ONLY' ? '防伏義族' : `L${fam.araTier}`;
+        return {
+          label: `認讀 ${trackTag}「${fam.phonetic}」家族`,
+          type: 'reading',
+          baseId,
+          familyId: fam.id,
+          levelKey
+        };
+      }
+      return { label: `認讀家族 ${famId}`, type: 'reading', baseId, familyId: famId, levelKey };
+    }
     const artGrp = state.articulationGroups.find((g) => g.id === baseId);
     if (artGrp) {
       const lv = levelKey ? artGrp.levels.find((l) => l.key === levelKey) : null;
@@ -1585,6 +1621,7 @@
 
   function getMissionState(stu) {
     const allComplexIds = new Set((getComplexData().CONNECTIVES || []).map((c) => c.id));
+    const allRdIds = new Set((Array.isArray(window.WORD_RECOGNITION_BANK) ? window.WORD_RECOGNITION_BANK : []).map((f) => f.id));
     if (!stu) {
       return {
         hasMission: false,
@@ -1595,9 +1632,11 @@
         needsArticulation: true,
         needsNarrative: true,
         needsComplex: true,
+        needsReading: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
         allowedStories: new Set(state.stories.map((s) => s.id)),
-        allowedComplexIds: allComplexIds
+        allowedComplexIds: allComplexIds,
+        allowedReadingIds: allRdIds
       };
     }
     ensureStudentWeekFresh(stu);
@@ -1621,18 +1660,22 @@
         needsArticulation: true,
         needsNarrative: true,
         needsComplex: true,
+        needsReading: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
         allowedStories: new Set(state.stories.map((s) => s.id)),
-        allowedComplexIds: allComplexIds
+        allowedComplexIds: allComplexIds,
+        allowedReadingIds: allRdIds
       };
     }
 
     const allowedArtGroups = new Set();
     const allowedStories = new Set();
     const allowedComplexIds = new Set();
+    const allowedReadingIds = new Set();
     let needsArticulation = false;
     let needsNarrative = false;
     let needsComplex = false;
+    let needsReading = false;
 
     assigned.forEach((raw) => {
       const info = describeTarget(raw);
@@ -1657,6 +1700,13 @@
         } else {
           allowedComplexIds.add(info.baseId);
         }
+      } else if (info.type === 'reading') {
+        needsReading = true;
+        if (info.baseId === 'reading') {
+          allRdIds.forEach((rid) => allowedReadingIds.add(rid));
+        } else if (info.familyId) {
+          allowedReadingIds.add(info.familyId);
+        }
       }
     });
 
@@ -1669,9 +1719,11 @@
       needsArticulation,
       needsNarrative,
       needsComplex,
+      needsReading,
       allowedArtGroups,
       allowedStories,
-      allowedComplexIds
+      allowedComplexIds,
+      allowedReadingIds
     };
   }
 
@@ -1693,7 +1745,11 @@
         (activityType === 'narrative' && (parsed.baseId === 'narrative' || parsed.baseId === targetId)) ||
         (activityType === 'complex' &&
           (parsed.baseId === 'complex' ||
-            (parsed.baseId === targetId && (!parsed.levelKey || parsed.levelKey === levelKey))));
+            (parsed.baseId === targetId && (!parsed.levelKey || parsed.levelKey === levelKey)))) ||
+        (activityType === 'reading' &&
+          (parsed.baseId === 'reading' ||
+            parsed.baseId === `rd-${targetId}` ||
+            parsed.baseId === targetId));
       if (match && !stu.weeklyCompletedTargets.includes(raw)) {
         stu.weeklyCompletedTargets.push(raw);
         touched = true;
@@ -1964,6 +2020,14 @@
     if (tab === 'pet' && stu) {
       draftAdj = stu.adjective;
       draftAnimal = stu.animal;
+    }
+    if (tab === 'reading') {
+      if (rdSkipHomeOnce) {
+        rdSkipHomeOnce = false;
+      } else {
+        rdActiveFamilyId = null;
+        rdStageSummary = null;
+      }
     }
     if (tab === 'parents') {
       selectedParentArticleId = null;
@@ -2521,6 +2585,8 @@
         heroCtaAttrs = `data-launch-story="${escapeHtml(nextInfo.baseId)}"`;
       } else if (nextInfo.type === 'complex') {
         heroCtaAttrs = `data-launch-complex="${escapeHtml(nextInfo.baseId)}" data-launch-step="${escapeHtml(nextInfo.levelKey || '')}"`;
+      } else if (nextInfo.type === 'reading') {
+        heroCtaAttrs = `data-launch-reading="${escapeHtml(nextInfo.familyId || 'reading')}"`;
       }
     } else if (mission.hasMission && mission.allCompleted) {
       heroSubCopy = '本週指定任務已全部完成！你可自由選擇練習，繼續賺星照顧寵物。';
@@ -2677,7 +2743,7 @@
       { id: 'narrative', title: '故事組織', subtitle: '故事小導演', icon: 'book', artImg: './assets/images/dash_narrative.jpg', tone: 'honey', status: 'live', targetTab: 'narrative', badge: '10 個故事 · 7/9 元素', reward: '+5⭐', desc: '從認識故事文法元素、排序熱身、示範故事能量注入，到 10 個 4 格生活故事動態進階練習（IS1 / IS2 / DS1）。', missionType: 'narrative' },
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', artImg: './assets/images/dash_comprehension.jpg', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
       { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', artImg: './assets/images/dash_complex.jpg', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
-      { id: 'reading_recognition', title: '認讀訓練', subtitle: '魔法認讀訓練', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'live', targetTab: 'reading', badge: '10 組聲旁 · 50 字', reward: '+4⭐', desc: '10 組常用聲旁家族（共 50 字），透過「形音聽音捉字、形義部首合體、音義句子填空」三關提升字詞認讀與部首推義能力。', missionType: 'reading' },
+      { id: 'reading_recognition', title: '認讀訓練', subtitle: '魔法認讀訓練', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'live', targetTab: 'reading', badge: '雙軌 27 組 · ARA 五層級', reward: '+4⭐', desc: '雙軌制「軌道 A 聲旁解碼館（L1–L4）」與「軌道 B 形旁義族館（防伏偵探專區）」，結合快閃預測、雙音導讀、送氣分類、港鐵音軌分流與純形義防伏推義。', missionType: 'reading' },
       { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', artImg: './assets/images/dash_social.jpg', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
     const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
@@ -2702,7 +2768,7 @@
         .map((raw) => {
           const info = describeTarget(raw);
           const done = mission.completedSet.has(raw);
-          const iconName = info.type === 'articulation' ? 'speech' : info.type === 'narrative' ? 'book' : info.type === 'complex' ? 'puzzle' : 'target';
+          const iconName = info.type === 'articulation' ? 'speech' : info.type === 'narrative' ? 'book' : info.type === 'complex' ? 'puzzle' : info.type === 'reading' ? 'library' : 'target';
           let launchAttrs = 'data-nav="tasks"';
           if (info.type === 'articulation') {
             launchAttrs = `data-launch-art="${escapeHtml(info.baseId)}" data-launch-level="${escapeHtml(info.levelKey || '')}"`;
@@ -2710,6 +2776,8 @@
             launchAttrs = `data-launch-story="${escapeHtml(info.baseId)}"`;
           } else if (info.type === 'complex') {
             launchAttrs = `data-launch-complex="${escapeHtml(info.baseId)}" data-launch-step="${escapeHtml(info.levelKey || '')}"`;
+          } else if (info.type === 'reading') {
+            launchAttrs = `data-launch-reading="${escapeHtml(info.familyId || 'reading')}"`;
           }
           return `
             <div class="assigned-task-row ${done ? 'is-done' : 'is-pending'}">
@@ -2749,7 +2817,8 @@
           mission.isRestricted &&
           ((t.missionType === 'articulation' && !mission.needsArticulation) ||
             (t.missionType === 'narrative' && !mission.needsNarrative) ||
-            (t.missionType === 'complex' && !mission.needsComplex));
+            (t.missionType === 'complex' && !mission.needsComplex) ||
+            (t.missionType === 'reading' && !mission.needsReading));
 
         if (missionLocked) {
           return `
@@ -5207,12 +5276,74 @@
     `;
   }
 
-  // ---------- VIEW 3C: PHONETIC RADICAL WORD RECOGNITION (魔法認讀訓練) ----------
-  const RD_STAGES = [
-    { key: 'sound', label: '① 形音 · 聽音捉字', short: '形音', icon: 'volume' },
-    { key: 'meaning', label: '② 形義 · 部首合體', short: '形義', icon: 'puzzle' },
-    { key: 'sentence', label: '③ 音義 · 句子填空', short: '音義', icon: 'book' }
+  // ---------- VIEW 3C: DUAL-TRACK 5-TIER ARA WORD RECOGNITION v2 (魔法認讀訓練) ----------
+  const RD_GAME_META = {
+    op_flash: { label: '聲旁快閃', short: '快閃', icon: 'sparkles', desc: '一秒聲旁快閃預測' },
+    irc_reveal: { label: '雙音導讀', short: '導讀', icon: 'crown', desc: '大佬 vs 秘密拍檔雙音卡' },
+    sound_sort: { label: '聽音分類', short: '分類', icon: 'target', desc: '送氣／音調雷達入籃' },
+    track_splitter: { label: '音軌分流', short: '分流', icon: 'train', desc: '港鐵支線音軌分流器' },
+    op_listen: { label: '聽音捉字', short: '聽音', icon: 'volume', desc: '聽詞語揀出正確漢字' },
+    os_combine: { label: '部首合體', short: '合體', icon: 'puzzle', desc: '形旁＋聲旁結構合體' },
+    ps_fill: { label: '句子填空', short: '填空', icon: 'book', desc: '語境讀寫與音義配對' },
+    trap_alert: { label: '防伏警報', short: '警報', icon: 'shield', desc: '紅燈防伏提醒' },
+    radical_match: { label: '偵探推義', short: '推義', icon: 'search', desc: '純睇部首合成漢字' },
+    whole_word_context: { label: '整詞情境', short: '情境', icon: 'book', desc: '整詞形義直連填空' }
+  };
+
+  const RD_TIER_META = [
+    { tier: 1, title: 'L1 黃金規律站', badge: 'RC / 準規律', desc: '聲旁讀音高度一致，先掌握「睇聲旁估讀音」的信心！' },
+    { tier: 2, title: 'L2 秘密拍檔站', badge: 'IRC 規律切換', desc: '先認識「大佬字」與「秘密拍檔兄弟群」的雙音規則。' },
+    { tier: 3, title: 'L3 真假兄弟站', badge: '送氣／音調對比', desc: '透過聽音雷達分辦同音好朋友與微調變音彩蛋。' },
+    { tier: 4, title: 'L4 雙音軌進階站', badge: '雙音軌／多音分支', desc: '把漢字車票分流至對應港鐵音軌支線，強化語境辨識！' }
   ];
+
+  const RD_LEGACY_KEY_MAP = {
+    sound: 'op_listen',
+    meaning: 'os_combine',
+    sentence: 'ps_fill'
+  };
+
+  function getAraTypeChip(araType) {
+    if (araType === 'RC') return 'RC 規律';
+    if (araType === 'QUASI_RC') return '準規律';
+    if (araType === 'IRC') return 'IRC 兄弟音';
+    if (araType === 'RIC_MINOR') return 'RIC 微調';
+    if (araType === 'RIC_IRIC') return '雙音軌';
+    if (araType === 'IRIC_DOMINANT') return '防伏義族';
+    return araType || 'ARA';
+  }
+
+  function getBadgeInfoForFamily(fam) {
+    if (!fam || fam.track === 'SEMANTIC_ONLY') {
+      return { key: 'detective', label: '防伏偵探盾', icon: '🛡️', cls: 'rd-badge-detective', rewardType: 'reading_detective' };
+    }
+    if (Number(fam.araTier || 1) <= 2) {
+      return { key: 'decode', label: '解碼達人章', icon: '🟢', cls: 'rd-badge-decode', rewardType: 'reading_decode' };
+    }
+    return { key: 'radar', label: '聽音雷達章', icon: '🟡', cls: 'rd-badge-radar', rewardType: 'reading_radar' };
+  }
+
+  function getEffectiveReadingGames(fam) {
+    if (!fam) return ['op_listen', 'os_combine', 'ps_fill'];
+    let games = Array.isArray(fam.enabledGames) && fam.enabledGames.length > 0
+      ? fam.enabledGames.slice()
+      : fam.track === 'SEMANTIC_ONLY'
+      ? ['trap_alert', 'radical_match', 'whole_word_context']
+      : fam.araTier === 1
+      ? ['op_flash', 'op_listen', 'os_combine', 'ps_fill']
+      : fam.araTier === 2
+      ? ['irc_reveal', 'op_listen', 'os_combine', 'ps_fill']
+      : fam.araTier === 3
+      ? ['sound_sort', 'os_combine', 'ps_fill']
+      : ['track_splitter', 'os_combine', 'ps_fill'];
+
+    // Hard Guard: Track B (SEMANTIC_ONLY) strictly blocks pronunciation-guessing games
+    if (fam.track === 'SEMANTIC_ONLY') {
+      games = games.filter((g) => g !== 'op_listen' && g !== 'op_flash');
+      if (games.length === 0) games = ['trap_alert', 'radical_match', 'whole_word_context'];
+    }
+    return games;
+  }
 
   function getReadingBank() {
     if (Array.isArray(window.WORD_RECOGNITION_BANK) && window.WORD_RECOGNITION_BANK.length > 0) {
@@ -5246,6 +5377,10 @@
       });
   }
 
+  function isFamilyReady(fam) {
+    return Boolean(fam && fam.status !== 'coming_soon' && Array.isArray(fam.items) && fam.items.length > 0);
+  }
+
   function getReadingMastery(stu) {
     if (!stu || !stu.artLevelProgress || typeof stu.artLevelProgress._readingMastery !== 'object') {
       return {};
@@ -5253,12 +5388,43 @@
     return stu.artLevelProgress._readingMastery;
   }
 
-  function getFamilyMastery(stu, familyId) {
+  function getFamilyMastery(stu, familyOrId) {
+    const fam = typeof familyOrId === 'string'
+      ? getReadingBank().find((f) => f.id === familyOrId) || null
+      : familyOrId;
+    const famId = fam ? fam.id : String(familyOrId || '');
     const all = getReadingMastery(stu);
-    const entry = all[familyId] || {};
-    const stages = Array.isArray(entry.stages) ? entry.stages : [];
-    const badgeUnlocked = Boolean(entry.badgeUnlocked || RD_STAGES.every((s) => stages.includes(s.key)));
-    return { stages, badgeUnlocked, updatedAt: entry.updatedAt || '' };
+    const entry = all[famId] || {};
+    const rawStages = Array.isArray(entry.stages) ? entry.stages : [];
+    const normalizedSet = new Set();
+    rawStages.forEach((k) => {
+      normalizedSet.add(k);
+      if (RD_LEGACY_KEY_MAP[k]) normalizedSet.add(RD_LEGACY_KEY_MAP[k]);
+    });
+    const effGames = fam ? getEffectiveReadingGames(fam) : ['op_listen', 'os_combine', 'ps_fill'];
+    const allDone = effGames.length > 0 && effGames.every((g) => normalizedSet.has(g));
+    const badgeInfo = getBadgeInfoForFamily(fam);
+    const badgeUnlocked = Boolean(entry.badgeUnlocked || allDone);
+    return {
+      stages: Array.from(normalizedSet),
+      rawStages,
+      badgeUnlocked,
+      badgeTier: entry.badgeTier || badgeInfo.key,
+      badgeInfo,
+      updatedAt: entry.updatedAt || ''
+    };
+  }
+
+  function countReadingBadgesByTier(stu, bank) {
+    const counts = { decode: 0, radar: 0, detective: 0 };
+    (bank || []).forEach((fam) => {
+      const m = getFamilyMastery(stu, fam);
+      if (m.badgeUnlocked) {
+        const key = m.badgeInfo.key;
+        if (counts[key] !== undefined) counts[key] += 1;
+      }
+    });
+    return counts;
   }
 
   function shuffleArrayCopy(arr) {
@@ -5278,30 +5444,87 @@
     return bank.find((f) => f.id === rdActiveFamilyId) || null;
   }
 
+  function buildReadingCharOptions(fam, targetChar) {
+    const famChars = Array.from(new Set((fam.items || []).map((it) => it.char)));
+    if (famChars.length >= 3) {
+      return shuffleArrayCopy(famChars);
+    }
+    // For single-item / small ready families (e.g. 長/張, 果/課, 也/池), pad with real chars from bank
+    const pool = famChars.slice();
+    const allOtherChars = [];
+    getReadingBank().forEach((other) => {
+      if (other.id === fam.id || !isFamilyReady(other)) return;
+      (other.items || []).forEach((it) => {
+        if (!pool.includes(it.char) && it.char !== targetChar) allOtherChars.push(it.char);
+      });
+    });
+    const extras = shuffleArrayCopy(Array.from(new Set(allOtherChars)));
+    while (pool.length < 4 && extras.length > 0) {
+      pool.push(extras.shift());
+    }
+    return shuffleArrayCopy(pool);
+  }
+
+  function buildReadingRadicalOptions(fam, targetItem) {
+    const out = [{ radical: targetItem.radical, icon: targetItem.radicalIcon, meaning: targetItem.radicalMeaning }];
+    const seen = new Set([targetItem.radical]);
+    const candidates = [];
+    const sameFam = (fam.items || []).filter((it) => it.radical !== targetItem.radical);
+    sameFam.forEach((it) => candidates.push({ radical: it.radical, icon: it.radicalIcon, meaning: it.radicalMeaning }));
+    getReadingBank().forEach((other) => {
+      if (other.id === fam.id || !isFamilyReady(other)) return;
+      (other.items || []).forEach((it) => {
+        candidates.push({ radical: it.radical, icon: it.radicalIcon, meaning: it.radicalMeaning });
+      });
+    });
+    shuffleArrayCopy(candidates).forEach((cand) => {
+      if (out.length < 4 && !seen.has(cand.radical)) {
+        seen.add(cand.radical);
+        out.push(cand);
+      }
+    });
+    return shuffleArrayCopy(out);
+  }
+
   function startReadingStage(familyId, stageKey) {
     const bank = getReadingBank();
     const fam = bank.find((f) => f.id === familyId);
-    if (!fam || !Array.isArray(fam.items) || fam.items.length === 0) return;
+    if (!isFamilyReady(fam)) return;
+    const effGames = getEffectiveReadingGames(fam);
     rdActiveFamilyId = fam.id;
-    rdStage = RD_STAGES.some((s) => s.key === stageKey) ? stageKey : 'sound';
+    rdActiveTrack = fam.track === 'SEMANTIC_ONLY' ? 'SEMANTIC_ONLY' : 'ARA';
+    rdStage = effGames.includes(stageKey) ? stageKey : effGames[0];
     rdOrder = shuffleArrayCopy(fam.items.map((_, idx) => idx));
     rdQuestionIdx = 0;
-    rdOptions = shuffleArrayCopy(fam.items.map((it) => it.char));
+    const firstItem = fam.items[rdOrder[0]] || fam.items[0];
+    rdOptions = buildReadingCharOptions(fam, firstItem.char);
+    rdRadicalOptions = buildReadingRadicalOptions(fam, firstItem);
+    rdRadicalWrong = '';
     rdSolved = false;
     rdWrongChar = null;
     rdPickedChar = null;
     rdCorrectFirstTry = 0;
     rdHadWrongOnCurrent = false;
     rdStageSummary = null;
+    rdBaseSoundAck = !fam.baseSound;
+    rdFlashRevealed = false;
+    rdIrcStep = 0;
+    rdSortSelectedChar = null;
+    rdSortedMap = {};
+    rdSortWrongKey = '';
   }
 
   function prepareNextReadingQuestion(fam) {
-    if (!fam || !Array.isArray(fam.items)) return;
-    rdOptions = shuffleArrayCopy(fam.items.map((it) => it.char));
+    if (!isFamilyReady(fam)) return;
+    const item = getCurrentReadingItem(fam);
+    rdOptions = buildReadingCharOptions(fam, item.char);
+    rdRadicalOptions = buildReadingRadicalOptions(fam, item);
+    rdRadicalWrong = '';
     rdSolved = false;
     rdWrongChar = null;
     rdPickedChar = null;
     rdHadWrongOnCurrent = false;
+    rdFlashRevealed = false;
   }
 
   function getCurrentReadingItem(fam) {
@@ -5314,9 +5537,16 @@
     return fam.items[itemIdx] || fam.items[0];
   }
 
+  function getTtsSupportHint() {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return '此裝置暫不支援粵語語音朗讀，請與家長一起讀出文字提示。';
+    }
+    return '';
+  }
+
   function recordReadingStageCompletion(stu, family, stageKey, firstTryScore, totalCount) {
     if (!stu || !family) {
-      return { starsEarned: 0, petReward: null, isNewFamilyBadge: false, allThreeDone: false };
+      return { starsEarned: 0, petReward: null, isNewFamilyBadge: false, allThreeDone: false, badgeInfo: getBadgeInfoForFamily(family) };
     }
     ensureStudentWeekFresh(stu);
     if (!stu.artLevelProgress || typeof stu.artLevelProgress !== 'object') {
@@ -5327,42 +5557,92 @@
     }
     const prev = stu.artLevelProgress._readingMastery[family.id] || {};
     const prevStages = Array.isArray(prev.stages) ? prev.stages.slice() : [];
-    const wasBadgeUnlocked = Boolean(prev.badgeUnlocked || RD_STAGES.every((s) => prevStages.includes(s.key)));
+    const normalizedSet = new Set(prevStages);
+    prevStages.forEach((k) => { if (RD_LEGACY_KEY_MAP[k]) normalizedSet.add(RD_LEGACY_KEY_MAP[k]); });
+    const badgeInfo = getBadgeInfoForFamily(family);
+    const effGames = getEffectiveReadingGames(family);
+    const wasBadgeUnlocked = Boolean(prev.badgeUnlocked || effGames.every((g) => normalizedSet.has(g)));
     if (!prevStages.includes(stageKey)) {
       prevStages.push(stageKey);
+      normalizedSet.add(stageKey);
     }
-    const allThreeDone = RD_STAGES.every((s) => prevStages.includes(s.key));
-    const isNewFamilyBadge = !wasBadgeUnlocked && allThreeDone;
+    const allDone = effGames.every((g) => normalizedSet.has(g));
+    const isNewFamilyBadge = !wasBadgeUnlocked && allDone;
+
     stu.artLevelProgress._readingMastery[family.id] = {
       stages: prevStages,
-      badgeUnlocked: allThreeDone,
+      badgeUnlocked: Boolean(wasBadgeUnlocked || allDone),
+      badgeTier: badgeInfo.key,
       updatedAt: getNowHKTimestampString()
     };
 
-    const stageMeta = RD_STAGES.find((s) => s.key === stageKey);
-    const stageShort = stageMeta ? stageMeta.short : stageKey;
+    const gMeta = RD_GAME_META[stageKey] || { short: stageKey };
     const rewardTarget = isNewFamilyBadge ? 4 : 2;
     const reasonText = isNewFamilyBadge
-      ? `獲得「${family.phonetic}」家族通關徽章！`
-      : `完成「${family.phonetic}」${stageShort}關卡！`;
+      ? `獲得「${family.phonetic}」${badgeInfo.icon} ${badgeInfo.label}！`
+      : `完成「${family.phonetic}」${gMeta.short}關卡！`;
 
     recordCompletedSession(stu);
-    const petReward = grantPetTaskReward(stu, 'reading');
+    markMissionActivityCompleted(stu, 'reading', family.id, stageKey);
+    const petReward = grantPetTaskReward(stu, badgeInfo.rewardType);
     const starsEarned = claimDailyReward(stu, `reading:${family.id}:${stageKey}`, rewardTarget, reasonText);
 
     syncCurrentStudentToCloud({
       activityType: 'reading',
       targetId: family.id,
       levelKey: stageKey,
-      scoreSummary: `${family.phonetic}·${stageShort} ${firstTryScore}/${totalCount}${isNewFamilyBadge ? '（解鎖徽章）' : ''}`,
+      scoreSummary: `${family.phonetic}·${gMeta.short} ${firstTryScore}/${totalCount}${isNewFamilyBadge ? `（解鎖${badgeInfo.label}）` : ''}`,
       starsEarned
     });
     saveState();
 
-    return { starsEarned, petReward, isNewFamilyBadge, allThreeDone };
+    return { starsEarned, petReward, isNewFamilyBadge, allThreeDone: allDone, badgeInfo };
   }
 
-  function renderReadingBreakdownHTML(item) {
+  function finishReadingStageAndCelebrate(fam, firstTryScore, totalQ) {
+    const stu = getCurrentStudent();
+    const res = recordReadingStageCompletion(stu, fam, rdStage, firstTryScore, totalQ);
+    const gMeta = RD_GAME_META[rdStage] || { short: rdStage };
+    rdStageSummary = {
+      stageKey: rdStage,
+      firstTryScore,
+      totalCount: totalQ,
+      starsEarned: res.starsEarned,
+      isNewFamilyBadge: res.isNewFamilyBadge,
+      badgeInfo: res.badgeInfo
+    };
+    rdCorrectFirstTry = 0;
+    rdQuestionIdx = 0;
+    rdFlashRevealed = false;
+    rdSortSelectedChar = null;
+    rdSortedMap = {};
+    prepareNextReadingQuestion(fam);
+    updateHeaderUI();
+    render();
+    if (window.FungSFX) {
+      window.FungSFX.celebrate();
+      window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 24);
+    }
+    openCelebrationModal({
+      title: res.isNewFamilyBadge
+        ? `恭喜解鎖 ${res.badgeInfo.icon} ${res.badgeInfo.label}！`
+        : `「${fam.phonetic}」${gMeta.short}關卡完成！`,
+      subtitle: res.isNewFamilyBadge
+        ? `你已完成「${fam.phonetic}」家族全部挑戰！`
+        : `繼續完成其餘關卡即可集齊「${fam.phonetic}」家族${res.badgeInfo.label}！`,
+      starsEarned: res.starsEarned,
+      badgeText: res.isNewFamilyBadge
+        ? `${res.badgeInfo.icon} 「${fam.phonetic}」${res.badgeInfo.label}`
+        : `魔法認讀 · ${fam.phonetic}（${gMeta.short}）`,
+      keepStayLabel: res.allThreeDone ? '繼續重溫或返回館內' : '前往下一關',
+      petReward: res.petReward
+    });
+  }
+
+  function renderReadingBreakdownHTML(item, showCluster = false, fam = null) {
+    const cluster = showCluster && fam && Array.isArray(fam.soundClusters)
+      ? fam.soundClusters.find((c) => c.clusterId === item.clusterId)
+      : null;
     return `
       <div class="rd-breakdown" aria-label="字形結構拆解">
         <span class="rd-part rd-part-radical">形旁：${escapeHtml(item.radical)}（${escapeHtml(item.radicalIcon)} ${escapeHtml(item.radicalMeaning)}）</span>
@@ -5370,7 +5650,93 @@
         <span class="rd-part rd-part-phonetic">聲旁：${escapeHtml(item.phonetic)}</span>
         <span class="rd-plus" aria-hidden="true">→</span>
         <strong class="rd-result-char">${escapeHtml(item.char)}</strong>
+        ${cluster ? `<span class="portal-tag tag-sky">支線：${escapeHtml(cluster.label)}</span>` : ''}
       </div>
+    `;
+  }
+
+  function renderStructureFusionHTML(item, solved) {
+    const st = item.structure || 'other';
+    const labelMap = {
+      'left-right': '左右結構',
+      'top-bottom': '上下結構',
+      'surround': '包圍結構',
+      'other': '疊合／特殊結構'
+    };
+    const radHTML = `
+      <div class="rd-fusion-piece rd-part-radical">
+        <span class="rd-fusion-icon" aria-hidden="true">${escapeHtml(item.radicalIcon)}</span>
+        <span class="rd-fusion-tag">形旁意思</span>
+        <strong>${escapeHtml(item.radicalMeaning)}</strong>
+      </div>`;
+    const phoHTML = `
+      <div class="rd-fusion-piece rd-part-phonetic">
+        <span class="rd-fusion-phonetic">${escapeHtml(item.phonetic)}</span>
+        <span class="rd-fusion-tag">聲旁線索</span>
+        <strong>「${escapeHtml(item.phonetic)}」家族</strong>
+      </div>`;
+    const resHTML = `
+      <div class="rd-fusion-piece rd-fusion-result ${solved ? 'is-fused' : ''}">
+        ${
+          solved
+            ? `<span class="rd-fused-char">${escapeHtml(item.char)}</span><strong>${escapeHtml(item.word)}</strong>`
+            : `<span class="rd-fused-q">？</span><strong>合體字</strong>`
+        }
+      </div>`;
+
+    return `
+      <div class="rd-struct-badge-row">
+        <span class="portal-tag tag-cream">漢字結構：${escapeHtml(labelMap[st] || '通用結構')}</span>
+      </div>
+      <div class="rd-fusion-eq is-struct-${escapeHtml(st)}" aria-label="部首合體提示">
+        ${
+          st === 'top-bottom'
+            ? `<div class="rd-struct-stack">${phoHTML}<span class="rd-fusion-op" aria-hidden="true">＋</span>${radHTML}</div><span class="rd-fusion-op" aria-hidden="true">＝</span>${resHTML}`
+            : st === 'surround'
+            ? `<div class="rd-struct-surround">${radHTML}<div class="rd-struct-inner">${phoHTML}</div></div><span class="rd-fusion-op" aria-hidden="true">＝</span>${resHTML}`
+            : `${radHTML}<span class="rd-fusion-op" aria-hidden="true">＋</span>${phoHTML}<span class="rd-fusion-op" aria-hidden="true">＝</span>${resHTML}`
+        }
+      </div>
+    `;
+  }
+
+  function renderFamilyCardHTML(fam, stu) {
+    const ready = isFamilyReady(fam);
+    const m = getFamilyMastery(stu, fam);
+    const effGames = getEffectiveReadingGames(fam);
+    const isTrackB = fam.track === 'SEMANTIC_ONLY';
+    const stageChipsHTML = effGames.map((gk) => {
+      const done = m.stages.includes(gk);
+      const meta = RD_GAME_META[gk] || { short: gk };
+      return `<span class="rd-mini-stage ${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${escapeHtml(meta.short)}</span>`;
+    }).join('');
+    const charPreviewHTML = ready
+      ? fam.items.map((it) => `<span class="rd-char-chip" title="${escapeHtml(it.word)}">${escapeHtml(it.char)}</span>`).join('')
+      : `<span class="rd-coming-note">⏳ 題庫準備中 · 不會顯示假例句</span>`;
+
+    return `
+      <article class="rd-family-card ${isTrackB ? 'is-detective-card' : ''} ${m.badgeUnlocked ? 'is-mastered' : ''} ${!ready ? 'is-coming-soon' : ''}">
+        <div class="rd-fam-top">
+          <span class="rd-phonetic-badge ${isTrackB ? 'is-detective' : ''}" aria-label="${isTrackB ? '形旁義族' : '聲旁'} ${escapeHtml(fam.phonetic)}">${escapeHtml(fam.phonetic)}</span>
+          <div class="rd-fam-badges">
+            <span class="portal-tag ${isTrackB ? 'tag-sun' : 'tag-sky'}">${escapeHtml(getAraTypeChip(fam.araType))}</span>
+            <span class="portal-tag ${fam.level === '初小' ? 'tag-mint' : 'tag-cream'}">${escapeHtml(fam.level)}</span>
+            ${m.badgeUnlocked ? `<span class="portal-tag ${m.badgeInfo.cls}">${m.badgeInfo.icon} ${escapeHtml(m.badgeInfo.label)}</span>` : ''}
+          </div>
+        </div>
+        <h3 class="rd-fam-title">${isTrackB ? `「${escapeHtml(fam.phonetic)}」防伏義族` : `「${escapeHtml(fam.phonetic)}」聲旁家族`}</h3>
+        <p class="rd-fam-desc">${escapeHtml(fam.description)}</p>
+        ${isTrackB && fam.trapWarning ? `<div class="rd-card-trap-line">${escapeHtml(fam.trapWarning)}</div>` : ''}
+        <div class="rd-char-preview">${charPreviewHTML}</div>
+        ${ready ? `<div class="rd-fam-stages">${stageChipsHTML}</div>` : ''}
+        ${
+          ready
+            ? `<button type="button" class="btn ${m.badgeUnlocked ? 'btn-soft' : isTrackB ? 'btn-primary' : 'btn-sun'} btn-sm rd-fam-btn" data-rd-open-family="${escapeHtml(fam.id)}">
+                ${m.badgeUnlocked ? `${ico('check-circle')} 再次重溫` : `${ico('play')} 開始挑戰（${effGames.length} 關）`}
+              </button>`
+            : `<button type="button" class="btn btn-outline btn-sm rd-fam-btn" disabled>即將解鎖／準備中</button>`
+        }
+      </article>
     `;
   }
 
@@ -5378,8 +5744,6 @@
     ensureReadingBankLoaded();
     const stu = getCurrentStudent();
     const bank = getReadingBank();
-    const totalChars = bank.reduce((acc, fam) => acc + (Array.isArray(fam.items) ? fam.items.length : 0), 0);
-    const badgesUnlocked = bank.filter((fam) => getFamilyMastery(stu, fam.id).badgeUnlocked).length;
     const dualCls = rdDualColor ? 'is-dual-color' : '';
 
     if (bank.length === 0) {
@@ -5387,95 +5751,119 @@
         <section class="card rd-shell ${dualCls}">
           <div class="section-head">
             <div>
-              <h1 class="section-title">${ico('library')} 魔法認讀訓練</h1>
-              <p class="section-sub">聲旁家族字詞認讀與部首推義練習</p>
+              <h1 class="section-title">${ico('library')} 魔法認讀訓練（雙軌制・ARA 五層級）</h1>
+              <p class="section-sub">聲旁解碼館與形旁義族館</p>
             </div>
             <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('arrow-left')} 返回任務中心</button>
           </div>
           <div class="privacy-callout">
-            ${rdBankError ? escapeHtml(rdBankError) : '正在載入 10 組聲旁字庫，請稍候…'}
+            ${rdBankError ? escapeHtml(rdBankError) : '正在載入 27 組雙軌認讀字庫，請稍候…'}
           </div>
         </section>
       `;
     }
 
     const activeFamily = getActiveReadingFamily();
+    const trackACount = bank.filter((f) => f.track === 'ARA').length;
+    const trackBCount = bank.filter((f) => f.track === 'SEMANTIC_ONLY').length;
+    const readyCount = bank.filter(isFamilyReady).length;
+    const totalChars = bank.reduce((acc, f) => acc + (Array.isArray(f.items) ? f.items.length : 0), 0);
+    const badgeCounts = countReadingBadgesByTier(stu, bank);
+    const ttsHint = getTtsSupportHint();
 
-    // Sub-view A: 10-Family Overview Grid
+    // ---------- SUB-VIEW A: DUAL-TRACK LOBBY ----------
     if (!activeFamily) {
-      const levels = ['ALL', '初小', '中小'];
-      const filteredBank = rdLevelFilter === 'ALL'
-        ? bank
-        : bank.filter((fam) => fam.level === rdLevelFilter);
+      const parentTipText = rdActiveTrack === 'SEMANTIC_ONLY'
+        ? '呢組係廣東話「紅燈防伏家族」，讀音分散，千祈唔好用聲旁亂估，直接用部首記住成個詞語嘅意思！'
+        : '先睇聲旁估讀音、再睇形旁分意思；遇到 L2/L4 先認清邊幾個係同音兄弟！';
 
-      const levelFilterHTML = levels
-        .map((lv) => {
-          const count = lv === 'ALL' ? bank.length : bank.filter((f) => f.level === lv).length;
-          const label = lv === 'ALL' ? `全部 (${count})` : `${lv} (${count})`;
-          return `<button type="button" class="btn btn-sm ${rdLevelFilter === lv ? 'btn-sun' : 'btn-outline'}" data-rd-level="${escapeHtml(lv)}">${escapeHtml(label)}</button>`;
-        })
-        .join('');
-
-      const familyCardsHTML = filteredBank
-        .map((fam) => {
-          const m = getFamilyMastery(stu, fam.id);
-          const lvClass = fam.level === '初小' ? 'tag-mint' : 'tag-sky';
-          const stageChipsHTML = RD_STAGES.map((st) => {
-            const done = m.stages.includes(st.key);
-            return `<span class="rd-mini-stage ${done ? 'is-done' : ''}">${done ? '✓ ' : ''}${escapeHtml(st.short)}</span>`;
-          }).join('');
-
-          const charPreviewHTML = (fam.items || [])
-            .map(
-              (it) => `<span class="rd-char-chip" title="${escapeHtml(it.word)}">${escapeHtml(it.char)}</span>`
-            )
-            .join('');
-
+      let trackBodyHTML = '';
+      if (rdActiveTrack === 'ARA') {
+        trackBodyHTML = RD_TIER_META.map((tm) => {
+          const tierFams = bank.filter((f) => f.track === 'ARA' && Number(f.araTier) === tm.tier);
+          if (tierFams.length === 0) return '';
+          const tierReady = tierFams.filter(isFamilyReady).length;
           return `
-            <article class="rd-family-card ${m.badgeUnlocked ? 'is-mastered' : ''}">
-              <div class="rd-fam-top">
-                <span class="rd-phonetic-badge" aria-label="聲旁 ${escapeHtml(fam.phonetic)}">${escapeHtml(fam.phonetic)}</span>
-                <div class="rd-fam-badges">
-                  <span class="portal-tag ${lvClass}">${escapeHtml(fam.level)}</span>
-                  ${m.badgeUnlocked ? `<span class="portal-tag tag-sun rd-badge-earned">${ico('medal')} 通關徽章</span>` : ''}
+            <section class="rd-tier-section" aria-label="${escapeHtml(tm.title)}">
+              <div class="rd-tier-head">
+                <div>
+                  <div class="rd-tier-title-row">
+                    <h2 class="rd-tier-title">${escapeHtml(tm.title)}</h2>
+                    <span class="portal-tag tag-sky">${escapeHtml(tm.badge)}</span>
+                    <span class="portal-tag tag-cream">已就緒 ${tierReady}/${tierFams.length} 組</span>
+                  </div>
+                  <p class="rd-tier-desc">${escapeHtml(tm.desc)}</p>
                 </div>
               </div>
-              <h2 class="rd-fam-title">「${escapeHtml(fam.phonetic)}」聲旁家族</h2>
-              <p class="rd-fam-desc">${escapeHtml(fam.description)}</p>
-              <div class="rd-char-preview">${charPreviewHTML}</div>
-              <div class="rd-fam-stages">${stageChipsHTML}</div>
-              <button type="button" class="btn ${m.badgeUnlocked ? 'btn-soft' : 'btn-sun'} btn-sm rd-fam-btn" data-rd-open-family="${escapeHtml(fam.id)}">
-                ${m.badgeUnlocked ? `${ico('check-circle')} 再次重溫` : `${ico('play')} 開始三關挑戰`}
-              </button>
-            </article>
+              <div class="rd-family-grid">
+                ${tierFams.map((fam) => renderFamilyCardHTML(fam, stu)).join('')}
+              </div>
+            </section>
           `;
-        })
-        .join('');
+        }).join('');
+      } else {
+        const trackBFams = bank.filter((f) => f.track === 'SEMANTIC_ONLY');
+        const bReady = trackBFams.filter(isFamilyReady).length;
+        trackBodyHTML = `
+          <section class="rd-tier-section rd-track-b-panel" aria-label="軌道 B 形旁義族館">
+            <div class="rd-detective-banner">
+              <div class="rd-detective-icon" aria-hidden="true">🕵️</div>
+              <div>
+                <strong>防伏偵探守則：純睇部首估意思，唔靠聲旁估音！</strong>
+                <p style="margin:4px 0 0;font-size:0.9rem;">此區強制隱藏所有靠聲旁猜讀音的關卡（共 ${trackBFams.length} 組，已就緒 ${bReady} 組），專攻整詞形義配對。</p>
+              </div>
+            </div>
+            <div class="rd-family-grid">
+              ${trackBFams.map((fam) => renderFamilyCardHTML(fam, stu)).join('')}
+            </div>
+          </section>
+        `;
+      }
 
       return `
-        <section class="card rd-shell ${dualCls}">
+        <section class="card rd-shell ${dualCls} ${rdActiveTrack === 'SEMANTIC_ONLY' ? 'is-track-b' : 'is-track-a'}">
           <div class="section-head">
             <div>
-              <h1 class="section-title">${ico('library')} 魔法認讀訓練</h1>
-              <p class="section-sub">認識聲旁家族與形旁意思，完成三關挑戰即可解鎖家族通關徽章及寵物獎勵！</p>
+              <h1 class="section-title">${ico('library')} 魔法認讀訓練 · 雙軌制五層級</h1>
+              <p class="section-sub">共 ${bank.length} 組家族（軌道 A ${trackACount} 組 ＋ 軌道 B ${trackBCount} 組），目前 ${readyCount} 組／${totalChars} 字已就緒可練習。</p>
             </div>
             <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('arrow-left')} 返回任務中心</button>
           </div>
 
-          <div class="rd-stats-bar">
-            <span class="portal-tag tag-cream">${ico('book')} 已載入 ${bank.length} 組聲旁 · ${totalChars} 字</span>
-            <span class="portal-tag tag-sun">${ico('medal')} 已獲通關徽章 ${badgesUnlocked}/${bank.length}</span>
-            <span class="portal-tag tag-mint">${ico('paw')} 每關 +2⭐ · 集齊徽章 +4⭐</span>
+          <!-- 三色獎勵印章總覽 -->
+          <div class="rd-stats-bar" aria-label="三色認讀徽章進度">
+            <span class="portal-tag rd-badge-decode">🟢 解碼達人章 ${badgeCounts.decode}</span>
+            <span class="portal-tag rd-badge-radar">🟡 聽音雷達章 ${badgeCounts.radar}</span>
+            <span class="portal-tag rd-badge-detective">🛡️ 防伏偵探盾 ${badgeCounts.detective}</span>
           </div>
 
+          <!-- 雙館分區切換 -->
+          <div class="rd-track-tabs" role="tablist" aria-label="選擇認讀學習軌道">
+            <button type="button" class="rd-track-tab is-track-a ${rdActiveTrack === 'ARA' ? 'is-active' : ''}" data-rd-track="ARA">
+              <span class="rd-track-tab-title">軌道 A｜聲旁解碼館（L1–L4）</span>
+              <small>${trackACount} 組 · 規律→雙音軌</small>
+            </button>
+            <button type="button" class="rd-track-tab is-track-b ${rdActiveTrack === 'SEMANTIC_ONLY' ? 'is-active' : ''}" data-rd-track="SEMANTIC_ONLY">
+              <span class="rd-track-tab-title">軌道 B｜形旁義族館（防伏偵探）</span>
+              <small>${trackBCount} 組 · 純睇部首估意思</small>
+            </button>
+          </div>
+
+          <!-- 動態雙軌家長 10 秒陪練貼士（可摺疊） -->
+          <details class="rd-parent-tip" open>
+            <summary>💡 家長 10 秒陪練貼士（${rdActiveTrack === 'SEMANTIC_ONLY' ? '軌道 B 防伏義族' : '軌道 A 聲旁解碼'}）</summary>
+            <p>${escapeHtml(parentTipText)}</p>
+          </details>
+
           <div class="rd-toolbar">
-            <div class="rd-filter-group" role="group" aria-label="篩選年級程度">
-              ${levelFilterHTML}
+            <div class="rd-legend" aria-label="雙色標示說明" style="margin-bottom:0;">
+              <span class="rd-part rd-part-radical">暖橙色：形旁／意思線索</span>
+              <span class="rd-part rd-part-phonetic">薄荷綠：聲旁／讀音線索</span>
             </div>
             <div class="rd-toggle-group">
               <button type="button" class="btn btn-sm ${rdDualColor ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-dual" aria-pressed="${rdDualColor}">
                 <span class="rd-dot-radical"></span><span class="rd-dot-phonetic"></span>
-                形旁／聲旁雙色：${rdDualColor ? '開' : '關'}
+                雙色標示：${rdDualColor ? '開' : '關'}
               </button>
               <button type="button" class="btn btn-sm ${rdShowJyutping ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-jp" aria-pressed="${rdShowJyutping}">
                 粵拼提示：${rdShowJyutping ? '開' : '關'}
@@ -5483,240 +5871,445 @@
             </div>
           </div>
 
-          <div class="rd-legend" aria-label="雙色標示說明">
-            <span class="rd-part rd-part-radical">藍色：形旁／意思線索</span>
-            <span class="rd-part rd-part-phonetic">琥珀色：聲旁／讀音線索</span>
-          </div>
-
-          <div class="rd-family-grid">${familyCardsHTML}</div>
+          ${trackBodyHTML}
         </section>
       `;
     }
 
-    // Sub-view B: Active Family 3-Stage Interactive Arena
-    const mastery = getFamilyMastery(stu, activeFamily.id);
-    const items = activeFamily.items || [];
-    const item = getCurrentReadingItem(activeFamily);
-    if (!item) {
+    // ---------- SUB-VIEW B: DYNAMIC GAME ARENA (enabledGames-driven) ----------
+    if (!isFamilyReady(activeFamily)) {
       rdActiveFamilyId = null;
       return renderReadingTraining();
     }
-    if (!Array.isArray(rdOptions) || rdOptions.length !== items.length) {
-      rdOptions = shuffleArrayCopy(items.map((it) => it.char));
-    }
-
-    const stageTabsHTML = RD_STAGES.map((st) => {
-      const isDone = mastery.stages.includes(st.key);
-      const isActive = rdStage === st.key;
-      return `
-        <button type="button" class="rd-stage-tab ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}" data-rd-stage="${escapeHtml(st.key)}">
-          <span>${ico(isDone ? 'check-circle' : st.icon)}</span>
-          <span>${escapeHtml(st.label)}</span>
-        </button>
-      `;
-    }).join('');
-
+    const isTrackB = activeFamily.track === 'SEMANTIC_ONLY';
+    const effGames = getEffectiveReadingGames(activeFamily);
+    if (!effGames.includes(rdStage)) rdStage = effGames[0];
+    const mastery = getFamilyMastery(stu, activeFamily);
+    const items = activeFamily.items;
+    const item = getCurrentReadingItem(activeFamily);
     const totalQ = items.length;
     const progressPct = Math.round(((rdQuestionIdx + (rdSolved ? 1 : 0)) / Math.max(1, totalQ)) * 100);
     const fullSentence = String(item.sentence || '').replace(/___/g, item.char);
 
-    let promptHTML = '';
-    if (rdStage === 'sound') {
-      promptHTML = `
+    const stageTabsHTML = effGames.map((gk, idx) => {
+      const gm = RD_GAME_META[gk] || { label: gk, icon: 'sparkles' };
+      const isDone = mastery.stages.includes(gk);
+      const isActive = rdStage === gk;
+      return `
+        <button type="button" class="rd-stage-tab ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}" data-rd-stage="${escapeHtml(gk)}">
+          <span>${ico(isDone ? 'check-circle' : gm.icon)}</span>
+          <span>${idx + 1}. ${escapeHtml(gm.label)}</span>
+        </button>
+      `;
+    }).join('');
+
+    let arenaHTML = '';
+    const showGenericOptions = rdStage === 'op_listen' || rdStage === 'os_combine' || rdStage === 'ps_fill' || rdStage === 'whole_word_context';
+
+    // 1. op_flash — L1 一秒聲旁快閃預測
+    if (rdStage === 'op_flash') {
+      if (activeFamily.baseSound && !rdBaseSoundAck) {
+        const bs = activeFamily.baseSound;
+        arenaHTML = `
+          <div class="rd-prompt-box rd-base-sound-card">
+            <div class="rd-prompt-eyebrow">🔑 基準音卡片</div>
+            <h2 class="rd-base-title">本關用「${escapeHtml(bs.cueWord)}」做大佬！</h2>
+            <div class="rd-base-jp">基準讀音：<code>${escapeHtml(bs.jyutping)}</code></div>
+            <div class="action-row" style="justify-content:center;margin:14px 0;">
+              <button type="button" class="btn btn-soft" data-speak-text="${escapeHtml(bs.cueWord)}" data-speak-rate="0.86">${ico('volume')} 播放基準音「${escapeHtml(bs.cueWord)}」</button>
+            </div>
+            ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
+            <button type="button" class="btn btn-sun btn-lg" id="btn-rd-base-ready">準備好！開始快閃預測 ${ico('arrow-right')}</button>
+          </div>
+        `;
+      } else {
+        const cueLabel = activeFamily.baseSound
+          ? `${activeFamily.baseSound.cueWord}（${activeFamily.baseSound.jyutping}）`
+          : activeFamily.phonetic;
+        arenaHTML = `
+          <div class="rd-prompt-box rd-prompt-flash">
+            <div class="rd-prompt-eyebrow">${ico('sparkles')} 一秒聲旁快閃預測</div>
+            <div class="rd-flash-top-bar">
+              <span class="rd-part rd-part-phonetic">聲旁基準：${escapeHtml(cueLabel)}</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-rd-flash-timer" aria-pressed="${rdFlashNoTimer}">
+                ${rdFlashNoTimer ? '零計時壓力：開' : '自由步調：關'}
+              </button>
+            </div>
+            <p class="rd-prompt-inst">先看目標字並嘗試大聲猜讀，準備好按「揭曉讀音」自我核對！</p>
+            <div class="rd-flash-card">
+              <span class="rd-flash-char">${escapeHtml(item.char)}</span>
+              ${rdFlashRevealed ? `<span class="rd-flash-word">${escapeHtml(item.word)}</span>` : `<span class="rd-flash-q">你覺得這個字讀甚麼？</span>`}
+            </div>
+            ${
+              rdShowJyutping && rdFlashRevealed
+                ? `<div class="rd-jp-hint">粵拼：<code>${escapeHtml(item.jyutping)}</code></div>`
+                : ''
+            }
+            <div class="action-row" style="justify-content:center;margin-top:14px;">
+              ${
+                !rdFlashRevealed
+                  ? `<button type="button" class="btn btn-sun btn-lg" id="btn-rd-flash-reveal">${ico('volume')} 揭曉讀音</button>`
+                  : `<button type="button" class="btn btn-soft" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.88">${ico('volume')} 再聽一次</button>
+                     <button type="button" class="btn btn-sun" id="btn-rd-flash-next">${rdQuestionIdx + 1 < totalQ ? `下一個字 ${ico('arrow-right')}` : `完成快閃關卡 ${ico('sparkles')}`}</button>`
+              }
+            </div>
+            ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
+            ${rdFlashRevealed ? renderReadingBreakdownHTML(item) : ''}
+          </div>
+        `;
+      }
+    }
+    // 2. irc_reveal — L2 大佬 vs 秘密拍檔雙音卡
+    else if (rdStage === 'irc_reveal') {
+      const bs = activeFamily.baseSound || { jyutping: '', cueWord: activeFamily.phonetic };
+      const brotherCluster = (activeFamily.soundClusters || []).find((c) => c.role === 'IRC') || (activeFamily.soundClusters || [])[0];
+      const brotherWords = items.filter((it) => it.araRole === 'IRC' || !brotherCluster || it.clusterId === brotherCluster.clusterId);
+      const brotherPreview = brotherWords.length > 0 ? brotherWords : items;
+      arenaHTML = `
+        <div class="rd-prompt-box rd-prompt-irc">
+          <div class="rd-prompt-eyebrow">${ico('crown')} L2 大佬 vs 秘密拍檔雙音卡</div>
+          <p class="rd-prompt-inst">先記住「大佬」與「兄弟」各有哪一組讀音，再開始後面的合體與填空！</p>
+          <div class="rd-irc-grid">
+            <div class="rd-irc-card is-boss">
+              <span class="rd-irc-badge">👑 大佬字（基準音）</span>
+              <div class="rd-irc-big">${escapeHtml(activeFamily.phonetic)}</div>
+              <div class="rd-irc-sub">${escapeHtml(bs.cueWord)} · <code>${escapeHtml(bs.jyutping)}</code></div>
+              <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(bs.cueWord)}" data-speak-rate="0.86">${ico('volume')} 播放大佬音</button>
+            </div>
+            <div class="rd-irc-card is-brother ${rdIrcStep >= 1 ? 'is-highlight' : ''}">
+              <span class="rd-irc-badge">🤝 秘密拍檔兄弟群</span>
+              <div class="rd-irc-chars">
+                ${brotherPreview.map((it) => `<span class="rd-irc-char-pill">${escapeHtml(it.char)}</span>`).join('')}
+              </div>
+              <div class="rd-irc-sub">${escapeHtml(brotherCluster ? brotherCluster.label : '共同兄弟音')}</div>
+              <button type="button" class="btn btn-sun btn-sm" data-speak-text="${escapeHtml(brotherPreview.map((x) => x.word).join('、'))}" data-speak-rate="0.85">${ico('volume')} 播放兄弟音</button>
+            </div>
+          </div>
+          ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
+          <div class="action-row" style="justify-content:center;margin-top:16px;">
+            ${
+              rdIrcStep === 0
+                ? `<button type="button" class="btn btn-primary btn-lg" id="btn-rd-irc-step">下一步：看看兄弟讀音 ${ico('arrow-right')}</button>`
+                : `<button type="button" class="btn btn-sun btn-lg" id="btn-rd-irc-done">${ico('check-circle')} 我明白了！解鎖下一關</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+    // 3. sound_sort — L3 聽音分類入籃（點擊＋拖放雙支援）
+    else if (rdStage === 'sound_sort') {
+      const coreCluster = (activeFamily.soundClusters || [])[0] || { clusterId: 'core', label: '同音好朋友' };
+      const allSorted = items.every((it) => Boolean(rdSortedMap[it.char]));
+      const remainingItems = items.filter((it) => !rdSortedMap[it.char]);
+      const coreItems = items.filter((it) => rdSortedMap[it.char] === 'core');
+      const eggItems = items.filter((it) => rdSortedMap[it.char] === 'egg');
+
+      arenaHTML = `
+        <div class="rd-prompt-box rd-prompt-sort">
+          <div class="rd-prompt-eyebrow">${ico('target')} L3 音調／送氣雷達 · 分類入籃</div>
+          <p class="rd-prompt-inst">先點選字卡（或按喇叭聽音），再點選下方對應籃子歸類！亦支援拖放操作。</p>
+
+          <div class="rd-sort-pool" aria-label="待分類字卡">
+            ${
+              remainingItems.length > 0
+                ? remainingItems.map((it) => `
+                  <div class="rd-sort-card ${rdSortSelectedChar === it.char ? 'is-selected' : ''}" draggable="true" data-rd-sort-card="${escapeHtml(it.char)}">
+                    <button type="button" class="rd-sort-char-btn" data-rd-sort-select="${escapeHtml(it.char)}">
+                      <span class="rd-sort-char">${escapeHtml(it.char)}</span>
+                      <small>${escapeHtml(it.word)}</small>
+                    </button>
+                    <button type="button" class="rd-mini-speak-btn" data-speak-text="${escapeHtml(it.word)}" data-speak-rate="0.86" aria-label="朗讀 ${escapeHtml(it.word)}">${ico('volume')}</button>
+                  </div>
+                `).join('')
+                : `<div class="rd-sort-all-done">🎉 全部字卡已成功歸類！</div>`
+            }
+          </div>
+
+          <div class="rd-sort-baskets">
+            <button type="button" class="rd-basket is-core ${rdSortWrongKey === 'core' ? 'is-wrong' : ''}" data-rd-sort-bucket="core" data-rd-drop-bucket="core">
+              <strong>🟢 同音好朋友籃</strong>
+              <small>${escapeHtml(coreCluster.label)}</small>
+              <div class="rd-basket-items">${coreItems.map((it) => `<span class="rd-sorted-chip">${escapeHtml(it.char)}</span>`).join('')}</div>
+            </button>
+            <button type="button" class="rd-basket is-egg ${rdSortWrongKey === 'egg' ? 'is-wrong' : ''}" data-rd-sort-bucket="egg" data-rd-drop-bucket="egg">
+              <strong>🟡 變音小彩蛋籃</strong>
+              <small>微調／送氣對比／例外音</small>
+              <div class="rd-basket-items">${eggItems.map((it) => `<span class="rd-sorted-chip">${escapeHtml(it.char)}</span>`).join('')}</div>
+            </button>
+          </div>
+
+          ${allSorted ? `<div style="margin-top:16px;"><button type="button" class="btn btn-sun btn-lg" id="btn-rd-sort-done">完成聽音分類領獎 ${ico('sparkles')}</button></div>` : ''}
+        </div>
+      `;
+    }
+    // 4. track_splitter — L4 港鐵支線音軌分流器（點擊＋拖放雙支援）
+    else if (rdStage === 'track_splitter') {
+      const clusters = Array.isArray(activeFamily.soundClusters) && activeFamily.soundClusters.length > 0
+        ? activeFamily.soundClusters
+        : [{ clusterId: 'default', label: '主音軌' }];
+      const allSorted = items.every((it) => Boolean(rdSortedMap[it.char]));
+      const remainingItems = items.filter((it) => !rdSortedMap[it.char]);
+      const lineColors = ['is-line-blue', 'is-line-amber', 'is-line-mint'];
+
+      arenaHTML = `
+        <div class="rd-prompt-box rd-prompt-splitter">
+          <div class="rd-prompt-eyebrow">${ico('train')} L4 聲旁分叉路 · 港鐵支線音軌分流</div>
+          <p class="rd-prompt-inst">聆聽每張漢字車票的讀音，點擊選取（或拖放）分派至正確的港鐵音軌支線！</p>
+
+          <div class="rd-sort-pool" aria-label="待分流漢字車票">
+            ${
+              remainingItems.length > 0
+                ? remainingItems.map((it) => `
+                  <div class="rd-sort-card is-ticket ${rdSortSelectedChar === it.char ? 'is-selected' : ''}" draggable="true" data-rd-sort-card="${escapeHtml(it.char)}">
+                    <button type="button" class="rd-sort-char-btn" data-rd-sort-select="${escapeHtml(it.char)}">
+                      <span class="rd-ticket-tag">車票</span>
+                      <span class="rd-sort-char">${escapeHtml(it.char)}</span>
+                      <small>${escapeHtml(it.word)}</small>
+                    </button>
+                    <button type="button" class="rd-mini-speak-btn" data-speak-text="${escapeHtml(it.word)}" data-speak-rate="0.86" aria-label="朗讀 ${escapeHtml(it.word)}">${ico('volume')}</button>
+                  </div>
+                `).join('')
+                : `<div class="rd-sort-all-done">🚇 所有漢字車票已順利駛入正確支線！</div>`
+            }
+          </div>
+
+          <div class="rd-branch-lines">
+            ${clusters.map((cl, idx) => {
+              const placed = items.filter((it) => rdSortedMap[it.char] === cl.clusterId);
+              return `
+                <button type="button" class="rd-branch-btn ${lineColors[idx % lineColors.length]} ${rdSortWrongKey === cl.clusterId ? 'is-wrong' : ''}" data-rd-branch-bucket="${escapeHtml(cl.clusterId)}" data-rd-drop-bucket="${escapeHtml(cl.clusterId)}">
+                  <span class="rd-branch-rail"></span>
+                  <strong>${ico('train')} ${escapeHtml(cl.label)}</strong>
+                  <div class="rd-basket-items">${placed.map((it) => `<span class="rd-sorted-chip">${escapeHtml(it.char)}</span>`).join('')}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${allSorted ? `<div style="margin-top:16px;"><button type="button" class="btn btn-sun btn-lg" id="btn-rd-sort-done">完成支線分流領獎 ${ico('sparkles')}</button></div>` : ''}
+        </div>
+      `;
+    }
+    // 5. op_listen — Track A only (hard-blocked on Track B)
+    else if (rdStage === 'op_listen') {
+      arenaHTML = `
         <div class="rd-prompt-box rd-prompt-sound">
-          <div class="rd-prompt-eyebrow">${ico('volume')} 第一關：形音（聽音捉字）</div>
+          <div class="rd-prompt-eyebrow">${ico('volume')} 形音 · 聽音捉字</div>
           <p class="rd-prompt-inst">先按喇叭聆聽詞語，再選出正確的漢字。</p>
-          <button type="button" class="btn btn-sun btn-lg rd-listen-btn" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.88">
-            ${ico('volume')} 聆聽詞語
-          </button>
-          ${
-            rdShowJyutping
-              ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>`
-              : ''
-          }
+          <div class="action-row" style="justify-content:center;">
+            <button type="button" class="btn btn-sun btn-lg rd-listen-btn" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.88">${ico('volume')} 聆聽詞語</button>
+            <button type="button" class="btn btn-soft" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.82">${ico('refresh')} 再聽一次</button>
+          </div>
+          ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
+          ${rdShowJyutping ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>` : ''}
           ${
             rdSolved
-              ? `
-                <div class="rd-solved-reveal">
-                  <div class="rd-reveal-word">${escapeHtml(item.word)}</div>
-                  ${renderReadingBreakdownHTML(item)}
-                </div>
-              `
+              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
               : `<div class="rd-cue-subtle">小提示：留意「${escapeHtml(item.phonetic)}」家族中哪一個字的形旁配對這個詞語！</div>`
           }
         </div>
       `;
-    } else if (rdStage === 'meaning') {
-      promptHTML = `
+    }
+    // 6. os_combine — Structure-aware 部首合體
+    else if (rdStage === 'os_combine') {
+      arenaHTML = `
         <div class="rd-prompt-box rd-prompt-meaning">
-          <div class="rd-prompt-eyebrow">${ico('puzzle')} 第二關：形義（部首合體）</div>
-          <p class="rd-prompt-inst">把形旁意思線索與聲旁結合，選出合體後變成的漢字！</p>
-          <div class="rd-fusion-eq" aria-label="部首合體提示">
-            <div class="rd-fusion-piece rd-part-radical">
-              <span class="rd-fusion-icon" aria-hidden="true">${escapeHtml(item.radicalIcon)}</span>
-              <span class="rd-fusion-tag">形旁意思</span>
-              <strong>${escapeHtml(item.radicalMeaning)}</strong>
-            </div>
-            <span class="rd-fusion-op" aria-hidden="true">＋</span>
-            <div class="rd-fusion-piece rd-part-phonetic">
-              <span class="rd-fusion-phonetic">${escapeHtml(item.phonetic)}</span>
-              <span class="rd-fusion-tag">聲旁線索</span>
-              <strong>「${escapeHtml(item.phonetic)}」家族</strong>
-            </div>
-            <span class="rd-fusion-op" aria-hidden="true">＝</span>
-            <div class="rd-fusion-piece rd-fusion-result ${rdSolved ? 'is-fused' : ''}">
-              ${
-                rdSolved
-                  ? `<span class="rd-fused-char">${escapeHtml(item.char)}</span><strong>${escapeHtml(item.word)}</strong>`
-                  : `<span class="rd-fused-q">？</span><strong>合體字</strong>`
-              }
-            </div>
-          </div>
-          ${
-            rdShowJyutping
-              ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>`
-              : ''
-          }
-          <p class="rd-structure-note">${ico('sparkles')} 提示：漢字可以有左右、上下或疊合等不同結構，記得同時留意形旁與聲旁！</p>
-          ${rdSolved ? renderReadingBreakdownHTML(item) : ''}
+          <div class="rd-prompt-eyebrow">${ico('puzzle')} 形義 · 部首合體</div>
+          <p class="rd-prompt-inst">結合形旁意思與聲旁，選出正確的合體漢字！</p>
+          ${renderStructureFusionHTML(item, rdSolved)}
+          ${rdShowJyutping ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>` : ''}
+          ${rdSolved ? renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily) : ''}
         </div>
       `;
-    } else {
+    }
+    // 7. ps_fill / whole_word_context — 語境句子填空
+    else if (rdStage === 'ps_fill' || rdStage === 'whole_word_context') {
       const sentenceHtml = escapeHtml(item.sentence || '').replace(
         /___/g,
         rdSolved
           ? `<span class="rd-blank-slot is-filled">${escapeHtml(item.char)}</span>`
           : `<span class="rd-blank-slot" aria-label="空格">＿</span>`
       );
-      promptHTML = `
+      arenaHTML = `
         <div class="rd-prompt-box rd-prompt-sentence">
-          <div class="rd-prompt-eyebrow">${ico('book')} 第三關：音義（句子填空）</div>
-          <p class="rd-prompt-inst">聆聽並閱讀句子，為空格揀選最適合的漢字。</p>
+          <div class="rd-prompt-eyebrow">${ico('book')} ${rdStage === 'whole_word_context' ? '整詞情境填空（純形義直連）' : '音義 · 句子填空'}</div>
+          <p class="rd-prompt-inst">${rdStage === 'whole_word_context' ? '根據句子意思選出最適合的漢字，不靠聲旁猜音！' : '聆聽並閱讀句子，為空格揀選最適合的漢字。'}</p>
           <div class="rd-sentence-card">${sentenceHtml}</div>
           <div class="rd-sentence-actions">
-            <button type="button" class="btn btn-sun btn-sm" data-speak-text="${escapeHtml(fullSentence)}" data-speak-rate="0.9">
-              ${ico('volume')} 朗讀句子
-            </button>
-            ${
-              rdShowJyutping
-                ? `<span class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></span>`
-                : ''
-            }
+            <button type="button" class="btn btn-sun btn-sm" data-speak-text="${escapeHtml(fullSentence)}" data-speak-rate="0.9">${ico('volume')} ${rdSolved ? '再聽一次' : '朗讀句子'}</button>
+            ${rdShowJyutping && rdSolved ? `<span class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></span>` : ''}
+          </div>
+          ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
+          ${
+            rdSolved
+              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+    // 8. Track B: trap_alert — 防伏紅燈警報
+    else if (rdStage === 'trap_alert') {
+      arenaHTML = `
+        <div class="rd-prompt-box rd-trap-alert-box">
+          <div class="rd-trap-light" aria-hidden="true">🛑</div>
+          <h2 class="rd-trap-title">紅燈防伏警報！</h2>
+          <p class="rd-trap-warning">${escapeHtml(activeFamily.trapWarning || `『${activeFamily.phonetic}』家族讀音分散，切勿靠聲旁猜音！`)}</p>
+          <button type="button" class="btn btn-danger btn-lg" id="btn-rd-trap-ack">收到！我唔亂估音 ${ico('arrow-right')}</button>
+        </div>
+      `;
+    }
+    // 9. Track B: radical_match — 純形義部首偵探推義（答對後才播詞音）
+    else if (rdStage === 'radical_match') {
+      if (!Array.isArray(rdRadicalOptions) || rdRadicalOptions.length === 0) {
+        rdRadicalOptions = buildReadingRadicalOptions(activeFamily, item);
+      }
+      arenaHTML = `
+        <div class="rd-prompt-box rd-radical-detective-box">
+          <div class="rd-prompt-eyebrow">${ico('search')} 部首偵探推義配對（不靠聲旁估音）</div>
+          <p class="rd-prompt-inst">只看意思線索，選出正確的形旁部首，合成目標字！</p>
+          <div class="rd-detective-clue">
+            <span class="rd-fusion-icon" aria-hidden="true">${escapeHtml(item.radicalIcon)}</span>
+            <strong>${escapeHtml(item.radicalMeaning)}</strong>
+          </div>
+          <div class="rd-detective-synth">
+            <span class="rd-part rd-part-radical">${rdSolved ? escapeHtml(item.radical) : '？'}</span>
+            <span class="rd-plus">＋</span>
+            <span class="rd-part rd-part-phonetic">${escapeHtml(activeFamily.phonetic)}</span>
+            <span class="rd-plus">＝</span>
+            <span class="rd-result-char">${rdSolved ? `${escapeHtml(item.char)}` : '？'}</span>
+          </div>
+          <div class="rd-radical-grid" role="group" aria-label="選擇正確部首">
+            ${rdRadicalOptions.map((opt) => {
+              const isOk = rdSolved && opt.radical === item.radical;
+              const isBad = !rdSolved && rdRadicalWrong === opt.radical;
+              return `
+                <button type="button" class="rd-option-btn rd-radical-btn ${isOk ? 'is-correct' : isBad ? 'is-wrong' : ''}" data-rd-pick-radical="${escapeHtml(opt.radical)}" ${rdSolved ? 'disabled' : ''}>
+                  <span class="rd-option-char">${escapeHtml(opt.radical)}</span>
+                </button>
+              `;
+            }).join('')}
           </div>
           ${
             rdSolved
-              ? `
-                <div class="rd-solved-reveal">
-                  <div class="rd-reveal-word">${escapeHtml(item.word)}</div>
-                  ${renderReadingBreakdownHTML(item)}
-                </div>
-              `
+              ? `<div class="rd-feedback is-ok" role="status">
+                  <div>
+                    <strong>${ico('check-circle')} 推理成功！合成「${escapeHtml(item.char)}」（${escapeHtml(item.word)}）</strong>
+                    <div class="rd-feedback-sub">${escapeHtml(item.radicalIcon)} ${escapeHtml(item.radicalMeaning)}</div>
+                  </div>
+                  <div class="action-row">
+                    <button type="button" class="btn btn-soft btn-sm" data-speak-text="${escapeHtml(item.word)}" data-speak-rate="0.88">${ico('volume')} 再聽一次</button>
+                    <button type="button" class="btn btn-sun" id="btn-rd-next">${rdQuestionIdx + 1 < totalQ ? `下一題 ${ico('arrow-right')}` : `完成本關 ${ico('sparkles')}`}</button>
+                  </div>
+                </div>`
+              : rdRadicalWrong
+              ? `<div class="rd-feedback is-retry" role="status"><span>${ico('sparkles')} 再看看意思線索「${escapeHtml(item.radicalMeaning)}」，試試另一個部首吧！</span></div>`
               : ''
           }
         </div>
       `;
     }
 
-    const optionsHTML = rdOptions
-      .map((ch) => {
-        const isCorrectPicked = rdSolved && ch === item.char;
-        const isWrongPicked = !rdSolved && rdWrongChar === ch;
-        const cls = isCorrectPicked
-          ? 'is-correct'
-          : isWrongPicked
-          ? 'is-wrong'
-          : '';
-        return `
-          <button type="button" class="rd-option-btn ${cls}" data-rd-pick="${escapeHtml(ch)}" ${rdSolved ? 'disabled' : ''}>
-            <span class="rd-option-char">${escapeHtml(ch)}</span>
-          </button>
-        `;
-      })
-      .join('');
+    const optionsHTML = showGenericOptions
+      ? `<div class="rd-options-grid" role="group" aria-label="選擇正確漢字">
+          ${rdOptions.map((ch) => {
+            const isCorrectPicked = rdSolved && ch === item.char;
+            const isWrongPicked = !rdSolved && rdWrongChar === ch;
+            return `
+              <button type="button" class="rd-option-btn ${isCorrectPicked ? 'is-correct' : isWrongPicked ? 'is-wrong' : ''}" data-rd-pick="${escapeHtml(ch)}" ${rdSolved ? 'disabled' : ''}>
+                <span class="rd-option-char">${escapeHtml(ch)}</span>
+              </button>`;
+          }).join('')}
+        </div>`
+      : '';
 
     let feedbackHTML = '';
-    if (rdSolved) {
+    if (showGenericOptions && rdSolved) {
       feedbackHTML = `
         <div class="rd-feedback is-ok" role="status">
           <div>
             <strong>${ico('check-circle')} 答對了！是「${escapeHtml(item.char)}」（${escapeHtml(item.word)}）</strong>
-            <div class="rd-feedback-sub">${escapeHtml(item.radicalIcon)} 形旁「${escapeHtml(item.radical)}」${escapeHtml(item.radicalMeaning)} · 聲旁「${escapeHtml(item.phonetic)}」</div>
+            <div class="rd-feedback-sub">${escapeHtml(item.radicalIcon)} 形旁「${escapeHtml(item.radical)}」${escapeHtml(item.radicalMeaning)} · 部件「${escapeHtml(item.phonetic)}」</div>
           </div>
           <button type="button" class="btn btn-sun" id="btn-rd-next">
             ${rdQuestionIdx + 1 < totalQ ? `下一題 ${ico('arrow-right')}` : `完成本關領獎 ${ico('sparkles')}`}
           </button>
         </div>
       `;
-    } else if (rdWrongChar) {
+    } else if (showGenericOptions && rdWrongChar) {
       const wrongMeta = items.find((it) => it.char === rdWrongChar);
       const hintLine = wrongMeta
         ? `你剛才選的「${wrongMeta.char}」形旁是「${wrongMeta.radical}」（${wrongMeta.radicalMeaning}），再試一次吧！`
-        : '差一點點，再聽一次或看看形旁意思提示！';
-      feedbackHTML = `
-        <div class="rd-feedback is-retry" role="status">
-          <span>${ico('sparkles')} ${escapeHtml(hintLine)}</span>
-        </div>
-      `;
+        : '差一點點，再看看提示試一次吧！';
+      feedbackHTML = `<div class="rd-feedback is-retry" role="status"><span>${ico('sparkles')} ${escapeHtml(hintLine)}</span></div>`;
     }
 
     let summaryHTML = '';
     if (rdStageSummary) {
-      const nextStageObj = RD_STAGES.find((s) => !mastery.stages.includes(s.key)) || null;
+      const nextStageKey = effGames.find((gk) => !mastery.stages.includes(gk)) || null;
+      const nextGm = nextStageKey ? (RD_GAME_META[nextStageKey] || { short: nextStageKey }) : null;
       summaryHTML = `
         <div class="rd-stage-done-banner">
           <div>
-            <strong>${rdStageSummary.isNewFamilyBadge ? '🏅 恭喜解鎖家族通關徽章！' : '🎉 本關練習完成！'}</strong>
-            <p style="margin:4px 0 0;font-size:0.9rem;">
-              首試答對 ${rdStageSummary.firstTryScore}/${rdStageSummary.totalCount} 題 · 已獲得 +${rdStageSummary.starsEarned} ⭐ 並記錄本週進度與寵物獎勵！
-            </p>
+            <strong>${rdStageSummary.isNewFamilyBadge ? `${rdStageSummary.badgeInfo.icon} 恭喜解鎖「${escapeHtml(rdStageSummary.badgeInfo.label)}」！` : '🎉 本關練習完成！'}</strong>
+            <p style="margin:4px 0 0;font-size:0.9rem;">已獲得 +${rdStageSummary.starsEarned} ⭐ 並更新本週進度與寵物獎勵！</p>
           </div>
           <div class="action-row">
             ${
-              nextStageObj
-                ? `<button type="button" class="btn btn-sun btn-sm" data-rd-stage="${escapeHtml(nextStageObj.key)}">前往${escapeHtml(nextStageObj.short)}關卡 ${ico('arrow-right')}</button>`
-                : `<button type="button" class="btn btn-sun btn-sm" id="btn-rd-back-done">${ico('medal')} 返回家族列表</button>`
+              nextStageKey
+                ? `<button type="button" class="btn btn-sun btn-sm" data-rd-stage="${escapeHtml(nextStageKey)}">前往「${escapeHtml(nextGm.short)}」關卡 ${ico('arrow-right')}</button>`
+                : `<button type="button" class="btn btn-sun btn-sm" id="btn-rd-back-done">${ico('medal')} 返回認讀館</button>`
             }
           </div>
         </div>
       `;
     }
 
+    const showProgressRow = rdStage === 'op_flash' && (!activeFamily.baseSound || rdBaseSoundAck) || showGenericOptions || rdStage === 'radical_match';
+
     return `
-      <section class="card rd-shell ${dualCls}">
+      <section class="card rd-shell ${dualCls} ${isTrackB ? 'is-track-b' : 'is-track-a'}">
         <div class="section-head">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <button type="button" class="btn btn-soft btn-sm" id="btn-rd-back">${ico('arrow-left')} 返回家族列表</button>
-              <span class="portal-tag ${activeFamily.level === '初小' ? 'tag-mint' : 'tag-sky'}">${escapeHtml(activeFamily.level)}</span>
-              ${mastery.badgeUnlocked ? `<span class="portal-tag tag-sun">${ico('medal')} 已獲通關徽章</span>` : ''}
+              <button type="button" class="btn btn-soft btn-sm" id="btn-rd-back">${ico('arrow-left')} 返回${isTrackB ? '義族館' : '解碼館'}</button>
+              <span class="portal-tag ${isTrackB ? 'tag-sun' : 'tag-sky'}">${isTrackB ? '軌道 B · 防伏義族' : `軌道 A · L${activeFamily.araTier}`}</span>
+              <span class="portal-tag tag-cream">${escapeHtml(getAraTypeChip(activeFamily.araType))}</span>
+              ${mastery.badgeUnlocked ? `<span class="portal-tag ${mastery.badgeInfo.cls}">${mastery.badgeInfo.icon} ${escapeHtml(mastery.badgeInfo.label)}</span>` : ''}
             </div>
-            <h1 class="section-title">「${escapeHtml(activeFamily.phonetic)}」聲旁家族</h1>
+            <h1 class="section-title">「${escapeHtml(activeFamily.phonetic)}」${isTrackB ? '防伏義族' : '聲旁家族'}</h1>
             <p class="section-sub">${escapeHtml(activeFamily.description)}</p>
           </div>
           <div class="rd-toggle-group">
             <button type="button" class="btn btn-sm ${rdDualColor ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-dual" aria-pressed="${rdDualColor}">
-              雙色標示：${rdDualColor ? '開' : '關'}
+              雙色：${rdDualColor ? '開' : '關'}
             </button>
-            <button type="button" class="btn btn-sm ${rdShowJyutping ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-jp" aria-pressed="${rdShowJyutping}">
-              粵拼：${rdShowJyutping ? '開' : '關'}
-            </button>
+            ${
+              !isTrackB
+                ? `<button type="button" class="btn btn-sm ${rdShowJyutping ? 'btn-primary' : 'btn-outline'}" id="btn-rd-toggle-jp" aria-pressed="${rdShowJyutping}">粵拼：${rdShowJyutping ? '開' : '關'}</button>`
+                : ''
+            }
           </div>
         </div>
 
-        <div class="rd-stage-tabs" role="tablist" aria-label="認讀三關切換">${stageTabsHTML}</div>
+        <div class="rd-stage-tabs" role="tablist" aria-label="認讀關卡切換">${stageTabsHTML}</div>
 
         ${summaryHTML}
 
-        <div class="rd-progress-row">
-          <span>第 <strong>${rdQuestionIdx + 1}</strong> / ${totalQ} 題</span>
-          <div class="rd-progress-bar" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="rd-progress-fill" style="width:${progressPct}%;"></div>
-          </div>
-        </div>
+        ${
+          showProgressRow
+            ? `<div class="rd-progress-row">
+                <span>第 <strong>${rdQuestionIdx + 1}</strong> / ${totalQ} 題</span>
+                <div class="rd-progress-bar" role="progressbar" aria-valuenow="${progressPct}" aria-valuemin="0" aria-valuemax="100">
+                  <div class="rd-progress-fill" style="width:${progressPct}%;"></div>
+                </div>
+              </div>`
+            : ''
+        }
 
-        ${promptHTML}
+        ${arenaHTML}
 
-        <div class="rd-options-grid" role="group" aria-label="選擇正確漢字">${optionsHTML}</div>
+        ${optionsHTML}
 
         ${feedbackHTML}
       </section>
@@ -6934,6 +7527,44 @@
             <strong style="font-size:0.88rem;color:#7c3aed;">複句建築師（6 組核心連接詞，可指定步驟）：</strong>
             <div class="assign-pills-grid">${complexChecks}</div>
           </div>
+          ${(() => {
+            const rdBank = getReadingBank().filter(isFamilyReady);
+            const filters = [
+              { key: 'ALL', label: `全部 (${rdBank.length})` },
+              { key: 'L12', label: '軌道 A L1–L2' },
+              { key: 'L34', label: '軌道 A L3–L4' },
+              { key: 'TRACK_B', label: '軌道 B 防伏義族' }
+            ];
+            const rdFilterHTML = filters.map((fl) =>
+              `<button type="button" class="btn btn-sm ${adminRdFilter === fl.key ? 'btn-primary' : 'btn-outline'}" data-admin-rd-filter="${fl.key}">${escapeHtml(fl.label)}</button>`
+            ).join('');
+            const rdChecksHTML = rdBank.map((f) => {
+              const targetVal = `rd-${f.id}`;
+              const checked = currentSet.has(targetVal);
+              const tag = f.track === 'SEMANTIC_ONLY' ? '防伏' : `L${f.araTier}`;
+              const matches =
+                adminRdFilter === 'ALL' ||
+                (adminRdFilter === 'L12' && f.track === 'ARA' && Number(f.araTier) <= 2) ||
+                (adminRdFilter === 'L34' && f.track === 'ARA' && Number(f.araTier) >= 3) ||
+                (adminRdFilter === 'TRACK_B' && f.track === 'SEMANTIC_ONLY');
+              return `
+                <div class="assign-art-item" ${matches ? '' : 'hidden'}>
+                  <label class="assign-art-check">
+                    <input type="checkbox" name="assign-target" value="${escapeHtml(targetVal)}" ${checked ? 'checked' : ''} />
+                    <span>${f.track === 'SEMANTIC_ONLY' ? '🛡️' : '📖'} ${escapeHtml(tag)}「${escapeHtml(f.phonetic)}」</span>
+                  </label>
+                </div>`;
+            }).join('');
+            return `
+              <div>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                  <strong style="font-size:0.88rem;color:#0f766e;">魔法認讀訓練（雙軌分流 · 僅顯示已就緒家族）：</strong>
+                  <div style="display:flex;flex-wrap:wrap;gap:5px;">${rdFilterHTML}</div>
+                </div>
+                <div class="assign-pills-grid">${rdChecksHTML}</div>
+              </div>
+            `;
+          })()}
           <label class="remember-device-row" style="margin:2px 0 4px;">
             <input type="checkbox" id="chk-assign-send-msg" checked />
             <span>儲存同時傳送「本週課後練習通知」到學生／家長一對一對話框</span>
@@ -8759,6 +9390,23 @@
         navigate('complex');
       });
     });
+    document.querySelectorAll('[data-launch-reading]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fid = btn.dataset.launchReading;
+        if (fid && fid !== 'reading') {
+          const stu = getCurrentStudent();
+          const fam = getReadingBank().find((f) => f.id === fid);
+          if (fam && isFamilyReady(fam)) {
+            const mastery = getFamilyMastery(stu, fam);
+            const effGames = getEffectiveReadingGames(fam);
+            const nextUnfinished = effGames.find((g) => !mastery.stages.includes(g));
+            startReadingStage(fid, nextUnfinished || effGames[0]);
+            rdSkipHomeOnce = true;
+          }
+        }
+        navigate('reading');
+      });
+    });
 
     // ---- Login Gate & One-Tap / Shared-iPad Remembered Accounts events ----
     document.querySelectorAll('[data-quick-login]').forEach((btn) => {
@@ -10398,7 +11046,42 @@
       });
     }
 
-    // ---- Phonetic Radical Word Recognition (魔法認讀訓練) ----
+    // ---- Dual-Track 5-Tier ARA Word Recognition v2 (魔法認讀訓練) ----
+    document.querySelectorAll('[data-admin-rd-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const formEl = document.getElementById('admin-assign-form');
+        const nextFilter = btn.dataset.adminRdFilter || 'ALL';
+        adminRdFilter = nextFilter;
+        // Toggle hidden attributes in-place so unsaved checkboxes in all groups remain intact
+        if (formEl) {
+          const rdBank = getReadingBank().filter(isFamilyReady);
+          rdBank.forEach((f) => {
+            const cb = formEl.querySelector(`input[name="assign-target"][value="rd-${f.id}"]`);
+            const row = cb ? cb.closest('.assign-art-item') : null;
+            if (!row) return;
+            const matches =
+              nextFilter === 'ALL' ||
+              (nextFilter === 'L12' && f.track === 'ARA' && Number(f.araTier) <= 2) ||
+              (nextFilter === 'L34' && f.track === 'ARA' && Number(f.araTier) >= 3) ||
+              (nextFilter === 'TRACK_B' && f.track === 'SEMANTIC_ONLY');
+            row.hidden = !matches;
+          });
+          formEl.querySelectorAll('[data-admin-rd-filter]').forEach((b) => {
+            const active = b.dataset.adminRdFilter === nextFilter;
+            b.classList.toggle('btn-primary', active);
+            b.classList.toggle('btn-outline', !active);
+          });
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-rd-track]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        rdActiveTrack = btn.dataset.rdTrack === 'SEMANTIC_ONLY' ? 'SEMANTIC_ONLY' : 'ARA';
+        render();
+      });
+    });
+
     document.querySelectorAll('[data-rd-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
         rdLevelFilter = btn.dataset.rdLevel || 'ALL';
@@ -10425,17 +11108,22 @@
     document.querySelectorAll('[data-rd-open-family]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const fid = btn.dataset.rdOpenFamily;
+        const fam = getReadingBank().find((f) => f.id === fid);
+        if (!isFamilyReady(fam)) return;
         const stu = getCurrentStudent();
-        const mastery = getFamilyMastery(stu, fid);
-        const nextUnfinished = RD_STAGES.find((s) => !mastery.stages.includes(s.key));
-        startReadingStage(fid, nextUnfinished ? nextUnfinished.key : 'sound');
+        const mastery = getFamilyMastery(stu, fam);
+        const effGames = getEffectiveReadingGames(fam);
+        const nextUnfinished = effGames.find((g) => !mastery.stages.includes(g));
+        startReadingStage(fid, nextUnfinished || effGames[0]);
         render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     });
 
     const btnRdBack = document.getElementById('btn-rd-back');
     if (btnRdBack) {
       btnRdBack.addEventListener('click', () => {
+        stopAllPlayback();
         rdActiveFamilyId = null;
         rdStageSummary = null;
         render();
@@ -10445,6 +11133,7 @@
     const btnRdBackDone = document.getElementById('btn-rd-back-done');
     if (btnRdBackDone) {
       btnRdBackDone.addEventListener('click', () => {
+        stopAllPlayback();
         rdActiveFamilyId = null;
         rdStageSummary = null;
         render();
@@ -10459,6 +11148,209 @@
       });
     });
 
+    // op_flash handlers
+    const btnRdBaseReady = document.getElementById('btn-rd-base-ready');
+    if (btnRdBaseReady) {
+      btnRdBaseReady.addEventListener('click', () => {
+        rdBaseSoundAck = true;
+        render();
+      });
+    }
+
+    const btnRdFlashTimer = document.getElementById('btn-rd-flash-timer');
+    if (btnRdFlashTimer) {
+      btnRdFlashTimer.addEventListener('click', () => {
+        rdFlashNoTimer = !rdFlashNoTimer;
+        render();
+      });
+    }
+
+    const btnRdFlashReveal = document.getElementById('btn-rd-flash-reveal');
+    if (btnRdFlashReveal) {
+      btnRdFlashReveal.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        const item = getCurrentReadingItem(fam);
+        if (!fam || !item) return;
+        rdFlashRevealed = true;
+        if (window.FungSFX) window.FungSFX.success();
+        render();
+        speakCantonese(item.word, 0.88);
+      });
+    }
+
+    const btnRdFlashNext = document.getElementById('btn-rd-flash-next');
+    if (btnRdFlashNext) {
+      btnRdFlashNext.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        if (!fam) return;
+        const totalQ = fam.items.length;
+        if (rdQuestionIdx + 1 < totalQ) {
+          rdQuestionIdx += 1;
+          prepareNextReadingQuestion(fam);
+          render();
+        } else {
+          finishReadingStageAndCelebrate(fam, totalQ, totalQ);
+        }
+      });
+    }
+
+    // irc_reveal handlers
+    const btnRdIrcStep = document.getElementById('btn-rd-irc-step');
+    if (btnRdIrcStep) {
+      btnRdIrcStep.addEventListener('click', () => {
+        rdIrcStep = 1;
+        render();
+      });
+    }
+
+    const btnRdIrcDone = document.getElementById('btn-rd-irc-done');
+    if (btnRdIrcDone) {
+      btnRdIrcDone.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        if (!fam) return;
+        finishReadingStageAndCelebrate(fam, 1, 1);
+      });
+    }
+
+    // trap_alert handler (Track B)
+    const btnRdTrapAck = document.getElementById('btn-rd-trap-ack');
+    if (btnRdTrapAck) {
+      btnRdTrapAck.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        if (!fam) return;
+        finishReadingStageAndCelebrate(fam, 1, 1);
+      });
+    }
+
+    // sound_sort & track_splitter handlers (tap-to-select + HTML5 drag-and-drop)
+    const tryPlaceSortedChar = (charVal, bucketKey, mode) => {
+      const fam = getActiveReadingFamily();
+      if (!fam || !charVal) return;
+      const item = (fam.items || []).find((it) => it.char === charVal);
+      if (!item) return;
+      let isMatch = false;
+      if (mode === 'sort') {
+        const coreCluster = (fam.soundClusters || [])[0];
+        const expected = (!coreCluster || item.clusterId === coreCluster.clusterId) ? 'core' : 'egg';
+        isMatch = bucketKey === expected;
+      } else {
+        const clusters = Array.isArray(fam.soundClusters) ? fam.soundClusters : [];
+        const expected = clusters.length > 0 ? item.clusterId : 'default';
+        isMatch = bucketKey === expected;
+      }
+      if (isMatch) {
+        rdSortedMap[charVal] = bucketKey;
+        rdSortSelectedChar = null;
+        rdSortWrongKey = '';
+        if (window.FungSFX) window.FungSFX.success();
+        render();
+        speakCantonese(item.word, 0.88);
+      } else {
+        rdSortWrongKey = bucketKey;
+        if (window.FungSFX) window.FungSFX.tap();
+        showToast('再聽一次讀音，試試另一個籃子／支線吧！');
+        render();
+        setTimeout(() => {
+          if (rdSortWrongKey === bucketKey) {
+            rdSortWrongKey = '';
+            const badEl = document.querySelector(`[data-rd-drop-bucket="${bucketKey}"]`);
+            if (badEl) badEl.classList.remove('is-wrong');
+          }
+        }, 450);
+      }
+    };
+
+    document.querySelectorAll('[data-rd-sort-select]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ch = btn.dataset.rdSortSelect;
+        rdSortSelectedChar = rdSortSelectedChar === ch ? null : ch;
+        rdSortWrongKey = '';
+        render();
+      });
+    });
+
+    document.querySelectorAll('[data-rd-sort-bucket]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!rdSortSelectedChar) {
+          showToast('請先點選上方一張字卡，再點選對應籃子！');
+          return;
+        }
+        tryPlaceSortedChar(rdSortSelectedChar, btn.dataset.rdSortBucket, 'sort');
+      });
+    });
+
+    document.querySelectorAll('[data-rd-branch-bucket]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!rdSortSelectedChar) {
+          showToast('請先點選上方一張漢字車票，再點選港鐵支線！');
+          return;
+        }
+        tryPlaceSortedChar(rdSortSelectedChar, btn.dataset.rdBranchBucket, 'branch');
+      });
+    });
+
+    document.querySelectorAll('[data-rd-sort-card]').forEach((el) => {
+      el.addEventListener('dragstart', (e) => {
+        const ch = el.dataset.rdSortCard;
+        rdSortSelectedChar = ch;
+        if (e.dataTransfer) {
+          e.dataTransfer.setData('text/plain', ch);
+          e.dataTransfer.effectAllowed = 'move';
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-rd-drop-bucket]').forEach((el) => {
+      el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        el.classList.add('is-drag-over');
+      });
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('is-drag-over');
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('is-drag-over');
+        const ch = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || rdSortSelectedChar;
+        const mode = el.dataset.rdSortBucket ? 'sort' : 'branch';
+        tryPlaceSortedChar(ch, el.dataset.rdDropBucket, mode);
+      });
+    });
+
+    const btnRdSortDone = document.getElementById('btn-rd-sort-done');
+    if (btnRdSortDone) {
+      btnRdSortDone.addEventListener('click', () => {
+        const fam = getActiveReadingFamily();
+        if (!fam) return;
+        finishReadingStageAndCelebrate(fam, fam.items.length, fam.items.length);
+      });
+    }
+
+    // radical_match handler (Track B: ONLY auto-play word after correct synthesis)
+    document.querySelectorAll('[data-rd-pick-radical]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (rdSolved) return;
+        const fam = getActiveReadingFamily();
+        const item = getCurrentReadingItem(fam);
+        if (!fam || !item) return;
+        const pickedRad = btn.dataset.rdPickRadical;
+        if (pickedRad === item.radical) {
+          rdSolved = true;
+          rdRadicalWrong = '';
+          if (!rdHadWrongOnCurrent) rdCorrectFirstTry += 1;
+          if (window.FungSFX) window.FungSFX.success();
+          render();
+          speakCantonese(item.word, 0.9);
+        } else {
+          rdRadicalWrong = pickedRad;
+          rdHadWrongOnCurrent = true;
+          if (window.FungSFX) window.FungSFX.tap();
+          render();
+        }
+      });
+    });
+
+    // Generic char option picker (op_listen, os_combine, ps_fill, whole_word_context)
     document.querySelectorAll('[data-rd-pick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (rdSolved) return;
@@ -10494,45 +11386,12 @@
           prepareNextReadingQuestion(fam);
           render();
           const nextItem = getCurrentReadingItem(fam);
-          if (nextItem && rdStage === 'sound') {
+          if (nextItem && rdStage === 'op_listen') {
             speakCantonese(nextItem.word, 0.88);
           }
           return;
         }
-        const stu = getCurrentStudent();
-        const finalScore = rdCorrectFirstTry;
-        const res = recordReadingStageCompletion(stu, fam, rdStage, finalScore, totalQ);
-        const stageMeta = RD_STAGES.find((s) => s.key === rdStage);
-        rdStageSummary = {
-          stageKey: rdStage,
-          firstTryScore: finalScore,
-          totalCount: totalQ,
-          starsEarned: res.starsEarned,
-          isNewFamilyBadge: res.isNewFamilyBadge
-        };
-        rdCorrectFirstTry = 0;
-        rdQuestionIdx = 0;
-        prepareNextReadingQuestion(fam);
-        updateHeaderUI();
-        render();
-        if (window.FungSFX) {
-          window.FungSFX.celebrate();
-          window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 24);
-        }
-        openCelebrationModal({
-          title: res.isNewFamilyBadge
-            ? `恭喜解鎖「${fam.phonetic}」家族通關徽章！`
-            : `「${fam.phonetic}」${stageMeta ? stageMeta.short : ''}關卡完成！`,
-          subtitle: res.isNewFamilyBadge
-            ? `你已完成形音、形義、音義全部三關！（首試答對 ${finalScore}/${totalQ} 題）`
-            : `首試答對 ${finalScore} / ${totalQ} 題，繼續挑戰其餘關卡集齊徽章吧！`,
-          starsEarned: res.starsEarned,
-          badgeText: res.isNewFamilyBadge
-            ? `🏅 「${fam.phonetic}」聲旁家族徽章`
-            : `魔法認讀 · ${fam.phonetic}（${stageMeta ? stageMeta.short : ''}）`,
-          keepStayLabel: res.allThreeDone ? '繼續重溫或返回列表' : '前往下一關',
-          petReward: res.petReward
-        });
+        finishReadingStageAndCelebrate(fam, rdCorrectFirstTry, totalQ);
       });
     }
 

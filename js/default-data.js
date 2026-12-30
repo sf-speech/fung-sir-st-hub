@@ -529,9 +529,9 @@ window.FUNG_TASKS_CATALOG = [
     tone: 'blush',
     status: 'live',
     targetTab: 'reading',
-    badge: '10 組聲旁 · 50 字',
+    badge: '雙軌 27 組 · ARA 五層級',
     reward: '+4⭐',
-    desc: '10 組常用聲旁家族（共 50 字），透過「形音聽音捉字、形義部首合體、音義句子填空」三關提升字詞認讀與部首推義能力。',
+    desc: '雙軌制「軌道 A 聲旁解碼館（L1–L4）」與「軌道 B 形旁義族館（防伏偵探專區）」，結合快閃預測、雙音導讀、送氣分類、港鐵音軌分流與純形義防伏推義。',
     missionType: 'reading'
   },
   {
