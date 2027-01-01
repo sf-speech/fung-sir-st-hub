@@ -38,7 +38,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "💧",
         "phonetic": "胡",
         "word": "湖泊",
-        "sentence": "公園入面有個好大嘅___泊，有好多天鵝喺度游水。"
+        "sentence": "公園入面有個好大嘅___泊，有好多天鵝喺度游水。",
+        "image": "./assets/ara-words/hu_湖.webp"
       },
       {
         "char": "糊",
@@ -51,7 +52,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🥣",
         "phonetic": "胡",
         "word": "糊塗",
-        "sentence": "大頭蝦哥哥成日唔記得帶筆袋，真係好___塗。"
+        "sentence": "大頭蝦哥哥成日唔記得帶筆袋，真係好___塗。",
+        "image": "./assets/ara-words/hu_糊.webp"
       },
       {
         "char": "蝴",
@@ -64,7 +66,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🦋",
         "phonetic": "胡",
         "word": "蝴蝶",
-        "sentence": "花園開咗好多花，吸引咗幾隻彩色嘅___蝶飛嚟飛去。"
+        "sentence": "花園開咗好多花，吸引咗幾隻彩色嘅___蝶飛嚟飛去。",
+        "image": "./assets/ara-words/hu_蝴.webp"
       },
       {
         "char": "鬍",
@@ -77,7 +80,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🧔",
         "phonetic": "胡",
         "word": "鬍鬚",
-        "sentence": "聖誕老人塊面有好長嘅白色___鬚。"
+        "sentence": "聖誕老人塊面有好長嘅白色___鬚。",
+        "image": "./assets/ara-words/hu_鬍.webp"
       },
       {
         "char": "葫",
@@ -90,7 +94,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🍈",
         "phonetic": "胡",
         "word": "葫蘆",
-        "sentence": "故事入面個神仙，身上掛住一個綠色嘅___蘆。"
+        "sentence": "故事入面個神仙，身上掛住一個綠色嘅___蘆。",
+        "image": "./assets/ara-words/hu_葫.webp"
       },
       {
         "char": "瑚",
@@ -103,7 +108,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🪸",
         "phonetic": "胡",
         "word": "珊瑚",
-        "sentence": "我哋去浮潛嘅時候，見到海底有好多五顏六色嘅珊___。"
+        "sentence": "我哋去浮潛嘅時候，見到海底有好多五顏六色嘅珊___。",
+        "image": "./assets/ara-words/hu_瑚.webp"
       }
     ]
   },
@@ -145,7 +151,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "💭",
         "phonetic": "相",
         "word": "思想",
-        "sentence": "佢成日都有好多得意嘅思___同主意。"
+        "sentence": "佢成日都有好多得意嘅思___同主意。",
+        "image": "./assets/ara-words/xiang_想.webp"
       },
       {
         "char": "箱",
@@ -158,7 +165,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "📦",
         "phonetic": "相",
         "word": "木箱",
-        "sentence": "媽媽將冬天嘅厚衫全部執好，放入大木___入面。"
+        "sentence": "媽媽將冬天嘅厚衫全部執好，放入大木___入面。",
+        "image": "./assets/ara-words/xiang_箱.webp"
       },
       {
         "char": "廂",
@@ -171,7 +179,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "🚃",
         "phonetic": "相",
         "word": "車廂",
-        "sentence": "搭港鐵嘅時候，入到車___入面記得要企穩扶手。"
+        "sentence": "搭港鐵嘅時候，入到車___入面記得要企穩扶手。",
+        "image": "./assets/ara-words/xiang_廂.webp"
       },
       {
         "char": "霜",
@@ -184,7 +193,8 @@ window.WORD_RECOGNITION_BANK = [
         "radicalIcon": "❄️",
         "phonetic": "相",
         "word": "冰霜",
-        "sentence": "冬天山頂好凍，朝早草地上面結咗一層白色嘅冰___。"
+        "sentence": "冬天山頂好凍，朝早草地上面結咗一層白色嘅冰___。",
+        "image": "./assets/ara-words/xiang_霜.webp"
       }
     ]
   },
