@@ -9465,8 +9465,154 @@ body.large-font .rd-radical-btn.is-multi .rd-option-char {
   font-size: 1.45rem;
 }
 
+/* ARA Picture-Book Word Illustrations & UI Covers */
+.rd-word-art {
+  width: min(100%, 260px);
+  aspect-ratio: 4 / 3;
+  margin: 12px auto 10px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2.5px solid #e7d6ad;
+  background: #fffdf5;
+  box-shadow: 0 6px 16px rgba(120, 82, 42, 0.12);
+}
+
+.rd-word-art.is-compact {
+  width: min(100%, 220px);
+  margin: 10px auto 8px;
+}
+
+.rd-word-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rd-word-art .rd-word-art-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.8rem;
+  background: linear-gradient(135deg, #fff7ed 0%, #fef9c3 100%);
+}
+
+.rd-word-art.is-fallback {
+  width: 96px;
+  height: 96px;
+  aspect-ratio: 1 / 1;
+}
+
+.rd-word-art.is-fallback img {
+  display: none;
+}
+
+.rd-word-art.is-fallback .rd-word-art-fallback {
+  display: flex;
+}
+
+.rd-wordbook-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 18px;
+  border: 2px solid #e7d6ad;
+  background: linear-gradient(135deg, #fffdf5 0%, #fef3c7 100%);
+}
+
+.rd-wordbook-cover,
+.rd-detective-cover {
+  flex: 0 0 auto;
+  width: 84px;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(180, 83, 9, 0.25);
+  background: #fff8eb;
+}
+
+.rd-wordbook-cover img,
+.rd-detective-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rd-cover-fallback {
+  display: none;
+  width: 100%;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.8rem;
+}
+
+.rd-wordbook-cover.is-fallback img,
+.rd-detective-cover.is-fallback img {
+  display: none;
+}
+
+.rd-wordbook-cover.is-fallback .rd-cover-fallback,
+.rd-detective-cover.is-fallback .rd-cover-fallback {
+  display: flex;
+}
+
+.rd-wordbook-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rd-wordbook-copy strong {
+  display: block;
+  font-size: 0.98rem;
+  color: var(--ink-900);
+  margin-bottom: 6px;
+}
+
+.rd-wordbook-copy .rd-stats-bar {
+  margin-bottom: 0;
+}
+
+.rd-cel-reward-art {
+  width: min(100%, 190px);
+  aspect-ratio: 4 / 3;
+  margin: 10px auto 4px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #fde68a;
+  box-shadow: 0 4px 12px rgba(180, 83, 9, 0.14);
+}
+
+.rd-cel-reward-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 /* Mobile 360px - 390px + A+ Safety */
 @media (max-width: 640px) {
+  .rd-wordbook-banner {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .rd-wordbook-copy .rd-stats-bar {
+    justify-content: center;
+  }
+
+  .rd-detective-banner {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
   .rd-track-tabs,
   .rd-irc-grid,
   .rd-sort-baskets {

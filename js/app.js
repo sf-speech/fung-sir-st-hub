@@ -5635,8 +5635,27 @@
         ? `${res.badgeInfo.icon} 「${fam.phonetic}」${res.badgeInfo.label}`
         : `魔法認讀 · ${fam.phonetic}（${gMeta.short}）`,
       keepStayLabel: res.allThreeDone ? '繼續重溫或返回館內' : '前往下一關',
-      petReward: res.petReward
+      petReward: res.petReward,
+      rewardImage: './assets/ara-ui/ui_badge_reward.webp'
     });
+  }
+
+  function renderReadingWordIllustrationHTML(item, opts = {}) {
+    const compactCls = opts.compact ? 'is-compact' : '';
+    const icon = escapeHtml((item && item.radicalIcon) ? item.radicalIcon : '✨');
+    if (item && item.image) {
+      return `
+        <figure class="rd-word-art ${compactCls}">
+          <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.word || item.char)}" loading="lazy" decoding="async" onerror="const w=this.closest('.rd-word-art');if(w)w.classList.add('is-fallback');">
+          <span class="rd-word-art-fallback" aria-hidden="true">${icon}</span>
+        </figure>
+      `;
+    }
+    return `
+      <div class="rd-word-art is-fallback ${compactCls}">
+        <span class="rd-word-art-fallback" aria-hidden="true">${icon}</span>
+      </div>
+    `;
   }
 
   function renderReadingBreakdownHTML(item, showCluster = false, fam = null) {
@@ -5807,7 +5826,10 @@
         trackBodyHTML = `
           <section class="rd-tier-section rd-track-b-panel" aria-label="軌道 B 形旁義族館">
             <div class="rd-detective-banner">
-              <div class="rd-detective-icon" aria-hidden="true">🕵️</div>
+              <div class="rd-detective-cover">
+                <img src="./assets/ara-ui/ui_detective_explore.webp" alt="形旁義族偵探小隊" loading="lazy" decoding="async" onerror="const c=this.closest('.rd-detective-cover');if(c)c.classList.add('is-fallback');">
+                <span class="rd-cover-fallback" aria-hidden="true">🕵️</span>
+              </div>
               <div>
                 <strong>防伏偵探守則：純睇部首估意思，唔靠聲旁估音！</strong>
                 <p style="margin:4px 0 0;font-size:0.9rem;">此區強制隱藏所有靠聲旁猜讀音的關卡（共 ${trackBFams.length} 組，已就緒 ${bReady} 組），專攻整詞形義配對。</p>
@@ -5830,11 +5852,20 @@
             <button type="button" class="btn btn-soft btn-sm" data-nav="tasks">${ico('arrow-left')} 返回任務中心</button>
           </div>
 
-          <!-- 三色獎勵印章總覽 -->
-          <div class="rd-stats-bar" aria-label="三色認讀徽章進度">
-            <span class="portal-tag rd-badge-decode">🟢 解碼達人章 ${badgeCounts.decode}</span>
-            <span class="portal-tag rd-badge-radar">🟡 聽音雷達章 ${badgeCounts.radar}</span>
-            <span class="portal-tag rd-badge-detective">🛡️ 防伏偵探盾 ${badgeCounts.detective}</span>
+          <!-- 魔法字書與三色獎勵印章總覽 -->
+          <div class="rd-wordbook-banner" aria-label="魔法字書與三色認讀徽章進度">
+            <div class="rd-wordbook-cover">
+              <img src="./assets/ara-ui/ui_magic_wordbook.webp" alt="魔法字書與獎章收集冊" loading="lazy" decoding="async" onerror="const c=this.closest('.rd-wordbook-cover');if(c)c.classList.add('is-fallback');">
+              <span class="rd-cover-fallback" aria-hidden="true">📚</span>
+            </div>
+            <div class="rd-wordbook-copy">
+              <strong>我的魔法認讀字書 · 三色獎勵印章</strong>
+              <div class="rd-stats-bar">
+                <span class="portal-tag rd-badge-decode">🟢 解碼達人章 ${badgeCounts.decode}</span>
+                <span class="portal-tag rd-badge-radar">🟡 聽音雷達章 ${badgeCounts.radar}</span>
+                <span class="portal-tag rd-badge-detective">🛡️ 防伏偵探盾 ${badgeCounts.detective}</span>
+              </div>
+            </div>
           </div>
 
           <!-- 雙館分區切換 -->
@@ -5954,7 +5985,7 @@
               }
             </div>
             ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
-            ${rdFlashRevealed ? renderReadingBreakdownHTML(item) : ''}
+            ${rdFlashRevealed ? `${renderReadingWordIllustrationHTML(item)}${renderReadingBreakdownHTML(item)}` : ''}
           </div>
         `;
       }
@@ -6104,7 +6135,7 @@
           ${rdShowJyutping ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>` : ''}
           ${
             rdSolved
-              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
+              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingWordIllustrationHTML(item)}${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
               : `<div class="rd-cue-subtle">小提示：留意「${escapeHtml(item.phonetic)}」家族中哪一個字的形旁配對這個詞語！</div>`
           }
         </div>
@@ -6118,7 +6149,7 @@
           <p class="rd-prompt-inst">結合形旁意思與聲旁，選出正確的合體漢字！</p>
           ${renderStructureFusionHTML(item, rdSolved)}
           ${rdShowJyutping ? `<div class="rd-jp-hint">粵拼提示：<code>${escapeHtml(item.jyutping)}</code></div>` : ''}
-          ${rdSolved ? renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily) : ''}
+          ${rdSolved ? `${renderReadingWordIllustrationHTML(item, { compact: true })}${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}` : ''}
         </div>
       `;
     }
@@ -6142,7 +6173,7 @@
           ${ttsHint ? `<p class="rd-tts-fallback">${escapeHtml(ttsHint)}</p>` : ''}
           ${
             rdSolved
-              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
+              ? `<div class="rd-solved-reveal"><div class="rd-reveal-word">${escapeHtml(item.word)}</div>${renderReadingWordIllustrationHTML(item, { compact: true })}${renderReadingBreakdownHTML(item, Number(activeFamily.araTier) >= 4, activeFamily)}</div>`
               : ''
           }
         </div>
@@ -6193,7 +6224,8 @@
           </div>
           ${
             rdSolved
-              ? `<div class="rd-feedback is-ok" role="status">
+              ? `${renderReadingWordIllustrationHTML(item, { compact: true })}
+                <div class="rd-feedback is-ok" role="status">
                   <div>
                     <strong>${ico('check-circle')} 推理成功！合成「${escapeHtml(item.char)}」（${escapeHtml(item.word)}）</strong>
                     <div class="rd-feedback-sub">${escapeHtml(item.radicalIcon)} ${escapeHtml(item.radicalMeaning)}</div>
@@ -8960,7 +8992,7 @@
     modal.hidden = false;
   }
 
-  function openCelebrationModal({ title, subtitle, starsEarned = 0, badgeText = '', keepStayLabel = '留在此頁繼續練習', petReward = null }) {
+  function openCelebrationModal({ title, subtitle, starsEarned = 0, badgeText = '', keepStayLabel = '留在此頁繼續練習', petReward = null, rewardImage = '' }) {
     const stu = getCurrentStudent();
     if (!stu) return;
     const modal = document.getElementById('celebration-modal');
@@ -9041,6 +9073,7 @@
             <button type="button" class="pet-speak-btn-sm" id="cel-pet-speak-btn" data-speak-text="${escapeHtml(jumpSpeech)}" aria-label="朗讀寵物鼓勵">${ico('volume')}</button>
           </div>
         </div>
+        ${rewardImage ? `<div class="rd-cel-reward-art"><img src="${escapeHtml(rewardImage)}" alt="老師頒發星星盾牌獎章" loading="lazy" decoding="async" onerror="this.parentElement.style.display='none';"></div>` : ''}
         ${badgeText ? `<span class="portal-tag tag-sky" style="margin-top:8px;">${escapeHtml(badgeText)}</span>` : ''}
         <div style="margin-top:6px;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;">
           <span class="celebration-star-pill">

@@ -225,7 +225,8 @@
         "radicalIcon": "🏹",
         "phonetic": "長",
         "word": "張開",
-        "sentence": "早晨起身，我會___開雙眼同爸爸媽媽講早晨。"
+        "sentence": "早晨起身，我會___開雙眼同爸爸媽媽講早晨。",
+        "image": "./assets/ara-words/chang_張.webp"
       },
       {
         "char": "帳",
@@ -238,7 +239,8 @@
         "radicalIcon": "⛺",
         "phonetic": "長",
         "word": "帳篷",
-        "sentence": "去西貢露營嗰陣，爸爸教我一齊搭起個___篷。"
+        "sentence": "去西貢露營嗰陣，爸爸教我一齊搭起個___篷。",
+        "image": "./assets/ara-words/chang_帳.webp"
       },
       {
         "char": "脹",
@@ -251,7 +253,8 @@
         "radicalIcon": "🎈",
         "phonetic": "長",
         "word": "膨脹",
-        "sentence": "個氣球越吹越大，好快就膨___到好圓好大。"
+        "sentence": "個氣球越吹越大，好快就膨___到好圓好大。",
+        "image": "./assets/ara-words/chang_脹.webp"
       },
       {
         "char": "漲",
@@ -264,7 +267,8 @@
         "radicalIcon": "📈",
         "phonetic": "長",
         "word": "漲價",
-        "sentence": "最近啲水果___價，原本十蚊三個，依家要十二蚊。"
+        "sentence": "最近啲水果___價，原本十蚊三個，依家要十二蚊。",
+        "image": "./assets/ara-words/chang_漲.webp"
       },
       {
         "char": "賬",
@@ -277,7 +281,8 @@
         "radicalIcon": "🧾",
         "phonetic": "長",
         "word": "結賬",
-        "sentence": "食完晚飯之後，爸爸去收銀處幫我哋埋單結___。"
+        "sentence": "食完晚飯之後，爸爸去收銀處幫我哋埋單結___。",
+        "image": "./assets/ara-words/chang_賬.webp"
       }
     ]
   },
@@ -324,7 +329,8 @@
         "radicalIcon": "🌈",
         "phonetic": "采",
         "word": "彩色",
-        "sentence": "畫畫堂我哋用___色木顏色筆畫咗好多鮮花。"
+        "sentence": "畫畫堂我哋用___色木顏色筆畫咗好多鮮花。",
+        "image": "./assets/ara-words/cai_彩.webp"
       },
       {
         "char": "採",
@@ -337,7 +343,8 @@
         "radicalIcon": "🍓",
         "phonetic": "采",
         "word": "採摘",
-        "sentence": "周末我哋去農莊，親手___摘新鮮嘅士多啤梨。"
+        "sentence": "周末我哋去農莊，親手___摘新鮮嘅士多啤梨。",
+        "image": "./assets/ara-words/cai_採.webp"
       },
       {
         "char": "菜",
@@ -350,7 +357,8 @@
         "radicalIcon": "🥬",
         "phonetic": "采",
         "word": "蔬菜",
-        "sentence": "每日食多啲綠葉蔬___，身體會更健康。"
+        "sentence": "每日食多啲綠葉蔬___，身體會更健康。",
+        "image": "./assets/ara-words/cai_菜.webp"
       },
       {
         "char": "睬",
@@ -363,7 +371,8 @@
         "radicalIcon": "👀",
         "phonetic": "采",
         "word": "理睬",
-        "sentence": "人哋同你講嘢嗰陣，唔好唔理___，要望住對方點頭。"
+        "sentence": "人哋同你講嘢嗰陣，唔好唔理___，要望住對方點頭。",
+        "image": "./assets/ara-words/cai_睬.webp"
       },
       {
         "char": "踩",
@@ -376,7 +385,8 @@
         "radicalIcon": "🚲",
         "phonetic": "采",
         "word": "踩單車",
-        "sentence": "星期日朝早，我同爸爸去大埔海濱公園___單車。"
+        "sentence": "星期日朝早，我同爸爸去大埔海濱公園___單車。",
+        "image": "./assets/ara-words/cai_踩.webp"
       }
     ]
   },
@@ -423,7 +433,8 @@
         "radicalIcon": "🌊",
         "phonetic": "羊",
         "word": "海洋",
-        "sentence": "海___入面住咗鯨魚、海豚同好多唔同種類嘅魚。"
+        "sentence": "海___入面住咗鯨魚、海豚同好多唔同種類嘅魚。",
+        "image": "./assets/ara-words/yang_洋.webp"
       },
       {
         "char": "樣",
@@ -436,7 +447,8 @@
         "radicalIcon": "🪞",
         "phonetic": "羊",
         "word": "樣子",
-        "sentence": "呢隻公仔嘅___子圓轆轆，望落真係好得意。"
+        "sentence": "呢隻公仔嘅___子圓轆轆，望落真係好得意。",
+        "image": "./assets/ara-words/yang_樣.webp"
       },
       {
         "char": "養",
@@ -449,7 +461,8 @@
         "radicalIcon": "🐶",
         "phonetic": "羊",
         "word": "飼養",
-        "sentence": "爸爸每日都會好細心咁飼___屋企隻小狗。"
+        "sentence": "爸爸每日都會好細心咁飼___屋企隻小狗。",
+        "image": "./assets/ara-words/yang_養.webp"
       },
       {
         "char": "氧",
@@ -462,7 +475,8 @@
         "radicalIcon": "🌬️",
         "phonetic": "羊",
         "word": "氧氣",
-        "sentence": "我哋每日都要呼吸新鮮嘅___氣，咁先可以保持健康。"
+        "sentence": "我哋每日都要呼吸新鮮嘅___氣，咁先可以保持健康。",
+        "image": "./assets/ara-words/yang_氧.webp"
       },
       {
         "char": "癢",
@@ -475,7 +489,8 @@
         "radicalIcon": "🦟",
         "phonetic": "羊",
         "word": "痕癢",
-        "sentence": "俾蚊咬完之後，隻腳仔覺得好痕___，但千祈唔好搲損。"
+        "sentence": "俾蚊咬完之後，隻腳仔覺得好痕___，但千祈唔好搲損。",
+        "image": "./assets/ara-words/yang_癢.webp"
       },
       {
         "char": "詳",
@@ -488,7 +503,8 @@
         "radicalIcon": "📝",
         "phonetic": "羊",
         "word": "詳細",
-        "sentence": "唔該你講得___細啲，咁我就知個遊戲點玩啦。"
+        "sentence": "唔該你講得___細啲，咁我就知個遊戲點玩啦。",
+        "image": "./assets/ara-words/yang_詳.webp"
       },
       {
         "char": "祥",
@@ -501,7 +517,8 @@
         "radicalIcon": "🧧",
         "phonetic": "羊",
         "word": "吉祥",
-        "sentence": "新年揮春上面寫住「吉___如意」，祝大家開開心心。"
+        "sentence": "新年揮春上面寫住「吉___如意」，祝大家開開心心。",
+        "image": "./assets/ara-words/yang_祥.webp"
       }
     ]
   },
@@ -543,7 +560,8 @@
         "radicalIcon": "👩",
         "phonetic": "馬",
         "word": "媽媽",
-        "sentence": "___媽每晚都會煮好好味嘅餸俾我食。"
+        "sentence": "___媽每晚都會煮好好味嘅餸俾我食。",
+        "image": "./assets/ara-words/ma_媽.webp"
       },
       {
         "char": "嗎",
@@ -556,7 +574,8 @@
         "radicalIcon": "❓",
         "phonetic": "馬",
         "word": "好嗎",
-        "sentence": "你做晒今日嘅功課未呀，可以一齊玩___？"
+        "sentence": "你做晒今日嘅功課未呀，可以一齊玩___？",
+        "image": "./assets/ara-words/ma_嗎.webp"
       },
       {
         "char": "罵",
@@ -569,7 +588,8 @@
         "radicalIcon": "😠",
         "phonetic": "馬",
         "word": "責罵",
-        "sentence": "做錯事要主動認錯，咁大人就唔會___你啦。"
+        "sentence": "做錯事要主動認錯，咁大人就唔會___你啦。",
+        "image": "./assets/ara-words/ma_罵.webp"
       },
       {
         "char": "碼",
@@ -582,7 +602,8 @@
         "radicalIcon": "🔢",
         "phonetic": "馬",
         "word": "號碼",
-        "sentence": "你要記住屋企嘅電話號___，有需要時可以打返去。"
+        "sentence": "你要記住屋企嘅電話號___，有需要時可以打返去。",
+        "image": "./assets/ara-words/ma_碼.webp"
       },
       {
         "char": "螞",
@@ -595,7 +616,8 @@
         "radicalIcon": "🐜",
         "phonetic": "馬",
         "word": "螞蟻",
-        "sentence": "地下有一排___蟻，合力搬緊一塊餅乾碎。"
+        "sentence": "地下有一排___蟻，合力搬緊一塊餅乾碎。",
+        "image": "./assets/ara-words/ma_螞.webp"
       }
     ]
   },
@@ -637,7 +659,8 @@
         "radicalIcon": "🚪",
         "phonetic": "方",
         "word": "房間",
-        "sentence": "玩完玩具要執返好，令間___間保持整齊。"
+        "sentence": "玩完玩具要執返好，令間___間保持整齊。",
+        "image": "./assets/ara-words/fang_房.webp"
       },
       {
         "char": "放",
@@ -650,7 +673,8 @@
         "radicalIcon": "🎒",
         "phonetic": "方",
         "word": "放學",
-        "sentence": "每日下晝三點半___學，爺爺都會喺校門口接我。"
+        "sentence": "每日下晝三點半___學，爺爺都會喺校門口接我。",
+        "image": "./assets/ara-words/fang_放.webp"
       },
       {
         "char": "訪",
@@ -663,7 +687,8 @@
         "radicalIcon": "🎤",
         "phonetic": "方",
         "word": "探訪",
-        "sentence": "今個星期日，我哋會去探___住喺沙田嘅婆婆。"
+        "sentence": "今個星期日，我哋會去探___住喺沙田嘅婆婆。",
+        "image": "./assets/ara-words/fang_訪.webp"
       },
       {
         "char": "防",
@@ -676,7 +701,8 @@
         "radicalIcon": "🛡️",
         "phonetic": "方",
         "word": "預防",
-        "sentence": "出街前搽定防曬，可以預___皮膚曬傷。"
+        "sentence": "出街前搽定防曬，可以預___皮膚曬傷。",
+        "image": "./assets/ara-words/fang_防.webp"
       },
       {
         "char": "芳",
@@ -689,7 +715,8 @@
         "radicalIcon": "🌸",
         "phonetic": "方",
         "word": "芳香",
-        "sentence": "春天公園開滿鮮花，空氣入面充滿___香味。"
+        "sentence": "春天公園開滿鮮花，空氣入面充滿___香味。",
+        "image": "./assets/ara-words/fang_芳.webp"
       }
     ]
   },
@@ -731,7 +758,8 @@
         "radicalIcon": "🦟",
         "phonetic": "丁",
         "word": "叮咬",
-        "sentence": "行山唔記得噴蚊怕水，隻手俾蚊___咗兩啖。"
+        "sentence": "行山唔記得噴蚊怕水，隻手俾蚊___咗兩啖。",
+        "image": "./assets/ara-words/ding_叮.webp"
       },
       {
         "char": "頂",
@@ -744,7 +772,8 @@
         "radicalIcon": "⛰️",
         "phonetic": "丁",
         "word": "山頂",
-        "sentence": "我哋搭纜車上山___，可以望晒成個維多利亞港。"
+        "sentence": "我哋搭纜車上山___，可以望晒成個維多利亞港。",
+        "image": "./assets/ara-words/ding_頂.webp"
       },
       {
         "char": "訂",
@@ -757,7 +786,8 @@
         "radicalIcon": "📅",
         "phonetic": "丁",
         "word": "預訂",
-        "sentence": "爸爸預___咗一個士多啤梨蛋糕慶祝母親節。"
+        "sentence": "爸爸預___咗一個士多啤梨蛋糕慶祝母親節。",
+        "image": "./assets/ara-words/ding_訂.webp"
       },
       {
         "char": "盯",
@@ -770,7 +800,8 @@
         "radicalIcon": "👀",
         "phonetic": "丁",
         "word": "盯住",
-        "sentence": "隻貓仔___實條玩具魚，隨時準備撲過去。"
+        "sentence": "隻貓仔___實條玩具魚，隨時準備撲過去。",
+        "image": "./assets/ara-words/ding_盯.webp"
       },
       {
         "char": "釘",
@@ -783,7 +814,8 @@
         "radicalIcon": "🔨",
         "phonetic": "丁",
         "word": "鐵釘",
-        "sentence": "爸爸用錘仔將粒鐵___穩穩陣陣咁釘落塊木板。"
+        "sentence": "爸爸用錘仔將粒鐵___穩穩陣陣咁釘落塊木板。",
+        "image": "./assets/ara-words/ding_釘.webp"
       }
     ]
   },
@@ -835,7 +867,8 @@
         "radicalIcon": "📚",
         "phonetic": "果",
         "word": "上課",
-        "sentence": "打鐘啦，大家要快啲返埋位準備上___。"
+        "sentence": "打鐘啦，大家要快啲返埋位準備上___。",
+        "image": "./assets/ara-words/guo_課.webp"
       },
       {
         "char": "棵",
@@ -848,7 +881,8 @@
         "radicalIcon": "🌳",
         "phonetic": "果",
         "word": "一棵樹",
-        "sentence": "公園中間有一___好高好大嘅大榕樹。"
+        "sentence": "公園中間有一___好高好大嘅大榕樹。",
+        "image": "./assets/ara-words/guo_棵.webp"
       },
       {
         "char": "顆",
@@ -861,7 +895,8 @@
         "radicalIcon": "🍬",
         "phonetic": "果",
         "word": "一顆糖",
-        "sentence": "哥哥攞出一___士多啤梨味嘅糖果分畀我食。"
+        "sentence": "哥哥攞出一___士多啤梨味嘅糖果分畀我食。",
+        "image": "./assets/ara-words/guo_顆.webp"
       },
       {
         "char": "裹",
@@ -874,7 +909,8 @@
         "radicalIcon": "📦",
         "phonetic": "果",
         "word": "包裹",
-        "sentence": "郵差叔叔今日送咗一個大包___嚟我哋屋企。"
+        "sentence": "郵差叔叔今日送咗一個大包___嚟我哋屋企。",
+        "image": "./assets/ara-words/guo_裹.webp"
       },
       {
         "char": "裸",
@@ -887,7 +923,8 @@
         "radicalIcon": "👕",
         "phonetic": "果",
         "word": "裸露",
-        "sentence": "樹皮甩咗之後，入面淺啡色嘅木頭就___露咗出嚟。"
+        "sentence": "樹皮甩咗之後，入面淺啡色嘅木頭就___露咗出嚟。",
+        "image": "./assets/ara-words/guo_裸.webp"
       }
     ]
   },
@@ -939,7 +976,8 @@
         "radicalIcon": "📰",
         "phonetic": "肖",
         "word": "消息",
-        "sentence": "媽媽話俾我聽一個好___息，下星期我哋會去主題樂園玩！"
+        "sentence": "媽媽話俾我聽一個好___息，下星期我哋會去主題樂園玩！",
+        "image": "./assets/ara-words/xiao_消.webp"
       },
       {
         "char": "銷",
@@ -952,7 +990,8 @@
         "radicalIcon": "🛍️",
         "phonetic": "肖",
         "word": "銷售",
-        "sentence": "商場做大減價，呢款波鞋嘅___售量特別高。"
+        "sentence": "商場做大減價，呢款波鞋嘅___售量特別高。",
+        "image": "./assets/ara-words/xiao_銷.webp"
       },
       {
         "char": "宵",
@@ -965,7 +1004,8 @@
         "radicalIcon": "🏮",
         "phonetic": "肖",
         "word": "元宵",
-        "sentence": "農曆正月十五係元___節，屋企會煮湯圓一齊食。"
+        "sentence": "農曆正月十五係元___節，屋企會煮湯圓一齊食。",
+        "image": "./assets/ara-words/xiao_宵.webp"
       },
       {
         "char": "霄",
@@ -978,7 +1018,8 @@
         "radicalIcon": "☁️",
         "phonetic": "肖",
         "word": "雲霄",
-        "sentence": "架飛機越飛越高，好快就衝上雲___唔見咗。"
+        "sentence": "架飛機越飛越高，好快就衝上雲___唔見咗。",
+        "image": "./assets/ara-words/xiao_霄.webp"
       },
       {
         "char": "悄",
@@ -991,7 +1032,8 @@
         "radicalIcon": "🤫",
         "phonetic": "肖",
         "word": "悄悄",
-        "sentence": "BB 瞓咗覺啦，我哋要___悄行過，唔好嘈醒佢。"
+        "sentence": "BB 瞓咗覺啦，我哋要___悄行過，唔好嘈醒佢。",
+        "image": "./assets/ara-words/xiao_悄.webp"
       },
       {
         "char": "哨",
@@ -1004,7 +1046,8 @@
         "radicalIcon": "🌬️",
         "phonetic": "肖",
         "word": "口哨",
-        "sentence": "體育老師一吹起口___，大家就要即刻停低排好隊。"
+        "sentence": "體育老師一吹起口___，大家就要即刻停低排好隊。",
+        "image": "./assets/ara-words/xiao_哨.webp"
       },
       {
         "char": "稍",
@@ -1017,7 +1060,8 @@
         "radicalIcon": "⏳",
         "phonetic": "肖",
         "word": "稍微",
-        "sentence": "今日嘅風___微大啲，記住加返件薄外套出街。"
+        "sentence": "今日嘅風___微大啲，記住加返件薄外套出街。",
+        "image": "./assets/ara-words/xiao_稍.webp"
       },
       {
         "char": "削",
@@ -1030,7 +1074,8 @@
         "radicalIcon": "🔪",
         "phonetic": "肖",
         "word": "削皮",
-        "sentence": "爸爸幫我將個蘋果___皮切件，咁我就好方便食。"
+        "sentence": "爸爸幫我將個蘋果___皮切件，咁我就好方便食。",
+        "image": "./assets/ara-words/xiao_削.webp"
       }
     ]
   },
@@ -1076,7 +1121,8 @@
         "radicalIcon": "💧",
         "phonetic": "青",
         "word": "清水",
-        "sentence": "呢條溪啲水好___澈，見到入面有魚仔游嚟游去。"
+        "sentence": "呢條溪啲水好___澈，見到入面有魚仔游嚟游去。",
+        "image": "./assets/ara-words/qing_清.webp"
       },
       {
         "char": "晴",
@@ -1089,7 +1135,8 @@
         "radicalIcon": "☀️",
         "phonetic": "青",
         "word": "晴天",
-        "sentence": "今日天氣好___朗，我哋一齊去公園放風箏啦！"
+        "sentence": "今日天氣好___朗，我哋一齊去公園放風箏啦！",
+        "image": "./assets/ara-words/qing_晴.webp"
       },
       {
         "char": "請",
@@ -1102,7 +1149,8 @@
         "radicalIcon": "🗣️",
         "phonetic": "青",
         "word": "請問",
-        "sentence": "唔該___問，去圖書館應該點行呀？"
+        "sentence": "唔該___問，去圖書館應該點行呀？",
+        "image": "./assets/ara-words/qing_請.webp"
       },
       {
         "char": "情",
@@ -1115,7 +1163,8 @@
         "radicalIcon": "❤️",
         "phonetic": "青",
         "word": "心情",
-        "sentence": "收到生日禮物，妹妹今日嘅心___特別開心。"
+        "sentence": "收到生日禮物，妹妹今日嘅心___特別開心。",
+        "image": "./assets/ara-words/qing_情.webp"
       },
       {
         "char": "精",
@@ -1128,7 +1177,8 @@
         "radicalIcon": "✨",
         "phonetic": "青",
         "word": "精神",
-        "sentence": "尋晚早瞓覺，今朝起身成個人好有___神。"
+        "sentence": "尋晚早瞓覺，今朝起身成個人好有___神。",
+        "image": "./assets/ara-words/qing_精.webp"
       }
     ]
   },
@@ -1174,7 +1224,8 @@
         "radicalIcon": "👨",
         "phonetic": "巴",
         "word": "爸爸",
-        "sentence": "星期六___爸帶我去單車徑踩單車。"
+        "sentence": "星期六___爸帶我去單車徑踩單車。",
+        "image": "./assets/ara-words/ba_爸.webp"
       },
       {
         "char": "把",
@@ -1187,7 +1238,8 @@
         "radicalIcon": "✋",
         "phonetic": "巴",
         "word": "門把",
-        "sentence": "出面落緊大雨，記得拎多一___遮先好出門口。"
+        "sentence": "出面落緊大雨，記得拎多一___遮先好出門口。",
+        "image": "./assets/ara-words/ba_把.webp"
       },
       {
         "char": "吧",
@@ -1200,7 +1252,8 @@
         "radicalIcon": "💬",
         "phonetic": "巴",
         "word": "好吧",
-        "sentence": "時間唔早啦，我哋一齊返屋企休息___！"
+        "sentence": "時間唔早啦，我哋一齊返屋企休息___！",
+        "image": "./assets/ara-words/ba_吧.webp"
       },
       {
         "char": "芭",
@@ -1213,7 +1266,8 @@
         "radicalIcon": "🩰",
         "phonetic": "巴",
         "word": "芭蕾舞",
-        "sentence": "家姐每個星期六都會去學跳___蕾舞。"
+        "sentence": "家姐每個星期六都會去學跳___蕾舞。",
+        "image": "./assets/ara-words/ba_芭.webp"
       },
       {
         "char": "爬",
@@ -1226,7 +1280,8 @@
         "radicalIcon": "🧗",
         "phonetic": "巴",
         "word": "爬山",
-        "sentence": "隻蝸牛慢慢咁沿住塊樹葉向上___。"
+        "sentence": "隻蝸牛慢慢咁沿住塊樹葉向上___。",
+        "image": "./assets/ara-words/ba_爬.webp"
       }
     ]
   },
@@ -1272,7 +1327,8 @@
         "radicalIcon": "🏠",
         "phonetic": "主",
         "word": "居住",
-        "sentence": "我同屋企人一齊___喺香港島。"
+        "sentence": "我同屋企人一齊___喺香港島。",
+        "image": "./assets/ara-words/zhu_住.webp"
       },
       {
         "char": "注",
@@ -1285,7 +1341,8 @@
         "radicalIcon": "🎯",
         "phonetic": "主",
         "word": "注意",
-        "sentence": "過馬路嗰陣要___意交通燈，千祈唔好衝紅燈。"
+        "sentence": "過馬路嗰陣要___意交通燈，千祈唔好衝紅燈。",
+        "image": "./assets/ara-words/zhu_注.webp"
       },
       {
         "char": "駐",
@@ -1298,7 +1355,8 @@
         "radicalIcon": "⛺",
         "phonetic": "主",
         "word": "駐守",
-        "sentence": "學校有___校社工同言語治療師幫我哋。"
+        "sentence": "學校有___校社工同言語治療師幫我哋。",
+        "image": "./assets/ara-words/zhu_駐.webp"
       },
       {
         "char": "蛀",
@@ -1311,7 +1369,8 @@
         "radicalIcon": "🦷",
         "phonetic": "主",
         "word": "蛀牙",
-        "sentence": "食完糖記得刷牙，如果唔係好容易會生___牙。"
+        "sentence": "食完糖記得刷牙，如果唔係好容易會生___牙。",
+        "image": "./assets/ara-words/zhu_蛀.webp"
       },
       {
         "char": "柱",
@@ -1324,7 +1383,8 @@
         "radicalIcon": "🏛️",
         "phonetic": "主",
         "word": "柱子",
-        "sentence": "學校有蓋操場有幾條好粗嘅石___。"
+        "sentence": "學校有蓋操場有幾條好粗嘅石___。",
+        "image": "./assets/ara-words/zhu_柱.webp"
       }
     ]
   },
@@ -1370,7 +1430,8 @@
         "radicalIcon": "🧁",
         "phonetic": "分",
         "word": "麵粉",
-        "sentence": "整曲奇餅要先準備牛油、雞蛋同埋麵___。"
+        "sentence": "整曲奇餅要先準備牛油、雞蛋同埋麵___。",
+        "image": "./assets/ara-words/fen_粉.webp"
       },
       {
         "char": "份",
@@ -1383,7 +1444,8 @@
         "radicalIcon": "🎁",
         "phonetic": "分",
         "word": "一份",
-        "sentence": "老師派咗一___工作紙，叫我哋返屋企做。"
+        "sentence": "老師派咗一___工作紙，叫我哋返屋企做。",
+        "image": "./assets/ara-words/fen_份.webp"
       },
       {
         "char": "芬",
@@ -1396,7 +1458,8 @@
         "radicalIcon": "💐",
         "phonetic": "分",
         "word": "芬芳",
-        "sentence": "行入花店就聞到陣陣___芳嘅花香味。"
+        "sentence": "行入花店就聞到陣陣___芳嘅花香味。",
+        "image": "./assets/ara-words/fen_芬.webp"
       },
       {
         "char": "紛",
@@ -1409,7 +1472,8 @@
         "radicalIcon": "🎉",
         "phonetic": "分",
         "word": "紛紛",
-        "sentence": "聽到老師話要派貼紙，同學仔___紛舉起隻手。"
+        "sentence": "聽到老師話要派貼紙，同學仔___紛舉起隻手。",
+        "image": "./assets/ara-words/fen_紛.webp"
       },
       {
         "char": "盆",
@@ -1422,7 +1486,8 @@
         "radicalIcon": "🪴",
         "phonetic": "分",
         "word": "花盆",
-        "sentence": "我喺露台個小花___入面種咗幾粒綠豆。"
+        "sentence": "我喺露台個小花___入面種咗幾粒綠豆。",
+        "image": "./assets/ara-words/fen_盆.webp"
       }
     ]
   },
@@ -1468,7 +1533,8 @@
         "radicalIcon": "🚩",
         "phonetic": "票",
         "word": "飄揚",
-        "sentence": "操場上面支國旗隨住微風輕輕___揚。"
+        "sentence": "操場上面支國旗隨住微風輕輕___揚。",
+        "image": "./assets/ara-words/piao_飄.webp"
       },
       {
         "char": "漂",
@@ -1481,7 +1547,8 @@
         "radicalIcon": "🍃",
         "phonetic": "票",
         "word": "漂浮",
-        "sentence": "樹葉跌咗落水池，喺水面慢慢___浮。"
+        "sentence": "樹葉跌咗落水池，喺水面慢慢___浮。",
+        "image": "./assets/ara-words/piao_漂.webp"
       },
       {
         "char": "瓢",
@@ -1494,7 +1561,8 @@
         "radicalIcon": "🥄",
         "phonetic": "票",
         "word": "水瓢",
-        "sentence": "以前嘅人會用木製嘅水___去舀水。"
+        "sentence": "以前嘅人會用木製嘅水___去舀水。",
+        "image": "./assets/ara-words/piao_瓢.webp"
       },
       {
         "char": "標",
@@ -1507,7 +1575,8 @@
         "radicalIcon": "📏",
         "phonetic": "票",
         "word": "標準",
-        "sentence": "佢每次做功課啲字都寫得好工整、好___準。"
+        "sentence": "佢每次做功課啲字都寫得好工整、好___準。",
+        "image": "./assets/ara-words/piao_標.webp"
       },
       {
         "char": "鏢",
@@ -1520,7 +1589,8 @@
         "radicalIcon": "🎯",
         "phonetic": "票",
         "word": "飛鏢",
-        "sentence": "攤位遊戲入面，哥哥掟飛___中咗紅心！"
+        "sentence": "攤位遊戲入面，哥哥掟飛___中咗紅心！",
+        "image": "./assets/ara-words/piao_鏢.webp"
       }
     ]
   },
@@ -1566,7 +1636,8 @@
         "radicalIcon": "📆",
         "phonetic": "其",
         "word": "星期",
-        "sentence": "每個星___六朝早，我都會去學游水。"
+        "sentence": "每個星___六朝早，我都會去學游水。",
+        "image": "./assets/ara-words/qi_期.webp"
       },
       {
         "char": "棋",
@@ -1579,7 +1650,8 @@
         "radicalIcon": "♟️",
         "phonetic": "其",
         "word": "下棋",
-        "sentence": "爺爺最鍾意喺公園同街坊一齊下___。"
+        "sentence": "爺爺最鍾意喺公園同街坊一齊下___。",
+        "image": "./assets/ara-words/qi_棋.webp"
       },
       {
         "char": "旗",
@@ -1592,7 +1664,8 @@
         "radicalIcon": "🏳️",
         "phonetic": "其",
         "word": "國旗",
-        "sentence": "朝早早會升___禮嘅時候，大家要企直望住支旗。"
+        "sentence": "朝早早會升___禮嘅時候，大家要企直望住支旗。",
+        "image": "./assets/ara-words/qi_旗.webp"
       },
       {
         "char": "基",
@@ -1605,7 +1678,8 @@
         "radicalIcon": "🧱",
         "phonetic": "其",
         "word": "基礎",
-        "sentence": "學好部首同聲旁，可以幫我哋打好認字嘅___礎。"
+        "sentence": "學好部首同聲旁，可以幫我哋打好認字嘅___礎。",
+        "image": "./assets/ara-words/qi_基.webp"
       },
       {
         "char": "欺",
@@ -1618,7 +1692,8 @@
         "radicalIcon": "🚫",
         "phonetic": "其",
         "word": "欺負",
-        "sentence": "同學之間要互相幫助，千祈唔可以___負人。"
+        "sentence": "同學之間要互相幫助，千祈唔可以___負人。",
+        "image": "./assets/ara-words/qi_欺.webp"
       },
       {
         "char": "斯",
@@ -1631,7 +1706,8 @@
         "radicalIcon": "🎩",
         "phonetic": "其",
         "word": "斯文",
-        "sentence": "呢位新同學講嘢好有禮貌，望落好___文。"
+        "sentence": "呢位新同學講嘢好有禮貌，望落好___文。",
+        "image": "./assets/ara-words/qi_斯.webp"
       }
     ]
   },
@@ -1682,7 +1758,8 @@
         "radicalIcon": "🏞️",
         "phonetic": "可",
         "word": "河流",
-        "sentence": "我哋喺城門___邊一邊散步，一邊睇日落。"
+        "sentence": "我哋喺城門___邊一邊散步，一邊睇日落。",
+        "image": "./assets/ara-words/ke_河.webp"
       },
       {
         "char": "何",
@@ -1695,7 +1772,8 @@
         "radicalIcon": "❔",
         "phonetic": "可",
         "word": "如何",
-        "sentence": "老師教我哋如___用部首去估一個生字嘅意思。"
+        "sentence": "老師教我哋如___用部首去估一個生字嘅意思。",
+        "image": "./assets/ara-words/ke_何.webp"
       },
       {
         "char": "荷",
@@ -1708,7 +1786,8 @@
         "radicalIcon": "🪷",
         "phonetic": "可",
         "word": "荷花",
-        "sentence": "夏天去公園個池塘，見到好多粉紅色嘅___花。"
+        "sentence": "夏天去公園個池塘，見到好多粉紅色嘅___花。",
+        "image": "./assets/ara-words/ke_荷.webp"
       },
       {
         "char": "苛",
@@ -1721,7 +1800,8 @@
         "radicalIcon": "📏",
         "phonetic": "可",
         "word": "苛刻",
-        "sentence": "對自己唔好太___刻，盡咗力就已經好叻仔！"
+        "sentence": "對自己唔好太___刻，盡咗力就已經好叻仔！",
+        "image": "./assets/ara-words/ke_苛.webp"
       },
       {
         "char": "哥",
@@ -1734,7 +1814,8 @@
         "radicalIcon": "👦",
         "phonetic": "可",
         "word": "哥哥",
-        "sentence": "___哥好錫我，經常會教我做數學功課。"
+        "sentence": "___哥好錫我，經常會教我做數學功課。",
+        "image": "./assets/ara-words/ke_哥.webp"
       },
       {
         "char": "奇",
@@ -1747,7 +1828,8 @@
         "radicalIcon": "🧐",
         "phonetic": "可",
         "word": "奇怪",
-        "sentence": "今日天陰陰但又冇落雨，天氣真係好___怪。"
+        "sentence": "今日天陰陰但又冇落雨，天氣真係好___怪。",
+        "image": "./assets/ara-words/ke_奇.webp"
       },
       {
         "char": "阿",
@@ -1760,7 +1842,8 @@
         "radicalIcon": "👩‍🦰",
         "phonetic": "可",
         "word": "阿姨",
-        "sentence": "媽媽個妹妹，我哋要叫佢做___姨。"
+        "sentence": "媽媽個妹妹，我哋要叫佢做___姨。",
+        "image": "./assets/ara-words/ke_阿.webp"
       }
     ]
   },
@@ -1811,7 +1894,8 @@
         "radicalIcon": "🍚",
         "phonetic": "反",
         "word": "吃飯",
-        "sentence": "放學返到屋企，記得先洗手再去食___。"
+        "sentence": "放學返到屋企，記得先洗手再去食___。",
+        "image": "./assets/ara-words/fan_飯.webp"
       },
       {
         "char": "返",
@@ -1824,7 +1908,8 @@
         "radicalIcon": "↩️",
         "phonetic": "反",
         "word": "返回",
-        "sentence": "行山行到一半落大雨，我哋唯有___回起點避雨。"
+        "sentence": "行山行到一半落大雨，我哋唯有___回起點避雨。",
+        "image": "./assets/ara-words/fan_返.webp"
       },
       {
         "char": "販",
@@ -1837,7 +1922,8 @@
         "radicalIcon": "🛒",
         "phonetic": "反",
         "word": "小販",
-        "sentence": "街市出面有好多熱情嘅水果小___。"
+        "sentence": "街市出面有好多熱情嘅水果小___。",
+        "image": "./assets/ara-words/fan_販.webp"
       },
       {
         "char": "板",
@@ -1850,7 +1936,8 @@
         "radicalIcon": "🪵",
         "phonetic": "反",
         "word": "木板",
-        "sentence": "爸爸買咗塊厚實嘅木___返嚟修理書架。"
+        "sentence": "爸爸買咗塊厚實嘅木___返嚟修理書架。",
+        "image": "./assets/ara-words/fan_板.webp"
       },
       {
         "char": "版",
@@ -1863,7 +1950,8 @@
         "radicalIcon": "📚",
         "phonetic": "反",
         "word": "出版",
-        "sentence": "我最鍾意嗰套故事書終於出___新一集啦！"
+        "sentence": "我最鍾意嗰套故事書終於出___新一集啦！",
+        "image": "./assets/ara-words/fan_版.webp"
       },
       {
         "char": "叛",
@@ -1876,7 +1964,8 @@
         "radicalIcon": "💔",
         "phonetic": "反",
         "word": "背叛",
-        "sentence": "真正嘅好朋友要互相守信用，唔會背___對方。"
+        "sentence": "真正嘅好朋友要互相守信用，唔會背___對方。",
+        "image": "./assets/ara-words/fan_叛.webp"
       }
     ]
   },
@@ -1922,7 +2011,8 @@
         "radicalIcon": "🌊",
         "phonetic": "良",
         "word": "海浪",
-        "sentence": "我哋坐喺沙灘度，聽住海___拍打岸邊嘅聲音。"
+        "sentence": "我哋坐喺沙灘度，聽住海___拍打岸邊嘅聲音。",
+        "image": "./assets/ara-words/liang_浪.webp"
       },
       {
         "char": "朗",
@@ -1935,7 +2025,8 @@
         "radicalIcon": "📢",
         "phonetic": "良",
         "word": "朗讀",
-        "sentence": "中文堂老師請我企起身大聲___讀呢段課文。"
+        "sentence": "中文堂老師請我企起身大聲___讀呢段課文。",
+        "image": "./assets/ara-words/liang_朗.webp"
       },
       {
         "char": "狼",
@@ -1948,7 +2039,8 @@
         "radicalIcon": "🐺",
         "phonetic": "良",
         "word": "野狼",
-        "sentence": "《小紅帽》故事入面有隻好狡猾嘅大灰___。"
+        "sentence": "《小紅帽》故事入面有隻好狡猾嘅大灰___。",
+        "image": "./assets/ara-words/liang_狼.webp"
       },
       {
         "char": "廊",
@@ -1961,7 +2053,8 @@
         "radicalIcon": "🏫",
         "phonetic": "良",
         "word": "走廊",
-        "sentence": "喺學校走___行路要慢慢行，唔可以奔跑。"
+        "sentence": "喺學校走___行路要慢慢行，唔可以奔跑。",
+        "image": "./assets/ara-words/liang_廊.webp"
       },
       {
         "char": "娘",
@@ -1974,7 +2067,8 @@
         "radicalIcon": "👩‍⚕️",
         "phonetic": "良",
         "word": "姑娘",
-        "sentence": "去診所睇醫生嗰陣，護士姑___好溫柔咁幫我量體溫。"
+        "sentence": "去診所睇醫生嗰陣，護士姑___好溫柔咁幫我量體溫。",
+        "image": "./assets/ara-words/liang_娘.webp"
       }
     ]
   },
@@ -2020,7 +2114,8 @@
         "radicalIcon": "👩‍🦱",
         "phonetic": "古",
         "word": "姑姐",
-        "sentence": "爸爸嘅家姐，我哋要叫佢做___媽或者姑姐。"
+        "sentence": "爸爸嘅家姐，我哋要叫佢做___媽或者姑姐。",
+        "image": "./assets/ara-words/gu_姑.webp"
       },
       {
         "char": "故",
@@ -2033,7 +2128,8 @@
         "radicalIcon": "📖",
         "phonetic": "古",
         "word": "故事",
-        "sentence": "每晚臨瞓前，我都鍾意聽媽媽講___事。"
+        "sentence": "每晚臨瞓前，我都鍾意聽媽媽講___事。",
+        "image": "./assets/ara-words/gu_故.webp"
       },
       {
         "char": "估",
@@ -2046,7 +2142,8 @@
         "radicalIcon": "🤔",
         "phonetic": "古",
         "word": "估計",
-        "sentence": "你___下我隻手後面收埋咗啲乜嘢？"
+        "sentence": "你___下我隻手後面收埋咗啲乜嘢？",
+        "image": "./assets/ara-words/gu_估.webp"
       },
       {
         "char": "枯",
@@ -2059,7 +2156,8 @@
         "radicalIcon": "🍂",
         "phonetic": "古",
         "word": "枯葉",
-        "sentence": "秋天一到，地下鋪滿咗好多黃色嘅___葉。"
+        "sentence": "秋天一到，地下鋪滿咗好多黃色嘅___葉。",
+        "image": "./assets/ara-words/gu_枯.webp"
       },
       {
         "char": "苦",
@@ -2072,7 +2170,8 @@
         "radicalIcon": "🍵",
         "phonetic": "古",
         "word": "苦瓜",
-        "sentence": "呢碗涼茶雖然有啲___，但飲完可以清熱氣。"
+        "sentence": "呢碗涼茶雖然有啲___，但飲完可以清熱氣。",
+        "image": "./assets/ara-words/gu_苦.webp"
       }
     ]
   },
@@ -2123,7 +2222,8 @@
         "radicalIcon": "🍚",
         "phonetic": "包",
         "word": "食飽",
-        "sentence": "我食咗兩大碗飯，個肚好___呀！"
+        "sentence": "我食咗兩大碗飯，個肚好___呀！",
+        "image": "./assets/ara-words/bao_飽.webp"
       },
       {
         "char": "跑",
@@ -2136,7 +2236,8 @@
         "radicalIcon": "🏃",
         "phonetic": "包",
         "word": "跑步",
-        "sentence": "運動會嗰日，小明___步拎咗第一名。"
+        "sentence": "運動會嗰日，小明___步拎咗第一名。",
+        "image": "./assets/ara-words/bao_跑.webp"
       },
       {
         "char": "炮",
@@ -2149,7 +2250,8 @@
         "radicalIcon": "🧨",
         "phonetic": "包",
         "word": "鞭炮",
-        "sentence": "農曆新年睇到煙花同鞭___，感覺好熱鬧。"
+        "sentence": "農曆新年睇到煙花同鞭___，感覺好熱鬧。",
+        "image": "./assets/ara-words/bao_炮.webp"
       },
       {
         "char": "泡",
@@ -2162,7 +2264,8 @@
         "radicalIcon": "🫧",
         "phonetic": "包",
         "word": "泡泡",
-        "sentence": "細佬喺公園吹咗好多彩色肥皂___。"
+        "sentence": "細佬喺公園吹咗好多彩色肥皂___。",
+        "image": "./assets/ara-words/bao_泡.webp"
       },
       {
         "char": "抱",
@@ -2175,7 +2278,8 @@
         "radicalIcon": "🤗",
         "phonetic": "包",
         "word": "擁抱",
-        "sentence": "BB 喊緊，媽媽即刻走過去___住佢。"
+        "sentence": "BB 喊緊，媽媽即刻走過去___住佢。",
+        "image": "./assets/ara-words/bao_抱.webp"
       }
     ]
   },
@@ -2207,7 +2311,8 @@
         "radicalIcon": "👴",
         "phonetic": "白",
         "word": "伯伯",
-        "sentence": "公園入面有幾位___伯坐喺樹蔭下捉象棋。"
+        "sentence": "公園入面有幾位___伯坐喺樹蔭下捉象棋。",
+        "image": "./assets/ara-words/bai_伯.webp"
       },
       {
         "char": "百",
@@ -2220,7 +2325,8 @@
         "radicalIcon": "💯",
         "phonetic": "白",
         "word": "一百",
-        "sentence": "呢盒波子入面啱啱好有一___粒。"
+        "sentence": "呢盒波子入面啱啱好有一___粒。",
+        "image": "./assets/ara-words/bai_百.webp"
       },
       {
         "char": "柏",
@@ -2233,7 +2339,8 @@
         "radicalIcon": "🌲",
         "phonetic": "白",
         "word": "柏樹",
-        "sentence": "郊野公園兩邊種咗好多高大嘅___樹。"
+        "sentence": "郊野公園兩邊種咗好多高大嘅___樹。",
+        "image": "./assets/ara-words/bai_柏.webp"
       },
       {
         "char": "拍",
@@ -2246,7 +2353,8 @@
         "radicalIcon": "👏",
         "phonetic": "白",
         "word": "拍手",
-        "sentence": "同學講完故事之後，全班一齊用力___手讚佢好叻。"
+        "sentence": "同學講完故事之後，全班一齊用力___手讚佢好叻。",
+        "image": "./assets/ara-words/bai_拍.webp"
       },
       {
         "char": "怕",
@@ -2259,7 +2367,8 @@
         "radicalIcon": "😨",
         "phonetic": "白",
         "word": "害怕",
-        "sentence": "行雷閃電嗰陣，細妹好害___，要攬住媽媽。"
+        "sentence": "行雷閃電嗰陣，細妹好害___，要攬住媽媽。",
+        "image": "./assets/ara-words/bai_怕.webp"
       },
       {
         "char": "泊",
@@ -2272,7 +2381,8 @@
         "radicalIcon": "🅿️",
         "phonetic": "白",
         "word": "泊車",
-        "sentence": "爸爸將架私家車穩穩陣陣咁___入停車場個車位度。"
+        "sentence": "爸爸將架私家車穩穩陣陣咁___入停車場個車位度。",
+        "image": "./assets/ara-words/bai_泊.webp"
       },
       {
         "char": "迫",
@@ -2285,7 +2395,8 @@
         "radicalIcon": "😖",
         "phonetic": "白",
         "word": "被迫",
-        "sentence": "因為打八號風球，我哋被___取消今日嘅戶外旅行。"
+        "sentence": "因為打八號風球，我哋被___取消今日嘅戶外旅行。",
+        "image": "./assets/ara-words/bai_迫.webp"
       }
     ]
   },
@@ -2317,7 +2428,8 @@
         "radicalIcon": "👦",
         "phonetic": "也",
         "word": "他們",
-        "sentence": "哥哥同班男同學約好咗，___們今日要去踢波。"
+        "sentence": "哥哥同班男同學約好咗，___們今日要去踢波。",
+        "image": "./assets/ara-words/ye_他.webp"
       },
       {
         "char": "她",
@@ -2330,7 +2442,8 @@
         "radicalIcon": "👧",
         "phonetic": "也",
         "word": "她們",
-        "sentence": "家姐同表姐去行街，___們買咗好多得意貼紙。"
+        "sentence": "家姐同表姐去行街，___們買咗好多得意貼紙。",
+        "image": "./assets/ara-words/ye_她.webp"
       },
       {
         "char": "牠",
@@ -2343,7 +2456,8 @@
         "radicalIcon": "🐕",
         "phonetic": "也",
         "word": "牠們",
-        "sentence": "公園有兩隻小狗，___們喺草地開心咁追逐。"
+        "sentence": "公園有兩隻小狗，___們喺草地開心咁追逐。",
+        "image": "./assets/ara-words/ye_牠.webp"
       },
       {
         "char": "地",
@@ -2356,7 +2470,8 @@
         "radicalIcon": "🌱",
         "phonetic": "也",
         "word": "土地",
-        "sentence": "農夫每日辛勤耕種，好好愛護呢塊土___。"
+        "sentence": "農夫每日辛勤耕種，好好愛護呢塊土___。",
+        "image": "./assets/ara-words/ye_地.webp"
       },
       {
         "char": "池",
@@ -2369,7 +2484,8 @@
         "radicalIcon": "🏊",
         "phonetic": "也",
         "word": "泳池",
-        "sentence": "夏天最開心係去泳___遊水消暑。"
+        "sentence": "夏天最開心係去泳___遊水消暑。",
+        "image": "./assets/ara-words/ye_池.webp"
       },
       {
         "char": "馳",
@@ -2382,7 +2498,8 @@
         "radicalIcon": "🐎",
         "phonetic": "也",
         "word": "奔馳",
-        "sentence": "幾匹駿馬喺廣闊嘅大草原上面快速奔___。"
+        "sentence": "幾匹駿馬喺廣闊嘅大草原上面快速奔___。",
+        "image": "./assets/ara-words/ye_馳.webp"
       }
     ]
   },
@@ -2414,7 +2531,8 @@
         "radicalIcon": "🛋️",
         "phonetic": "占",
         "word": "佔領",
-        "sentence": "隻肥貓瞓晒喺成張梳化度，好似___領咗我嘅位咁。"
+        "sentence": "隻肥貓瞓晒喺成張梳化度，好似___領咗我嘅位咁。",
+        "image": "./assets/ara-words/zhan_佔.webp"
       },
       {
         "char": "沾",
@@ -2427,7 +2545,8 @@
         "radicalIcon": "💦",
         "phonetic": "占",
         "word": "沾濕",
-        "sentence": "落完雨個地下仲好濕，我對波鞋踩到___濕咗少少。"
+        "sentence": "落完雨個地下仲好濕，我對波鞋踩到___濕咗少少。",
+        "image": "./assets/ara-words/zhan_沾.webp"
       },
       {
         "char": "點",
@@ -2440,7 +2559,8 @@
         "radicalIcon": "🙂",
         "phonetic": "占",
         "word": "點頭",
-        "sentence": "媽媽問我想唔想食雪糕，我即刻開心到猛咁___頭。"
+        "sentence": "媽媽問我想唔想食雪糕，我即刻開心到猛咁___頭。",
+        "image": "./assets/ara-words/zhan_點.webp"
       },
       {
         "char": "店",
@@ -2453,7 +2573,8 @@
         "radicalIcon": "🏪",
         "phonetic": "占",
         "word": "商店",
-        "sentence": "呢個新商場開咗好多唔同種類嘅商___。"
+        "sentence": "呢個新商場開咗好多唔同種類嘅商___。",
+        "image": "./assets/ara-words/zhan_店.webp"
       },
       {
         "char": "站",
@@ -2466,7 +2587,8 @@
         "radicalIcon": "🚉",
         "phonetic": "占",
         "word": "車站",
-        "sentence": "記住早少少落樓下巴___等校車，唔好遲到。"
+        "sentence": "記住早少少落樓下巴___等校車，唔好遲到。",
+        "image": "./assets/ara-words/zhan_站.webp"
       },
       {
         "char": "貼",
@@ -2479,7 +2601,8 @@
         "radicalIcon": "⭐",
         "phonetic": "占",
         "word": "貼紙",
-        "sentence": "我今日答問題好主動，老師獎勵咗我一張閃令令嘅___紙。"
+        "sentence": "我今日答問題好主動，老師獎勵咗我一張閃令令嘅___紙。",
+        "image": "./assets/ara-words/zhan_貼.webp"
       },
       {
         "char": "黏",
@@ -2492,7 +2615,8 @@
         "radicalIcon": "🧴",
         "phonetic": "占",
         "word": "黏貼",
-        "sentence": "視藝堂我用膠水將啲彩色紙碎___貼喺卡紙上面。"
+        "sentence": "視藝堂我用膠水將啲彩色紙碎___貼喺卡紙上面。",
+        "image": "./assets/ara-words/zhan_黏.webp"
       }
     ]
   },
@@ -2524,7 +2648,8 @@
         "radicalIcon": "🏠",
         "phonetic": "各",
         "word": "閣樓",
-        "sentence": "爺爺間舊屋上面有個細細嘅___樓，擺滿咗舊相簿。"
+        "sentence": "爺爺間舊屋上面有個細細嘅___樓，擺滿咗舊相簿。",
+        "image": "./assets/ara-words/ge_閣.webp"
       },
       {
         "char": "擱",
@@ -2537,7 +2662,8 @@
         "radicalIcon": "⏸️",
         "phonetic": "各",
         "word": "擱置",
-        "sentence": "因為天氣唔好，今個星期嘅野餐計劃要暫時___置。"
+        "sentence": "因為天氣唔好，今個星期嘅野餐計劃要暫時___置。",
+        "image": "./assets/ara-words/ge_擱.webp"
       },
       {
         "char": "格",
@@ -2550,7 +2676,8 @@
         "radicalIcon": "🔲",
         "phonetic": "各",
         "word": "格子",
-        "sentence": "呢本簿入面印咗好多方___子，方便我寫靚啲字。"
+        "sentence": "呢本簿入面印咗好多方___子，方便我寫靚啲字。",
+        "image": "./assets/ara-words/ge_格.webp"
       },
       {
         "char": "客",
@@ -2563,7 +2690,8 @@
         "radicalIcon": "🧑‍🤝‍🧑",
         "phonetic": "各",
         "word": "客人",
-        "sentence": "今日有___人嚟我哋屋企作客，我要主動叫人同倒水。"
+        "sentence": "今日有___人嚟我哋屋企作客，我要主動叫人同倒水。",
+        "image": "./assets/ara-words/ge_客.webp"
       },
       {
         "char": "路",
@@ -2576,7 +2704,8 @@
         "radicalIcon": "🛣️",
         "phonetic": "各",
         "word": "道路",
-        "sentence": "過馬路嘅時候，要留意道___上面有冇車駛過。"
+        "sentence": "過馬路嘅時候，要留意道___上面有冇車駛過。",
+        "image": "./assets/ara-words/ge_路.webp"
       },
       {
         "char": "絡",
@@ -2589,7 +2718,8 @@
         "radicalIcon": "📞",
         "phonetic": "各",
         "word": "聯絡",
-        "sentence": "我會定期打電話同住喺外國嘅姨媽保持聯___。"
+        "sentence": "我會定期打電話同住喺外國嘅姨媽保持聯___。",
+        "image": "./assets/ara-words/ge_絡.webp"
       },
       {
         "char": "略",
@@ -2602,7 +2732,8 @@
         "radicalIcon": "♟️",
         "phonetic": "各",
         "word": "策略",
-        "sentence": "玩桌遊嗰陣，我要先諗清楚策___先好行下一步。"
+        "sentence": "玩桌遊嗰陣，我要先諗清楚策___先好行下一步。",
+        "image": "./assets/ara-words/ge_略.webp"
       },
       {
         "char": "落",
@@ -2615,7 +2746,8 @@
         "radicalIcon": "🍂",
         "phonetic": "各",
         "word": "落葉",
-        "sentence": "秋風吹過，地下鋪滿咗好多金黃色嘅___葉。"
+        "sentence": "秋風吹過，地下鋪滿咗好多金黃色嘅___葉。",
+        "image": "./assets/ara-words/ge_落.webp"
       },
       {
         "char": "額",
@@ -2628,7 +2760,8 @@
         "radicalIcon": "🌡️",
         "phonetic": "各",
         "word": "額頭",
-        "sentence": "我覺得自己好似發燒，媽媽即刻摸下我個___頭。"
+        "sentence": "我覺得自己好似發燒，媽媽即刻摸下我個___頭。",
+        "image": "./assets/ara-words/ge_額.webp"
       }
     ]
   },
@@ -2660,7 +2793,8 @@
         "radicalIcon": "⏰",
         "phonetic": "寺",
         "word": "時間",
-        "sentence": "做功課之前要先睇下___間表，好好分配時間。"
+        "sentence": "做功課之前要先睇下___間表，好好分配時間。",
+        "image": "./assets/ara-words/si_時.webp"
       },
       {
         "char": "詩",
@@ -2673,7 +2807,8 @@
         "radicalIcon": "📜",
         "phonetic": "寺",
         "word": "詩歌",
-        "sentence": "朗誦比賽入面，我負責背誦一首古___歌。"
+        "sentence": "朗誦比賽入面，我負責背誦一首古___歌。",
+        "image": "./assets/ara-words/si_詩.webp"
       },
       {
         "char": "侍",
@@ -2686,7 +2821,8 @@
         "radicalIcon": "🧑‍🍳",
         "phonetic": "寺",
         "word": "侍應",
-        "sentence": "入到茶餐廳，___應姐姐好有禮貌咁問我哋想飲乜嘢。"
+        "sentence": "入到茶餐廳，___應姐姐好有禮貌咁問我哋想飲乜嘢。",
+        "image": "./assets/ara-words/si_侍.webp"
       },
       {
         "char": "持",
@@ -2699,7 +2835,8 @@
         "radicalIcon": "💪",
         "phonetic": "寺",
         "word": "堅持",
-        "sentence": "雖然呢條數學題好難，但只要堅___唔放棄就一定計到。"
+        "sentence": "雖然呢條數學題好難，但只要堅___唔放棄就一定計到。",
+        "image": "./assets/ara-words/si_持.webp"
       },
       {
         "char": "特",
@@ -2712,7 +2849,8 @@
         "radicalIcon": "🌟",
         "phonetic": "寺",
         "word": "特別",
-        "sentence": "今日係爸爸生日，我親手整咗一張___別嘅生日卡俾佢。"
+        "sentence": "今日係爸爸生日，我親手整咗一張___別嘅生日卡俾佢。",
+        "image": "./assets/ara-words/si_特.webp"
       },
       {
         "char": "待",
@@ -2725,7 +2863,8 @@
         "radicalIcon": "⏳",
         "phonetic": "寺",
         "word": "等待",
-        "sentence": "我哋企喺車站排隊，耐心地等___巴士嚟。"
+        "sentence": "我哋企喺車站排隊，耐心地等___巴士嚟。",
+        "image": "./assets/ara-words/si_待.webp"
       },
       {
         "char": "等",
@@ -2738,7 +2877,8 @@
         "radicalIcon": "🪑",
         "phonetic": "寺",
         "word": "等候",
-        "sentence": "哥哥企喺校門口___候媽媽接佢放學。"
+        "sentence": "哥哥企喺校門口___候媽媽接佢放學。",
+        "image": "./assets/ara-words/si_等.webp"
       }
     ]
   },
@@ -2770,7 +2910,8 @@
         "radicalIcon": "🏞️",
         "phonetic": "京",
         "word": "風景",
-        "sentence": "太平山頂望落去嘅維港風___真係好靚！"
+        "sentence": "太平山頂望落去嘅維港風___真係好靚！",
+        "image": "./assets/ara-words/jing_景.webp"
       },
       {
         "char": "鯨",
@@ -2783,7 +2924,8 @@
         "radicalIcon": "🐋",
         "phonetic": "京",
         "word": "鯨魚",
-        "sentence": "藍___魚係地球上面體型最大嘅動物之一。"
+        "sentence": "藍___魚係地球上面體型最大嘅動物之一。",
+        "image": "./assets/ara-words/jing_鯨.webp"
       },
       {
         "char": "涼",
@@ -2796,7 +2938,8 @@
         "radicalIcon": "🍃",
         "phonetic": "京",
         "word": "清涼",
-        "sentence": "秋天夜晚啲風吹埋嚟好清___，令人覺得好舒服。"
+        "sentence": "秋天夜晚啲風吹埋嚟好清___，令人覺得好舒服。",
+        "image": "./assets/ara-words/jing_涼.webp"
       },
       {
         "char": "諒",
@@ -2809,7 +2952,8 @@
         "radicalIcon": "🤝",
         "phonetic": "京",
         "word": "原諒",
-        "sentence": "細佬唔小心整爛咗我隻積木，不過佢講咗對唔住，我就原___佢啦。"
+        "sentence": "細佬唔小心整爛咗我隻積木，不過佢講咗對唔住，我就原___佢啦。",
+        "image": "./assets/ara-words/jing_諒.webp"
       },
       {
         "char": "掠",
@@ -2822,7 +2966,8 @@
         "radicalIcon": "🏴‍☠️",
         "phonetic": "京",
         "word": "掠奪",
-        "sentence": "海盜故事入面，啲壞人成日周圍___奪人哋嘅寶藏。"
+        "sentence": "海盜故事入面，啲壞人成日周圍___奪人哋嘅寶藏。",
+        "image": "./assets/ara-words/jing_掠.webp"
       },
       {
         "char": "就",
@@ -2835,7 +2980,8 @@
         "radicalIcon": "👉",
         "phonetic": "京",
         "word": "就是",
-        "sentence": "呢間餅店___係我成日同媽媽去買蛋撻嗰間啦！"
+        "sentence": "呢間餅店___係我成日同媽媽去買蛋撻嗰間啦！",
+        "image": "./assets/ara-words/jing_就.webp"
       },
       {
         "char": "影",
@@ -2848,7 +2994,8 @@
         "radicalIcon": "👥",
         "phonetic": "京",
         "word": "影子",
-        "sentence": "黃昏太陽斜斜地射落嚟，地下會拖出一條長長嘅___子。"
+        "sentence": "黃昏太陽斜斜地射落嚟，地下會拖出一條長長嘅___子。",
+        "image": "./assets/ara-words/jing_影.webp"
       }
     ]
   }
