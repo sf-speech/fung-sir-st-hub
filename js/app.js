@@ -9310,7 +9310,8 @@
       starsEarned,
       badgeText: 'Oakville 流暢說話站',
       keepStayLabel: '留在此頁繼續練習',
-      petReward
+      petReward,
+      rewardImage: './assets/stuttering/reward_cookie.webp'
     });
   }
 

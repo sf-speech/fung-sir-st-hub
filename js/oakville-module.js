@@ -412,6 +412,19 @@
     }).join('');
   }
 
+  function renderOakArtHTML(src, alt, fallbackIcon, extraClass = '') {
+    const fb = escapeHtml(fallbackIcon || '✨');
+    if (!src) {
+      return `<div class="oak-art-box is-fallback ${extraClass}"><span class="oak-art-fallback" aria-hidden="true">${fb}</span></div>`;
+    }
+    return `
+      <figure class="oak-art-box ${extraClass}">
+        <img src="${escapeHtml(src)}" alt="${escapeHtml(alt || '')}" loading="lazy" decoding="async" onerror="const b=this.closest('.oak-art-box');if(b)b.classList.add('is-fallback');">
+        <span class="oak-art-fallback" aria-hidden="true">${fb}</span>
+      </figure>
+    `;
+  }
+
   function renderSeverityAnchorCardsHTML(bank) {
     const defaultIcons = { 0: '🟢', 3: '🟡', 6: '🟠', 10: '🔴' };
     return (bank.severityAnchors || []).map((a) => {
@@ -435,14 +448,20 @@
 
   function renderIntroTab(bank) {
     const anchorCards = renderSeverityAnchorCardsHTML(bank);
+    const ui = bank.uiAssets || {};
 
     return `
       <div class="oak-tab-panel">
         <div class="oak-intro-hero">
-          <h2 class="oak-card-title">🤖 認識 Oakville 音節定時說話訓練（STS）</h2>
-          <p class="oak-intro-text">
-            <strong>Oakville 計劃（Syllable-Timed Speech，又稱「機械人模式」）</strong>透過放慢節奏、將每個中文字讀得一樣長一樣穩（一字一拍），減輕說話時的言語規劃負荷，幫助學齡有口吃需要的小朋友建立平穩流暢的說話感覺。
-          </p>
+          <div class="oak-hero-flex">
+            ${renderOakArtHTML(ui.robotMascot, 'Oakville 機械人小助手', '🤖', 'oak-mascot-art')}
+            <div class="oak-hero-copy">
+              <h2 class="oak-card-title">🤖 認識 Oakville 音節定時說話訓練（STS）</h2>
+              <p class="oak-intro-text" style="margin-bottom:0;">
+                <strong>Oakville 計劃（Syllable-Timed Speech，又稱「機械人模式」）</strong>透過放慢節奏、將每個中文字讀得一樣長一樣穩（一字一拍），減輕說話時的言語規劃負荷，幫助學齡有口吃需要的小朋友建立平穩流暢的說話感覺。
+              </p>
+            </div>
+          </div>
           <div class="oak-meta-grid">
             <div class="oak-meta-pill">🎯 <strong>訓練目的：</strong>建立輕鬆穩定的「一字一拍」節奏</div>
             <div class="oak-meta-pill">🧒 <strong>適合對象：</strong>學齡有口吃需要的小朋友</div>
@@ -457,17 +476,17 @@
           <h3 class="oak-sub-title">影響口吃嚴重程度的 3 大因素</h3>
           <div class="oak-factors-grid">
             <article class="oak-factor-card">
-              <span class="oak-factor-ico" aria-hidden="true">💓</span>
+              ${renderOakArtHTML(ui.factorMood, '心情與環境插圖', '💓', 'oak-factor-art')}
               <strong>心情與環境</strong>
               <p>緊張、興奮、趕時間或陌生環境，都可能令口吃短暫增加。</p>
             </article>
             <article class="oak-factor-card">
-              <span class="oak-factor-ico" aria-hidden="true">👥</span>
+              ${renderOakArtHTML(ui.factorPartner, '溝通對象插圖', '👥', 'oak-factor-art')}
               <strong>溝通對象</strong>
               <p>對住熟悉嘅屋企人通常較輕鬆，對住老師、陌生人或同學則較易有壓力。</p>
             </article>
             <article class="oak-factor-card">
-              <span class="oak-factor-ico" aria-hidden="true">💬</span>
+              ${renderOakArtHTML(ui.factorLinguistic, '語言要求插圖', '💬', 'oak-factor-art')}
               <strong>語言要求</strong>
               <p>詞語 → 短句 → 複雜句子 → 朗讀課文 → 日常對話，要求越高越需要換氣。</p>
             </article>
@@ -607,9 +626,13 @@
   }
 
   function renderGameArena(bank) {
+    const ui = bank.uiAssets || {};
     const lvObj = bank.levels.find((l) => l.level === state.selectedLevel) || bank.levels[0];
     const g = state.selectedGame;
     const games = lvObj.games;
+    const cloudImgHTML = ui.breathCloud
+      ? `<img class="oak-cloud-thumb" src="${escapeHtml(ui.breathCloud)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">`
+      : '💨';
 
     // Level 1: battery_tap
     if (g === 'battery_tap' && games.batteryTap) {
@@ -628,7 +651,7 @@
             <span class="portal-tag tag-cream">${idx + 1} / ${items.length}</span>
           </div>
           <p class="oak-muted-p">${escapeHtml(games.batteryTap.instruction)}</p>
-          <div class="oak-big-icon" aria-hidden="true">${escapeHtml(it.icon)}</div>
+          ${renderOakArtHTML(it.image, it.word, it.icon, 'oak-game-art')}
           <div class="oak-battery-shell">
             <div class="oak-syl-row">${renderSyllableRow(syls, state.batteryLit, 'bat', 'oak-battery-cell')}</div>
             <span class="oak-battery-cap" aria-hidden="true">${full ? '⚡' : ''}</span>
@@ -647,6 +670,7 @@
       const themes = games.spinWheel.themes;
       const t = themes[state.wheelThemeIdx % themes.length];
       const activeWord = state.wheelWord || t.words[0];
+      const activeImg = (t.wordImages && t.wordImages[activeWord]) || t.image || '';
       const syls = splitSyllables(activeWord);
       state.lastActiveGameName = games.spinWheel.name;
       return `
@@ -660,7 +684,8 @@
             ${themes.map((th, i) => `<button type="button" class="btn btn-sm ${i === state.wheelThemeIdx ? 'btn-primary' : 'btn-outline'}" data-oak-wheel-theme="${i}">${escapeHtml(th.icon)} ${escapeHtml(th.theme)}</button>`).join('')}
           </div>
           <div class="oak-wheel-result">
-            <div class="oak-wheel-word">${escapeHtml(activeWord)}</div>
+            ${renderOakArtHTML(activeImg, activeWord, t.icon, 'oak-game-art-sm')}
+            <div class="oak-wheel-word" style="margin-top:8px;">${escapeHtml(activeWord)}</div>
             <button type="button" class="btn btn-sun" data-oak-wheel-spin="1">🎡 轉一轉抽詞語</button>
           </div>
           <div class="oak-syl-row">${renderSyllableRow(syls, state.wheelLit, 'wheel')}</div>
@@ -686,6 +711,7 @@
             <span class="portal-tag tag-cream">${idx + 1} / ${items.length}</span>
           </div>
           <p class="oak-muted-p">${escapeHtml(games.syllableTrain.instruction)}</p>
+          ${renderOakArtHTML(it.image || games.syllableTrain.coverImage, it.sentence, it.icon, 'oak-game-art')}
           <div class="oak-train-track">
             <div class="oak-train-fill" style="width:${pct}%;"></div>
             <span class="oak-train-loco" style="left:${Math.min(90, pct)}%;">🚂</span>
@@ -709,6 +735,7 @@
       return `
         <div class="oak-game-card oak-active-stage">
           <p class="oak-muted-p">${escapeHtml(games.slotMachine.instruction)}</p>
+          ${games.slotMachine.coverImage ? renderOakArtHTML(games.slotMachine.coverImage, '搞笑造句老虎機', '🎰', 'oak-game-art-sm') : ''}
           <div class="oak-slot-reels">
             <div class="oak-slot-reel"><small>人物</small><strong>${escapeHtml(state.slotWho)}</strong></div>
             <div class="oak-slot-reel"><small>地點</small><strong>${escapeHtml(state.slotWhere)}</strong></div>
@@ -740,6 +767,7 @@
             <span class="portal-tag tag-cream">${idx + 1} / ${items.length}</span>
           </div>
           <p class="oak-muted-p">${escapeHtml(games.causeEffectBridge.instruction)}</p>
+          ${renderOakArtHTML(it.image || games.causeEffectBridge.coverImage, it.clauseA, '🌉', 'oak-game-art')}
           <div class="oak-clause-box">前半句：<strong>${escapeHtml(it.clauseA)}</strong></div>
           <div class="oak-opt-chips">
             ${it.optionsB.map((opt) => `<button type="button" class="btn btn-sm ${chosenB === opt ? 'btn-sun' : 'btn-outline'}" data-oak-bridge-pick="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join('')}
@@ -748,7 +776,7 @@
             <div class="oak-bridge-flow">
               <div class="oak-syl-row">${renderSyllableRow(sylsA, state.bridgeLitA, 'bridgeA')}</div>
               <button type="button" class="oak-breath-cloud ${state.bridgeBreathed ? 'is-done' : ''}" data-oak-bridge-breath="1">
-                💨 換氣雲 · 停一拍吸啖氣
+                ${cloudImgHTML} <span>換氣雲 · 停一拍吸啖氣</span>
               </button>
               <div class="oak-syl-row">${renderSyllableRow(sylsB, state.bridgeLitB, 'bridgeB')}</div>
             </div>
@@ -776,6 +804,7 @@
             <span class="portal-tag tag-cream">${idx + 1} / ${items.length}</span>
           </div>
           <p class="oak-muted-p">${escapeHtml(games.ifCrystalBall.instruction)}</p>
+          ${games.ifCrystalBall.coverImage ? renderOakArtHTML(games.ifCrystalBall.coverImage, '如果水晶球', '🔮', 'oak-game-art-sm') : ''}
           <div class="oak-clause-box">前半句：<strong>${escapeHtml(it.clauseA)}</strong></div>
           <div class="oak-opt-chips">
             ${it.optionsB.map((opt) => `<button type="button" class="btn btn-sm ${state.crystalPickB === opt ? 'btn-sun' : 'btn-outline'}" data-oak-crystal-pick="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join('')}
@@ -790,7 +819,7 @@
             <div class="oak-bridge-flow">
               <div class="oak-syl-row">${renderSyllableRow(sylsA, state.crystalLitA, 'cryA')}</div>
               <button type="button" class="oak-breath-cloud ${state.crystalBreathed ? 'is-done' : ''}" data-oak-crystal-breath="1">
-                💨 換氣雲 · 停一拍吸啖氣
+                ${cloudImgHTML} <span>換氣雲 · 停一拍吸啖氣</span>
               </button>
               <div class="oak-syl-row">${renderSyllableRow(sylsB, state.crystalLitB, 'cryB')}</div>
             </div>
@@ -801,7 +830,7 @@
           ` : state.crystalPickB === '__custom__' ? `
             <div class="oak-bridge-flow">
               <div class="oak-syl-row">${renderSyllableRow(sylsA, state.crystalLitA, 'cryA')}</div>
-              <button type="button" class="oak-breath-cloud ${state.crystalBreathed ? 'is-done' : ''}" data-oak-crystal-breath="1">💨 換氣雲 · 直接口頭講出你嘅結果</button>
+              <button type="button" class="oak-breath-cloud ${state.crystalBreathed ? 'is-done' : ''}" data-oak-crystal-breath="1">${cloudImgHTML} <span>換氣雲 · 直接口頭講出你嘅結果</span></button>
             </div>
             <div class="oak-game-actions"><button type="button" class="btn btn-primary btn-sm" data-oak-crystal-next="1">下一題 ▶</button></div>
           ` : ''}
@@ -829,6 +858,7 @@
           <div class="oak-theme-pills">
             ${passages.map((ps, i) => `<button type="button" class="btn btn-sm ${i === state.theaterPassageIdx ? 'btn-sun' : 'btn-outline'}" data-oak-passage="${i}">${escapeHtml(ps.icon)} ${escapeHtml(ps.title)}</button>`).join('')}
           </div>
+          ${renderOakArtHTML(p.image, p.title, p.icon, 'oak-game-art')}
           <div class="oak-theater-line ${state.theaterMode === 'relay' ? (isParentLine ? 'is-parent' : 'is-child') : ''}">
             ${state.theaterMode === 'relay' ? `<span class="portal-tag ${isParentLine ? 'tag-sky' : 'tag-mint'}">${isParentLine ? '🔴 紅句：家長讀' : '🔵 藍句：小朋友讀'}</span>` : '<span class="portal-tag tag-sun">⭐ 自己用機械人聲讀晒！</span>'}
             <p class="oak-theater-text">${escapeHtml(sent)}</p>
@@ -854,9 +884,9 @@
         <div class="oak-game-card oak-active-stage">
           <p class="oak-muted-p">${escapeHtml(sd.instruction)}</p>
           <div class="oak-slot-reels">
-            <div class="oak-slot-reel"><small>人物</small><span class="oak-dice-ico">${escapeHtml(ch.icon)}</span><strong>${escapeHtml(ch.label)}</strong></div>
-            <div class="oak-slot-reel"><small>地點</small><span class="oak-dice-ico">${escapeHtml(pl.icon)}</span><strong>${escapeHtml(pl.label)}</strong></div>
-            <div class="oak-slot-reel"><small>事件</small><span class="oak-dice-ico">${escapeHtml(ev.icon)}</span><strong>${escapeHtml(ev.label)}</strong></div>
+            <div class="oak-slot-reel"><small>人物</small>${renderOakArtHTML(ch.image, ch.label, ch.icon, 'oak-dice-art')}<strong>${escapeHtml(ch.label)}</strong></div>
+            <div class="oak-slot-reel"><small>地點</small>${renderOakArtHTML(pl.image, pl.label, pl.icon, 'oak-dice-art')}<strong>${escapeHtml(pl.label)}</strong></div>
+            <div class="oak-slot-reel"><small>事件</small>${renderOakArtHTML(ev.image, ev.label, ev.icon, 'oak-dice-art')}<strong>${escapeHtml(ev.label)}</strong></div>
           </div>
           <div style="text-align:center;margin:10px 0;">
             <button type="button" class="btn btn-sun" data-oak-dice-roll="1">🎲 擲故事骰仔</button>
@@ -881,10 +911,11 @@
         <div class="oak-game-card oak-active-stage">
           <p class="oak-muted-p">${escapeHtml(games.oneMinChat.instruction)}</p>
           <div class="oak-topic-card">
-            <span class="oak-big-icon" aria-hidden="true">${escapeHtml(t.icon)}</span>
-            <p class="oak-topic-text">${escapeHtml(t.prompt)}</p>
+            ${renderOakArtHTML(t.image, t.prompt, t.icon, 'oak-game-art')}
+            <p class="oak-topic-text" style="margin-top:10px;">${escapeHtml(t.prompt)}</p>
           </div>
           <div class="oak-bubble-timer">
+            ${games.oneMinChat.coverImage ? `<img class="oak-timer-thumb" src="${escapeHtml(games.oneMinChat.coverImage)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">` : ''}
             <div class="oak-bubble-track"><div class="oak-bubble-fill" style="width:${pct}%;"></div></div>
             <strong id="oak-chat-time">${state.chatSecondsLeft} 秒</strong>
           </div>
@@ -900,6 +931,7 @@
   }
 
   function renderPracticeTab(bank) {
+    const ui = bank.uiAssets || {};
     const demo = bank.demoSamples[state.demoIdx % bank.demoSamples.length];
     const lvObj = bank.levels.find((l) => l.level === state.selectedLevel) || bank.levels[0];
     const gameEntries = Object.values(lvObj.games);
@@ -959,6 +991,16 @@
           ${!state.showEvaluator ? `
             <button type="button" class="btn btn-sun btn-lg" style="width:100%;" data-oak-open-eval="1">✅ 完成今日練習・填寫順暢度 % 領獎</button>
           ` : `
+            <div class="oak-reward-pair">
+              <div class="oak-reward-item">
+                ${renderOakArtHTML(ui.rewardCookie, '機械人能量餅', '⚡', 'oak-reward-art')}
+                <span>機械人能量餅</span>
+              </div>
+              <div class="oak-reward-item">
+                ${renderOakArtHTML(ui.rewardStar, '節奏星與齒輪', '🎵', 'oak-reward-art')}
+                <span>節奏星與齒輪</span>
+              </div>
+            </div>
             <h3 class="oak-sub-title" style="margin:0 0 8px;">📊 今日順暢度自評</h3>
             <p style="margin:0 0 10px;font-weight:700;">你覺得小朋友喺啱啱個練習，有幾多 % 嘅語句係順暢？</p>
             <div class="oak-slider-row">

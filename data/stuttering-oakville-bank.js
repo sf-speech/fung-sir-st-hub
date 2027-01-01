@@ -101,51 +101,63 @@ window.STUTTERING_OAKVILLE_BANK = {
           "items": [
             {
               "word": "菠蘿油",
-              "icon": "🥐"
+              "icon": "🥐",
+              "image": "./assets/stuttering/word_pineapple_bun.webp"
             },
             {
               "word": "消防車",
-              "icon": "🚒"
+              "icon": "🚒",
+              "image": "./assets/stuttering/word_fire_truck.webp"
             },
             {
               "word": "朱古力",
-              "icon": "🍫"
+              "icon": "🍫",
+              "image": "./assets/stuttering/word_chocolate.webp"
             },
             {
               "word": "士多啤梨",
-              "icon": "🍓"
+              "icon": "🍓",
+              "image": "./assets/stuttering/word_strawberry.webp"
             },
             {
               "word": "長頸鹿",
-              "icon": "🦒"
+              "icon": "🦒",
+              "image": "./assets/stuttering/word_giraffe.webp"
             },
             {
               "word": "過山車",
-              "icon": "🎢"
+              "icon": "🎢",
+              "image": "./assets/stuttering/word_roller_coaster.webp"
             },
             {
               "word": "圖書館",
-              "icon": "📚"
+              "icon": "📚",
+              "image": "./assets/stuttering/word_library.webp"
             },
             {
               "word": "雪糕筒",
-              "icon": "🍦"
+              "icon": "🍦",
+              "image": "./assets/stuttering/word_ice_cream.webp"
             },
             {
               "word": "紅綠燈",
-              "icon": "🚦"
+              "icon": "🚦",
+              "image": "./assets/stuttering/word_traffic_light.webp"
             },
             {
               "word": "羽毛球",
-              "icon": "🏸"
+              "icon": "🏸",
+              "image": "./assets/stuttering/word_badminton.webp"
             },
             {
               "word": "擦膠粒",
-              "icon": "🧽"
+              "icon": "🧽",
+              "image": "./assets/stuttering/word_eraser.webp"
             },
             {
               "word": "港鐵站",
-              "icon": "🚇"
+              "icon": "🚇",
+              "image": "./assets/stuttering/word_mtr_station.webp"
             }
           ]
         },
@@ -163,7 +175,15 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "西多士",
                 "魚蛋粉",
                 "奶茶"
-              ]
+              ],
+              "image": "./assets/stuttering/theme_cafe.webp",
+              "wordImages": {
+                "凍檸茶": "./assets/stuttering/spin_cafe_lemon_tea.webp",
+                "雞蛋仔": "./assets/stuttering/spin_cafe_egg_waffle.webp",
+                "西多士": "./assets/stuttering/spin_cafe_french_toast.webp",
+                "魚蛋粉": "./assets/stuttering/spin_cafe_fishball_noodles.webp",
+                "奶茶": "./assets/stuttering/spin_cafe_milk_tea.webp"
+              }
             },
             {
               "theme": "公園遊樂場",
@@ -174,7 +194,15 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "蹺蹺板",
                 "踩單車",
                 "放風箏"
-              ]
+              ],
+              "image": "./assets/stuttering/theme_playground.webp",
+              "wordImages": {
+                "瀡滑梯": "./assets/stuttering/spin_play_slide.webp",
+                "韆鞦": "./assets/stuttering/spin_play_swing.webp",
+                "蹺蹺板": "./assets/stuttering/spin_play_seesaw.webp",
+                "踩單車": "./assets/stuttering/spin_play_cycling.webp",
+                "放風箏": "./assets/stuttering/spin_play_kite.webp"
+              }
             },
             {
               "theme": "可愛動物",
@@ -185,7 +213,15 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "企鵝仔",
                 "無尾熊",
                 "寄居蟹"
-              ]
+              ],
+              "image": "./assets/stuttering/theme_animals.webp",
+              "wordImages": {
+                "大熊貓": "./assets/stuttering/spin_animal_panda.webp",
+                "小海豚": "./assets/stuttering/spin_animal_dolphin.webp",
+                "企鵝仔": "./assets/stuttering/spin_animal_penguin.webp",
+                "無尾熊": "./assets/stuttering/spin_animal_koala.webp",
+                "寄居蟹": "./assets/stuttering/spin_animal_crab.webp"
+              }
             },
             {
               "theme": "書包文具",
@@ -196,7 +232,15 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "筆袋",
                 "工作紙",
                 "剪刀"
-              ]
+              ],
+              "image": "./assets/stuttering/theme_stationery.webp",
+              "wordImages": {
+                "間尺": "./assets/stuttering/spin_stat_ruler.webp",
+                "木顏色": "./assets/stuttering/spin_stat_pencils.webp",
+                "筆袋": "./assets/stuttering/spin_stat_pencil_case.webp",
+                "工作紙": "./assets/stuttering/spin_stat_worksheet.webp",
+                "剪刀": "./assets/stuttering/spin_stat_scissors.webp"
+              }
             }
           ]
         }
@@ -215,53 +259,66 @@ window.STUTTERING_OAKVILLE_BANK = {
           "items": [
             {
               "sentence": "我今日去公園玩",
-              "icon": "🏞️"
+              "icon": "🏞️",
+              "image": "./assets/stuttering/sentence_park.webp"
             },
             {
               "sentence": "媽媽買咗新鮮蘋果",
-              "icon": "🍎"
+              "icon": "🍎",
+              "image": "./assets/stuttering/sentence_apples.webp"
             },
             {
               "sentence": "細佬鍾意食魚蛋",
-              "icon": "🍢"
+              "icon": "🍢",
+              "image": "./assets/stuttering/sentence_fishballs.webp"
             },
             {
               "sentence": "爸爸帶我去游水",
-              "icon": "🏊"
+              "icon": "🏊",
+              "image": "./assets/stuttering/sentence_swimming.webp"
             },
             {
               "sentence": "隻小狗喺草地跑",
-              "icon": "🐕"
+              "icon": "🐕",
+              "image": "./assets/stuttering/sentence_dog.webp"
             },
             {
               "sentence": "我最鍾意搭港鐵",
-              "icon": "🚇"
+              "icon": "🚇",
+              "image": "./assets/stuttering/sentence_mtr.webp"
             },
             {
               "sentence": "家姐畫咗一幅靚畫",
-              "icon": "🎨"
+              "icon": "🎨",
+              "image": "./assets/stuttering/sentence_painting.webp"
             },
             {
               "sentence": "今日天氣好舒服",
-              "icon": "☀️"
+              "icon": "☀️",
+              "image": "./assets/stuttering/sentence_weather.webp"
             },
             {
               "sentence": "哥哥教我砌積木",
-              "icon": "🧱"
+              "icon": "🧱",
+              "image": "./assets/stuttering/sentence_blocks.webp"
             },
             {
               "sentence": "小息同同學捉迷藏",
-              "icon": "🏃"
+              "icon": "🏃",
+              "image": "./assets/stuttering/sentence_hide_seek.webp"
             },
             {
               "sentence": "婆婆煲咗粟米湯",
-              "icon": "🥣"
+              "icon": "🥣",
+              "image": "./assets/stuttering/sentence_soup.webp"
             },
             {
               "sentence": "星期六去圖書館",
-              "icon": "📖"
+              "icon": "📖",
+              "image": "./assets/stuttering/sentence_library_visit.webp"
             }
-          ]
+          ],
+          "coverImage": "./assets/stuttering/cover_train.webp"
         },
         "slotMachine": {
           "id": "slot_machine",
@@ -290,7 +347,8 @@ window.STUTTERING_OAKVILLE_BANK = {
             "瞓覺",
             "吹泡泡",
             "跳舞"
-          ]
+          ],
+          "coverImage": "./assets/stuttering/cover_slots.webp"
         }
       }
     },
@@ -311,7 +369,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我拎雨遮",
                 "所以我唔去公園",
                 "所以我著雨靴"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_rain_umbrella.webp"
             },
             {
               "clauseA": "因為我尋晚早瞓",
@@ -319,7 +378,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我好有精神",
                 "所以我準時起身",
                 "所以我唔會眼瞓"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_early_sleep.webp"
             },
             {
               "clauseA": "因為隻貓好肚餓",
@@ -327,7 +387,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我餵貓糧畀佢",
                 "所以佢係咁喵喵叫",
                 "所以佢行去廚房"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_hungry_cat.webp"
             },
             {
               "clauseA": "因為今日好大風",
@@ -335,7 +396,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我著多件外套",
                 "所以我去放風箏",
                 "所以樹葉吹晒落嚟"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_windy_coat.webp"
             },
             {
               "clauseA": "因為我做晒功課",
@@ -343,7 +405,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我可以睇卡通",
                 "所以我落樓下玩",
                 "所以媽媽讚我叻"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_homework_tv.webp"
             },
             {
               "clauseA": "因為雪糕好快溶",
@@ -351,7 +414,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我要快啲食",
                 "所以我拎定紙巾",
                 "所以唔可以擺太耐"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_melting_icecream.webp"
             },
             {
               "clauseA": "因為圖書館要靜",
@@ -359,7 +423,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我細細聲講嘢",
                 "所以我慢慢行路",
                 "所以我唔會大聲笑"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_quiet_library.webp"
             },
             {
               "clauseA": "因為妹妹跌親隻腳",
@@ -367,9 +432,11 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "所以我扶佢起身",
                 "所以我幫佢貼膠布",
                 "所以我安慰佢唔好喊"
-              ]
+              ],
+              "image": "./assets/stuttering/bridge_sister_fall.webp"
             }
-          ]
+          ],
+          "coverImage": "./assets/stuttering/cover_bridge.webp"
         },
         "ifCrystalBall": {
           "id": "if_crystal_ball",
@@ -432,7 +499,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "我就靜靜雞睇動物"
               ]
             }
-          ]
+          ],
+          "coverImage": "./assets/stuttering/cover_crystal.webp"
         }
       }
     },
@@ -456,7 +524,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "我叫咗一個熱辣辣嘅菠蘿油。",
                 "爸爸飲住凍奶茶，同我講笑話。",
                 "食飽之後，我哋開開心心行公園。"
-              ]
+              ],
+              "image": "./assets/stuttering/story_breakfast.webp"
             },
             {
               "id": "mtr_ocean_park",
@@ -467,7 +536,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "我哋去海洋公園睇可愛嘅企鵝。",
                 "企鵝跳落水度游得非常之快。",
                 "我影咗好多相，返屋企畀爺爺睇。"
-              ]
+              ],
+              "image": "./assets/stuttering/story_ocean_park.webp"
             },
             {
               "id": "rainy_kitten",
@@ -478,7 +548,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "我見到有隻白色小貓匿喺屋簷下。",
                 "我企喺旁邊，幫佢擋住啲雨水。",
                 "雨停之後，小貓向我叫咗一聲先走。"
-              ]
+              ],
+              "image": "./assets/stuttering/story_rainy_cat.webp"
             },
             {
               "id": "school_sports_day",
@@ -489,7 +560,8 @@ window.STUTTERING_OAKVILLE_BANK = {
                 "我參加咗六十米短跑比賽。",
                 "同學喺看台上面大聲幫我打氣。",
                 "雖然冇拎第一，但我跑完好有滿足感。"
-              ]
+              ],
+              "image": "./assets/stuttering/story_sports_day.webp"
             }
           ]
         },
@@ -500,79 +572,97 @@ window.STUTTERING_OAKVILLE_BANK = {
           "characters": [
             {
               "label": "小太空人",
-              "icon": "🧑‍🚀"
+              "icon": "🧑‍🚀",
+              "image": "./assets/stuttering/dice_char_astronaut.webp"
             },
             {
               "label": "消防員叔叔",
-              "icon": "👨‍🚒"
+              "icon": "👨‍🚒",
+              "image": "./assets/stuttering/dice_char_firefighter.webp"
             },
             {
               "label": "貪食貓仔",
-              "icon": "🐱"
+              "icon": "🐱",
+              "image": "./assets/stuttering/dice_char_cat.webp"
             },
             {
               "label": "小恐龍",
-              "icon": "🦕"
+              "icon": "🦕",
+              "image": "./assets/stuttering/dice_char_dino.webp"
             },
             {
               "label": "魔法師",
-              "icon": "🧙"
+              "icon": "🧙",
+              "image": "./assets/stuttering/dice_char_wizard.webp"
             },
             {
               "label": "小偵探",
-              "icon": "🕵️"
+              "icon": "🕵️",
+              "image": "./assets/stuttering/dice_char_detective.webp"
             }
           ],
           "places": [
             {
               "label": "港鐵車廂",
-              "icon": "🚇"
+              "icon": "🚇",
+              "image": "./assets/stuttering/dice_place_mtr.webp"
             },
             {
               "label": "麵包舖",
-              "icon": "🥐"
+              "icon": "🥐",
+              "image": "./assets/stuttering/dice_place_bakery.webp"
             },
             {
               "label": "沙灘",
-              "icon": "🏖️"
+              "icon": "🏖️",
+              "image": "./assets/stuttering/dice_place_beach.webp"
             },
             {
               "label": "學校操場",
-              "icon": "🏫"
+              "icon": "🏫",
+              "image": "./assets/stuttering/dice_place_playground.webp"
             },
             {
               "label": "山頂公園",
-              "icon": "⛰️"
+              "icon": "⛰️",
+              "image": "./assets/stuttering/dice_place_peak.webp"
             },
             {
               "label": "圖書館",
-              "icon": "📚"
+              "icon": "📚",
+              "image": "./assets/stuttering/dice_place_library.webp"
             }
           ],
           "events": [
             {
               "label": "搵到神秘寶箱",
-              "icon": "🧰"
+              "icon": "🧰",
+              "image": "./assets/stuttering/dice_event_chest.webp"
             },
             {
               "label": "唔小心跌咗雪糕",
-              "icon": "🍦"
+              "icon": "🍦",
+              "image": "./assets/stuttering/dice_event_icecream.webp"
             },
             {
               "label": "幫小鳥搵返媽媽",
-              "icon": "🐦"
+              "icon": "🐦",
+              "image": "./assets/stuttering/dice_event_bird.webp"
             },
             {
               "label": "突然落大雨",
-              "icon": "🌧️"
+              "icon": "🌧️",
+              "image": "./assets/stuttering/dice_event_rain.webp"
             },
             {
               "label": "收到生日驚喜",
-              "icon": "🎁"
+              "icon": "🎁",
+              "image": "./assets/stuttering/dice_event_gift.webp"
             },
             {
               "label": "參加跑步比賽",
-              "icon": "🏃"
+              "icon": "🏃",
+              "image": "./assets/stuttering/dice_event_race.webp"
             }
           ]
         },
@@ -583,47 +673,72 @@ window.STUTTERING_OAKVILLE_BANK = {
           "topics": [
             {
               "prompt": "今日小息或者放學後，你玩咗啲咩最開心？",
-              "icon": "🎈"
+              "icon": "🎈",
+              "image": "./assets/stuttering/chat_recess.webp"
             },
             {
               "prompt": "如果聽日係假期，你最想去香港邊度玩？點解？",
-              "icon": "🗺️"
+              "icon": "🗺️",
+              "image": "./assets/stuttering/chat_holiday.webp"
             },
             {
               "prompt": "你最鍾意食邊三樣嘢？可唔可以形容下咩味道？",
-              "icon": "🍜"
+              "icon": "🍜",
+              "image": "./assets/stuttering/chat_food.webp"
             },
             {
               "prompt": "最近睇過邊套卡通片或者故事書最精彩？講畀我聽！",
-              "icon": "📺"
+              "icon": "📺",
+              "image": "./assets/stuttering/chat_media.webp"
             },
             {
               "prompt": "如果可以養一隻神奇寵物，你會想養咩？點照顧佢？",
-              "icon": "🐾"
+              "icon": "🐾",
+              "image": "./assets/stuttering/chat_pet.webp"
             },
             {
               "prompt": "你最鍾意上邊一堂（體育／視藝／音樂／電腦）？做啲咩？",
-              "icon": "🎨"
+              "icon": "🎨",
+              "image": "./assets/stuttering/chat_subject.webp"
             },
             {
               "prompt": "話我知你最叻做嘅一樣嘢，同埋點樣學返嚟嘅！",
-              "icon": "⭐"
+              "icon": "⭐",
+              "image": "./assets/stuttering/chat_talent.webp"
             },
             {
               "prompt": "如果要設計一個新遊樂場，入面會有咩設施？",
-              "icon": "🎡"
+              "icon": "🎡",
+              "image": "./assets/stuttering/chat_playground.webp"
             },
             {
               "prompt": "屋企入面有邊件事令你覺得最搞笑？",
-              "icon": "😆"
+              "icon": "😆",
+              "image": "./assets/stuttering/chat_funny.webp"
             },
             {
               "prompt": "下次生日你想點樣慶祝？想請邊個嚟？",
-              "icon": "🎂"
+              "icon": "🎂",
+              "image": "./assets/stuttering/chat_birthday.webp"
             }
-          ]
+          ],
+          "coverImage": "./assets/stuttering/cover_timer.webp"
         }
       }
     }
-  ]
+  ],
+  "uiAssets": {
+    "robotMascot": "./assets/stuttering/robot_mascot.webp",
+    "factorMood": "./assets/stuttering/factor_mood.webp",
+    "factorPartner": "./assets/stuttering/factor_partner.webp",
+    "factorLinguistic": "./assets/stuttering/factor_linguistic.webp",
+    "breathCloud": "./assets/stuttering/breath_cloud.webp",
+    "rewardCookie": "./assets/stuttering/reward_cookie.webp",
+    "rewardStar": "./assets/stuttering/reward_star.webp",
+    "coverTrain": "./assets/stuttering/cover_train.webp",
+    "coverSlots": "./assets/stuttering/cover_slots.webp",
+    "coverBridge": "./assets/stuttering/cover_bridge.webp",
+    "coverCrystal": "./assets/stuttering/cover_crystal.webp",
+    "coverTimer": "./assets/stuttering/cover_timer.webp"
+  }
 };
