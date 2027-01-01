@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v34';
+const CACHE_NAME = 'fung-sir-st-hub-v35';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,9 @@ const ASSETS = [
   './js/complex-data.js',
   './data/word-recognition-bank.json',
   './data/word-recognition-bank.js',
+  './data/stuttering-oakville-bank.json',
+  './data/stuttering-oakville-bank.js',
+  './js/oakville-module.js',
   './js/illustrations.js',
   './js/default-data.js',
   './js/cloud-sync.js',

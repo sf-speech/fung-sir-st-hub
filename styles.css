@@ -9648,6 +9648,966 @@ body.large-font .rd-radical-btn.is-multi .rd-option-char {
   }
 }
 
+/* ======================================================================
+   Oakville STS Stuttering Fluency Module (.oak-*)
+   ====================================================================== */
+.oak-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.oak-top-head {
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.oak-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.oak-shell button,
+.oak-shell select,
+.oak-shell input[type="text"],
+.oak-shell input[type="number"] {
+  min-height: 44px;
+}
+
+.oak-main-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oak-main-tab {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid #e4d8c5;
+  background: #fffdf8;
+  color: var(--ink-700);
+  font-weight: 800;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.oak-main-tab.is-active {
+  background: linear-gradient(135deg, #fef3c7 0%, #ffedd5 100%);
+  border-color: #f59e0b;
+  color: #92400e;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+}
+
+.oak-tab-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.oak-intro-hero {
+  background: linear-gradient(135deg, #fffdf5 0%, #f0f9ff 100%);
+  border: 2px solid #bae6fd;
+  border-radius: 20px;
+  padding: 18px;
+}
+
+.oak-card-title {
+  margin: 0 0 8px;
+  font-size: 1.24rem;
+  color: var(--ink-900);
+}
+
+.oak-intro-text {
+  margin: 0 0 12px;
+  line-height: 1.65;
+  color: var(--ink-700);
+}
+
+.oak-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.oak-meta-pill {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.oak-daily-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border: 2px solid #f59e0b;
+  color: #92400e;
+  font-weight: 900;
+  font-size: 0.96rem;
+}
+
+.oak-sub-card {
+  background: #fffdf8;
+  border: 2px solid #eadfcd;
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.oak-sub-title {
+  margin: 0 0 10px;
+  font-size: 1.06rem;
+  color: var(--ink-900);
+}
+
+.oak-muted-p {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  color: var(--ink-600, #57534e);
+  line-height: 1.55;
+}
+
+.oak-factors-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.oak-factor-card {
+  background: #ffffff;
+  border: 1.5px solid #e7dcc8;
+  border-radius: 16px;
+  padding: 14px;
+  text-align: center;
+}
+
+.oak-factor-ico {
+  display: block;
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+
+.oak-factor-card p {
+  margin: 6px 0 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+
+.oak-anchors-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.oak-anchor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #ffffff;
+  border: 2px solid #e7dcc8;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.oak-anchor-card.oak-score-0 { border-color: #86efac; background: #f0fdf4; }
+.oak-anchor-card.oak-score-3 { border-color: #fde047; background: #fefce8; }
+.oak-anchor-card.oak-score-6 { border-color: #fdba74; background: #fff7ed; }
+.oak-anchor-card.oak-score-10 { border-color: #fca5a5; background: #fef2f2; }
+
+.oak-anchor-media {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oak-anchor-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.oak-anchor-fallback {
+  display: none;
+  font-size: 2.6rem;
+}
+
+.oak-anchor-media.is-fallback img { display: none; }
+.oak-anchor-media.is-fallback .oak-anchor-fallback { display: inline-flex; }
+
+.oak-anchor-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.oak-anchor-body p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-700);
+}
+
+.oak-flow-steps {
+  margin: 0 0 14px;
+  padding-left: 20px;
+  line-height: 1.75;
+  color: var(--ink-700);
+  font-weight: 700;
+}
+
+.oak-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Tab 2: Weekly Log & Trend SVG */
+.oak-clinic-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #e0f2fe;
+  border: 2px solid #38bdf8;
+  color: #0c4a6e;
+  font-weight: 700;
+}
+
+.oak-destress-note {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fef9c3;
+  border: 2px dashed #eab308;
+  color: #854d0e;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.oak-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.oak-seg-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oak-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.oak-leg {
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+.oak-leg-mint { background: #dcfce7; color: #166534; }
+.oak-leg-yellow { background: #fef9c3; color: #854d0e; }
+.oak-leg-peach { background: #ffedd5; color: #9a3412; }
+
+.oak-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid #e7dcc8;
+  padding: 6px;
+}
+
+.oak-svg-chart {
+  width: 100%;
+  min-width: 280px;
+  height: auto;
+  display: block;
+}
+
+.oak-week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.oak-week-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+}
+
+.oak-week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.oak-day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1.5px solid #e2d8c5;
+  background: #ffffff;
+}
+
+.oak-day-card.is-today {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.oak-day-card.is-filled {
+  border-color: #86efac;
+}
+
+.oak-day-head {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.86rem;
+}
+
+.oak-day-select {
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.oak-logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oak-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid #e7dcc8;
+}
+
+.oak-log-meta {
+  display: block;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.oak-log-pills,
+.oak-smooth-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.oak-pill-smooth {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  border: 1.5px solid #4ade80;
+  color: #166534;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.oak-pill-bumpy {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffedd5;
+  border: 1.5px solid #fb923c;
+  color: #9a3412;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+/* Tab 3: Robot Mode & 9 Games */
+.oak-demo-banner {
+  background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 100%);
+  border: 2px solid #7dd3fc;
+  border-radius: 18px;
+  padding: 14px;
+}
+
+.oak-demo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.oak-demo-syls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.oak-demo-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2px solid #93c5fd;
+  font-size: 1.25rem;
+  font-weight: 900;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.oak-demo-chip.is-lit {
+  background: #fde047;
+  border-color: #d97706;
+  transform: scale(1.1);
+}
+
+.oak-rhythm-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #faf6ef;
+  border: 1.5px solid #e7dcc8;
+}
+
+.oak-auto-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.oak-level-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oak-level-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px;
+  border-radius: 14px;
+  border: 2px solid #e2d8c5;
+  background: #ffffff;
+  cursor: pointer;
+  color: var(--ink-700);
+}
+
+.oak-level-tab.is-active {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #0c4a6e;
+}
+
+.oak-level-tab small {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.oak-game-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.oak-game-card {
+  background: #ffffff;
+  border: 2px solid #e7d6ad;
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.oak-game-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oak-big-icon {
+  font-size: 2.8rem;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.oak-syl-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.oak-syl-btn {
+  min-width: 50px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid #d6cbb5;
+  border-bottom: 5px solid #c2b499;
+  background: #fffdf8;
+  color: var(--ink-900);
+  font-size: 1.45rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.oak-syl-btn.is-lit {
+  background: #bbf7d0;
+  border-color: #16a34a;
+  border-bottom-color: #15803d;
+  color: #14532d;
+  transform: translateY(-2px);
+}
+
+.oak-syl-btn.is-auto-active {
+  background: #fde047 !important;
+  border-color: #d97706 !important;
+  transform: scale(1.1);
+}
+
+.oak-battery-shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 12px;
+  border-radius: 18px;
+  border: 3px solid #94a3b8;
+  background: #f8fafc;
+}
+
+.oak-battery-cap {
+  font-size: 1.6rem;
+}
+
+.oak-train-track {
+  position: relative;
+  height: 28px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: visible;
+  margin: 8px 0;
+}
+
+.oak-train-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #34d399);
+  transition: width 0.25s ease;
+}
+
+.oak-train-loco {
+  position: absolute;
+  top: -8px;
+  font-size: 1.7rem;
+  transform: translateX(-50%);
+  transition: left 0.25s ease;
+}
+
+.oak-train-station {
+  position: absolute;
+  right: 4px;
+  top: -5px;
+  font-size: 1.5rem;
+}
+
+.oak-train-car {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  border-bottom-color: #3b82f6;
+}
+
+.oak-done-toast {
+  text-align: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #dcfce7;
+  color: #166534;
+  font-weight: 800;
+}
+
+.oak-theme-pills,
+.oak-opt-chips,
+.oak-game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.oak-wheel-result {
+  text-align: center;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fffbeb;
+  border: 2px dashed #f59e0b;
+}
+
+.oak-wheel-word {
+  font-size: 1.7rem;
+  font-weight: 900;
+  margin-bottom: 10px;
+  color: #92400e;
+}
+
+.oak-slot-reels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oak-slot-reel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 16px;
+  border: 2px solid #fdba74;
+  background: #fff7ed;
+  text-align: center;
+}
+
+.oak-slot-reel small {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #9a3412;
+}
+
+.oak-dice-ico {
+  font-size: 2.1rem;
+}
+
+.oak-clause-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f0f9ff;
+  border: 2px solid #7dd3fc;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+.oak-bridge-flow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.oak-breath-cloud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 2.5px dashed #38bdf8;
+  background: linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%);
+  color: #0369a1;
+  font-weight: 900;
+  font-size: 0.96rem;
+  cursor: pointer;
+  animation: oakCloudPulse 2.4s ease-in-out infinite;
+}
+
+.oak-breath-cloud.is-done {
+  border-style: solid;
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #166534;
+  animation: none;
+}
+
+@keyframes oakCloudPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.oak-custom-row {
+  display: flex;
+}
+
+.oak-text-input {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #cbd5e1;
+  font-size: 0.95rem;
+}
+
+.oak-theater-line {
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid #e7d6ad;
+  background: #fffdf5;
+  text-align: center;
+}
+
+.oak-theater-line.is-parent {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.oak-theater-line.is-child {
+  border-color: #7dd3fc;
+  background: #f0f9ff;
+}
+
+.oak-theater-text {
+  margin: 8px 0 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.oak-breath-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.oak-breath-step {
+  padding: 10px 8px;
+  border-radius: 14px;
+  border: 2px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0c4a6e;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.oak-breath-step.is-done {
+  border-color: #4ade80;
+  background: #dcfce7;
+  color: #166534;
+}
+
+.oak-topic-card {
+  padding: 18px 14px;
+  border-radius: 18px;
+  background: #fffbeb;
+  border: 2px solid #fde68a;
+  text-align: center;
+}
+
+.oak-topic-text {
+  margin: 8px 0 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.6;
+}
+
+.oak-bubble-timer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.oak-bubble-track {
+  flex: 1;
+  height: 18px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  overflow: hidden;
+  border: 1.5px solid #7dd3fc;
+}
+
+.oak-bubble-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa);
+  transition: width 0.35s linear;
+}
+
+/* Evaluator */
+.oak-eval-card {
+  background: #fffbeb;
+  border: 2px solid #f59e0b;
+  border-radius: 20px;
+  padding: 16px;
+}
+
+.oak-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.oak-slider-row input[type="range"] {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+
+.oak-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+}
+
+.oak-num-wrap input[type="number"] {
+  width: 68px;
+  text-align: center;
+  padding: 6px;
+  border-radius: 10px;
+  border: 2px solid #cbd5e1;
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.oak-split-bar {
+  display: flex;
+  height: 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  background: #e2e8f0;
+}
+
+.oak-split-smooth { background: #22c55e; transition: width 0.15s ease; }
+.oak-split-bumpy { background: #f97316; transition: width 0.15s ease; }
+
+/* Parent Verbal Feedback Drawer */
+.oak-feedback-drawer {
+  background: #f0fdf4;
+  border: 2px solid #86efac;
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+
+.oak-feedback-drawer summary {
+  font-weight: 900;
+  color: #166534;
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+.oak-ratio-note {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fef9c3;
+  color: #854d0e;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.oak-fb-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.oak-fb-col {
+  padding: 12px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+}
+
+.oak-fb-col.is-praise { border-color: #86efac; }
+.oak-fb-col.is-cue { border-color: #fde047; background: #fefce8; }
+
+.oak-fb-col ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+  font-size: 0.9rem;
+}
+
+/* Mobile 360px - 390px + A+ Safety */
+@media (max-width: 640px) {
+  .oak-main-tabs,
+  .oak-factors-grid,
+  .oak-anchors-grid,
+  .oak-fb-grid,
+  .oak-slot-reels,
+  .oak-breath-steps {
+    grid-template-columns: 1fr;
+  }
+
+  .oak-level-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .oak-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  html.large-font .oak-week-grid,
+  body.large-font .oak-week-grid {
+    grid-template-columns: 1fr;
+  }
+
+  html.large-font .oak-syl-btn,
+  body.large-font .oak-syl-btn {
+    min-width: 46px;
+    min-height: 50px;
+    font-size: 1.5rem;
+  }
+}
+
+
 
 
 

@@ -1128,7 +1128,8 @@
       reading: 'story_book',
       reading_decode: 'story_book',
       reading_radar: 'sound_candy',
-      reading_detective: 'sentence_block'
+      reading_detective: 'sentence_block',
+      oakville: 'robot_cookie'
     };
     const dropId = dropMap[activityType] || 'sound_candy';
     pc.inventory[dropId] = Number(pc.inventory[dropId] || 0) + 1;
@@ -1569,6 +1570,9 @@
     if (baseId === 'reading') {
       return { label: '魔法認讀訓練', type: 'reading', baseId, levelKey };
     }
+    if (baseId === 'oakville') {
+      return { label: '🤖 機械人流暢說話站（Oakville）', type: 'oakville', baseId, levelKey };
+    }
     if (/^rd-/.test(baseId)) {
       const famId = baseId.slice(3);
       const bank = Array.isArray(window.WORD_RECOGNITION_BANK) ? window.WORD_RECOGNITION_BANK : [];
@@ -1633,6 +1637,7 @@
         needsNarrative: true,
         needsComplex: true,
         needsReading: true,
+        needsOakville: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
         allowedStories: new Set(state.stories.map((s) => s.id)),
         allowedComplexIds: allComplexIds,
@@ -1661,6 +1666,7 @@
         needsNarrative: true,
         needsComplex: true,
         needsReading: true,
+        needsOakville: true,
         allowedArtGroups: new Set(state.articulationGroups.map((g) => g.id)),
         allowedStories: new Set(state.stories.map((s) => s.id)),
         allowedComplexIds: allComplexIds,
@@ -1676,6 +1682,7 @@
     let needsNarrative = false;
     let needsComplex = false;
     let needsReading = false;
+    let needsOakville = false;
 
     assigned.forEach((raw) => {
       const info = describeTarget(raw);
@@ -1707,6 +1714,8 @@
         } else if (info.familyId) {
           allowedReadingIds.add(info.familyId);
         }
+      } else if (info.type === 'oakville') {
+        needsOakville = true;
       }
     });
 
@@ -1720,6 +1729,7 @@
       needsNarrative,
       needsComplex,
       needsReading,
+      needsOakville,
       allowedArtGroups,
       allowedStories,
       allowedComplexIds,
@@ -1749,7 +1759,8 @@
         (activityType === 'reading' &&
           (parsed.baseId === 'reading' ||
             parsed.baseId === `rd-${targetId}` ||
-            parsed.baseId === targetId));
+            parsed.baseId === targetId)) ||
+        (activityType === 'oakville' && parsed.baseId === 'oakville');
       if (match && !stu.weeklyCompletedTargets.includes(raw)) {
         stu.weeklyCompletedTargets.push(raw);
         touched = true;
@@ -1850,7 +1861,7 @@
 
     document.querySelectorAll('.nav-tab, .mb-tab').forEach((btn) => {
       const navKey = btn.dataset.nav;
-      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex' || currentTab === 'reading') && navKey === 'tasks';
+      const isTaskChild = (currentTab === 'articulation' || currentTab === 'narrative' || currentTab === 'complex' || currentTab === 'reading' || currentTab === 'oakville') && navKey === 'tasks';
       btn.classList.toggle('is-active', navKey === currentTab || isTaskChild);
     });
     updateSyncStatusUI();
@@ -2009,6 +2020,9 @@
       if (csStep === 'step6c' && csBuildPoolOrder.length === 0) {
         initComplexBuildQuestion(getActiveConnective());
       }
+    }
+    if (currentTab === 'oakville' && tab !== 'oakville' && window.OakvilleModule && typeof window.OakvilleModule.cleanup === 'function') {
+      window.OakvilleModule.cleanup();
     }
     currentTab = tab;
     if (tab === 'contact' && stu) {
@@ -2587,6 +2601,8 @@
         heroCtaAttrs = `data-launch-complex="${escapeHtml(nextInfo.baseId)}" data-launch-step="${escapeHtml(nextInfo.levelKey || '')}"`;
       } else if (nextInfo.type === 'reading') {
         heroCtaAttrs = `data-launch-reading="${escapeHtml(nextInfo.familyId || 'reading')}"`;
+      } else if (nextInfo.type === 'oakville') {
+        heroCtaAttrs = `data-launch-oakville="practice"`;
       }
     } else if (mission.hasMission && mission.allCompleted) {
       heroSubCopy = '本週指定任務已全部完成！你可自由選擇練習，繼續賺星照顧寵物。';
@@ -2744,6 +2760,7 @@
       { id: 'comprehension', title: '語言理解', subtitle: '聽力與理解魔法', icon: 'compass', artImg: './assets/images/dash_comprehension.jpg', tone: 'teal', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '訓練多步驟指令理解、短文理解、因果推理與香港日常情境理解，可於日後直接加入題庫。' },
       { id: 'complex_sentences', title: '複句運用', subtitle: '複句建築師', icon: 'puzzle', artImg: './assets/images/dash_complex.jpg', tone: 'lavender', status: 'live', targetTab: 'complex', badge: '6 組連接詞 · 6 步進階', reward: '+4⭐', desc: '聚焦「因為…所以…」、「一邊…一邊…」、「如果…就…」、「雖然…但是…」、「為了…，…」及「只要…就…」，結合認讀、田字格練寫、形近字、兩格圖 Fade Out 造句及前後句邏輯裁判。', missionType: 'complex' },
       { id: 'reading_recognition', title: '認讀訓練', subtitle: '魔法認讀訓練', icon: 'library', artImg: './assets/images/dash_reading.jpg', tone: 'blush', status: 'live', targetTab: 'reading', badge: '雙軌 27 組 · ARA 五層級', reward: '+4⭐', desc: '雙軌制「軌道 A 聲旁解碼館（L1–L4）」與「軌道 B 形旁義族館（防伏偵探專區）」，結合快閃預測、雙音導讀、送氣分類、港鐵音軌分流與純形義防伏推義。', missionType: 'reading' },
+      { id: 'stuttering_oakville', title: '口吃流暢度訓練', subtitle: '🤖 機械人流暢說話站（Oakville）', icon: 'speech', tone: 'mint', status: 'live', targetTab: 'oakville', badge: '4 層 9 遊戲 · 0–10 記錄', reward: '+4⭐', desc: 'Oakville 音節定時說話（STS）家居練習：含 0–10 分每週記錄趨勢圖、機械人一字一拍示範、手動／自動節奏格、換氣雲與順暢度 % 自評。', missionType: 'oakville' },
       { id: 'social_problem_solving', title: '社交解難', subtitle: '社交解難小偵探', icon: 'chat', artImg: './assets/images/dash_social.jpg', tone: 'sand', status: 'coming_soon', badge: '預留擴充範疇', reward: '即將推出', desc: '模擬香港校園及小息社交處境，訓練解難推論、察言觀色與禮貌回應技巧。' }
     ];
     const catalog = (Array.isArray(window.FUNG_TASKS_CATALOG) && window.FUNG_TASKS_CATALOG.length > 0)
@@ -2768,7 +2785,7 @@
         .map((raw) => {
           const info = describeTarget(raw);
           const done = mission.completedSet.has(raw);
-          const iconName = info.type === 'articulation' ? 'speech' : info.type === 'narrative' ? 'book' : info.type === 'complex' ? 'puzzle' : info.type === 'reading' ? 'library' : 'target';
+          const iconName = info.type === 'articulation' ? 'speech' : info.type === 'narrative' ? 'book' : info.type === 'complex' ? 'puzzle' : info.type === 'reading' ? 'library' : info.type === 'oakville' ? 'speech' : 'target';
           let launchAttrs = 'data-nav="tasks"';
           if (info.type === 'articulation') {
             launchAttrs = `data-launch-art="${escapeHtml(info.baseId)}" data-launch-level="${escapeHtml(info.levelKey || '')}"`;
@@ -2778,6 +2795,8 @@
             launchAttrs = `data-launch-complex="${escapeHtml(info.baseId)}" data-launch-step="${escapeHtml(info.levelKey || '')}"`;
           } else if (info.type === 'reading') {
             launchAttrs = `data-launch-reading="${escapeHtml(info.familyId || 'reading')}"`;
+          } else if (info.type === 'oakville') {
+            launchAttrs = `data-launch-oakville="practice"`;
           }
           return `
             <div class="assigned-task-row ${done ? 'is-done' : 'is-pending'}">
@@ -2818,7 +2837,8 @@
           ((t.missionType === 'articulation' && !mission.needsArticulation) ||
             (t.missionType === 'narrative' && !mission.needsNarrative) ||
             (t.missionType === 'complex' && !mission.needsComplex) ||
-            (t.missionType === 'reading' && !mission.needsReading));
+            (t.missionType === 'reading' && !mission.needsReading) ||
+            (t.missionType === 'oakville' && !mission.needsOakville));
 
         if (missionLocked) {
           return `
@@ -7598,6 +7618,30 @@
               </div>
             `;
           })()}
+          ${(() => {
+            const curClinicSev = window.OakvilleModule ? window.OakvilleModule.getClinicSeverity(targetStu) : null;
+            const hasCurSev = curClinicSev !== null && curClinicSev !== undefined && !Number.isNaN(curClinicSev);
+            const sevOpts = [`<option value="" ${!hasCurSev ? 'selected' : ''}>— 留空</option>`];
+            for (let s = 0; s <= 10; s++) {
+              sevOpts.push(`<option value="${s}" ${hasCurSev && Number(curClinicSev) === s ? 'selected' : ''}>${s} / 10 分</option>`);
+            }
+            return `
+              <div style="padding:10px 12px;border-radius:12px;border:1.5px solid #a7f3d0;background:#ecfdf5;">
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                  <label class="assign-art-check" style="margin:0;">
+                    <input type="checkbox" name="assign-target" value="oakville" ${currentSet.has('oakville') ? 'checked' : ''} />
+                    <strong style="font-size:0.88rem;color:#065f46;">🤖 機械人流暢說話站（Oakville STS）</strong>
+                  </label>
+                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;font-weight:700;color:#065f46;">
+                    <span>治療堂觀察口吃嚴重程度（0–10 分，可留空）：</span>
+                    <select id="assign-oakville-severity" style="padding:5px 10px;border-radius:10px;border:1.5px solid #6ee7b7;background:#fff;font-weight:700;">
+                      ${sevOpts.join('')}
+                    </select>
+                  </label>
+                </div>
+              </div>
+            `;
+          })()}
           <label class="remember-device-row" style="margin:2px 0 4px;">
             <input type="checkbox" id="chk-assign-send-msg" checked />
             <span>儲存同時傳送「本週課後練習通知」到學生／家長一對一對話框</span>
@@ -9233,6 +9277,43 @@
     modal.hidden = false;
   }
 
+  function completeOakvillePractice(payload) {
+    const stu = getCurrentStudent();
+    if (!stu) return;
+    recordCompletedSession(stu);
+    markMissionActivityCompleted(stu, 'oakville', 'oakville', '');
+    const petReward = grantPetTaskReward(stu, 'oakville');
+    const todayKey = getTodayDateHK();
+    const starsEarned = claimDailyReward(
+      stu,
+      `oakville:${todayKey}:${payload.gameId || 'practice'}`,
+      4,
+      `完成「${payload.gameName || '機械人流暢說話站'}」(${payload.smoothPercent}% 順暢)！`
+    );
+    syncCurrentStudentToCloud({
+      activityType: 'oakville',
+      targetId: payload.gameId || 'oakville',
+      levelKey: `L${payload.level || 1}`,
+      scoreSummary: `${payload.gameName || 'Oakville'} ${payload.smoothPercent}% 順暢 / ${payload.bumpyPercent}% 有啲窒`,
+      starsEarned
+    });
+    saveState();
+    updateHeaderUI();
+    render();
+    if (window.FungSFX) {
+      window.FungSFX.celebrate();
+      window.FungSFX.burstConfetti(document.querySelector('.star-pill'), 24);
+    }
+    openCelebrationModal({
+      title: '🤖 機械人練習完成！',
+      subtitle: `今日「${payload.gameName || 'Oakville'}」自評：${payload.smoothPercent}% 順暢 · ${payload.bumpyPercent}% 有啲窒`,
+      starsEarned,
+      badgeText: 'Oakville 流暢說話站',
+      keepStayLabel: '留在此頁繼續練習',
+      petReward
+    });
+  }
+
   // ---------- Main Render & Events ----------
   function render() {
     const main = document.getElementById('main-content');
@@ -9245,6 +9326,11 @@
     else if (currentTab === 'narrative') main.innerHTML = renderNarrative();
     else if (currentTab === 'complex') main.innerHTML = renderComplexSentences();
     else if (currentTab === 'reading') main.innerHTML = renderReadingTraining();
+    else if (currentTab === 'oakville') {
+      main.innerHTML = window.OakvilleModule
+        ? window.OakvilleModule.renderHTML(getCurrentStudent())
+        : '<section class="card"><p>Oakville 模組載入中…</p></section>';
+    }
     else if (currentTab === 'pet') main.innerHTML = renderPetPage();
     else if (currentTab === 'map') main.innerHTML = renderMapPage();
     else if (currentTab === 'leaderboard') main.innerHTML = renderLeaderboardPage();
@@ -9441,6 +9527,24 @@
         navigate('reading');
       });
     });
+    document.querySelectorAll('[data-launch-oakville]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sub = btn.dataset.launchOakville || 'intro';
+        if (window.OakvilleModule && typeof window.OakvilleModule.openTab === 'function') {
+          window.OakvilleModule.openTab(sub);
+        }
+        navigate('oakville');
+      });
+    });
+    if (currentTab === 'oakville' && window.OakvilleModule && typeof window.OakvilleModule.bindEvents === 'function') {
+      const mainEl = document.getElementById('main-content');
+      if (mainEl) {
+        window.OakvilleModule.bindEvents(mainEl, getCurrentStudent(), {
+          rerender: render,
+          onPracticeComplete: completeOakvillePractice
+        });
+      }
+    }
 
     // ---- Login Gate & One-Tap / Shared-iPad Remembered Accounts events ----
     document.querySelectorAll('[data-quick-login]').forEach((btn) => {
@@ -12084,7 +12188,7 @@
       });
     };
 
-    const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false, narLevelVal = '') => {
+    const saveAssignedTargets = (targets, weeklyTargetVal, sendNotice = false, narLevelVal = '', oakvilleSevVal = undefined) => {
       const targetStu = lookupStudentByCode(adminAssignTargetCode, { autoCreateTest: true });
       if (!targetStu) return;
       ensureStudentWeekFresh(targetStu);
@@ -12092,6 +12196,14 @@
       if (narLevelVal === 'basic' || narLevelVal === 'full') {
         targetStu.artLevelProgress._narrativeLevel = narLevelVal;
         targetStu.artLevelProgress._narrativeLevelEditedAt = Date.now();
+      }
+      if (oakvilleSevVal !== undefined) {
+        const cleanSev = oakvilleSevVal === '' || oakvilleSevVal === null ? null : Number(oakvilleSevVal);
+        targetStu.artLevelProgress._oakvilleClinicSeverity =
+          cleanSev === null || Number.isNaN(cleanSev) ? null : Math.max(0, Math.min(10, Math.round(cleanSev)));
+        if (window.OakvilleModule && typeof window.OakvilleModule.setClinicSeverity === 'function') {
+          window.OakvilleModule.setClinicSeverity(targetStu.code, targetStu.artLevelProgress._oakvilleClinicSeverity);
+        }
       }
       if (!targetStu.artLevelProgress._assignedStoryHistory || typeof targetStu.artLevelProgress._assignedStoryHistory !== 'object') {
         targetStu.artLevelProgress._assignedStoryHistory = {};
@@ -12142,9 +12254,11 @@
         const wTarget = document.getElementById('assign-weekly-target').value;
         const narLvEl = document.getElementById('assign-narrative-level');
         const narLvVal = narLvEl ? narLvEl.value : 'basic';
+        const oakSevEl = document.getElementById('assign-oakville-severity');
+        const oakSevVal = oakSevEl ? oakSevEl.value : undefined;
         const chkMsg = document.getElementById('chk-assign-send-msg');
         const sendNotice = Boolean(chkMsg && chkMsg.checked);
-        saveAssignedTargets(selected, wTarget, sendNotice, narLvVal);
+        saveAssignedTargets(selected, wTarget, sendNotice, narLvVal, oakSevVal);
       });
     }
     const btnClearAssign = document.getElementById('btn-clear-assign');

@@ -208,6 +208,18 @@ window.FUNG_DEFAULT_DATA = (function () {
         moodGain: 18,
         particles: ['🧩', '🌈', '✨'],
         speech: '積木好有趣，你真聰明！'
+      },
+      {
+        id: 'robot_cookie',
+        name: '機械人能量餅',
+        icon: '⚡',
+        sourceType: 'oakville',
+        sourceLabel: '流暢說話任務掉落',
+        actionLabel: '餵食能量餅',
+        hungerGain: 14,
+        moodGain: 16,
+        particles: ['⚡', '🤖', '✨'],
+        speech: '機械人能量滿格，謝謝你陪我慢慢講！'
       }
     ],
 
@@ -533,6 +545,19 @@ window.FUNG_TASKS_CATALOG = [
     reward: '+4⭐',
     desc: '雙軌制「軌道 A 聲旁解碼館（L1–L4）」與「軌道 B 形旁義族館（防伏偵探專區）」，結合快閃預測、雙音導讀、送氣分類、港鐵音軌分流與純形義防伏推義。',
     missionType: 'reading'
+  },
+  {
+    id: 'stuttering_oakville',
+    title: '口吃流暢度訓練',
+    subtitle: '🤖 機械人流暢說話站（Oakville）',
+    icon: 'speech',
+    tone: 'mint',
+    status: 'live',
+    targetTab: 'oakville',
+    badge: '4 層 9 遊戲 · 0–10 記錄',
+    reward: '+4⭐',
+    desc: 'Oakville 音節定時說話（STS）家居練習：含 0–10 分每週記錄趨勢圖、機械人一字一拍示範、手動／自動節奏格、換氣雲與順暢度 % 自評。',
+    missionType: 'oakville'
   },
   {
     id: 'social_problem_solving',
