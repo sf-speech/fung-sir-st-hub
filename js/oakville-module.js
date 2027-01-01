@@ -11,6 +11,7 @@
     activeTab: 'intro', // 'intro' | 'log' | 'practice'
     weekOffset: 0, // 0 = current week, -1 = previous week
     chartRange: 7, // 7 | 28
+    showRefModal: false,
     demoIdx: 0,
     demoHighlightIdx: -1,
     rhythmMode: 'manual', // 'manual' | 'auto'
@@ -411,21 +412,29 @@
     }).join('');
   }
 
+  function renderSeverityAnchorCardsHTML(bank) {
+    const defaultIcons = { 0: '🟢', 3: '🟡', 6: '🟠', 10: '🔴' };
+    return (bank.severityAnchors || []).map((a) => {
+      const fb = a.fallbackIcon || defaultIcons[a.score] || '🚗';
+      const badgeStyle = a.badgeColor ? `style="background:${escapeHtml(a.badgeColor)};"` : '';
+      return `
+        <article class="oak-anchor-card oak-score-${a.score}">
+          <div class="oak-anchor-media">
+            <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.alt || a.title)}" loading="lazy" decoding="async" onerror="const p=this.parentElement;if(p)p.classList.add('is-fallback');">
+            <span class="oak-anchor-fallback" aria-hidden="true">${escapeHtml(fb)}</span>
+          </div>
+          <div class="oak-anchor-body">
+            <strong>${escapeHtml(a.title)}</strong>
+            <span class="oak-anchor-badge" ${badgeStyle}>${escapeHtml(a.metaphor)}</span>
+            <p>${escapeHtml(a.description)}</p>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
   function renderIntroTab(bank) {
-    const fallbackIcons = { 0: '🛣️', 3: '🪨', 6: '🧱', 10: '🚧' };
-    const anchorCards = (bank.severityAnchors || []).map((a) => `
-      <article class="oak-anchor-card oak-score-${a.score}">
-        <div class="oak-anchor-media">
-          <img src="${escapeHtml(a.image)}" alt="${escapeHtml(a.title)}" loading="lazy" decoding="async" onerror="const p=this.parentElement;if(p)p.classList.add('is-fallback');">
-          <span class="oak-anchor-fallback" aria-hidden="true">${fallbackIcons[a.score] || '🛤️'}</span>
-        </div>
-        <div class="oak-anchor-body">
-          <strong>${escapeHtml(a.title)}</strong>
-          <span class="portal-tag tag-cream">${escapeHtml(a.metaphor)}</span>
-          <p>${escapeHtml(a.description)}</p>
-        </div>
-      </article>
-    `).join('');
+    const anchorCards = renderSeverityAnchorCardsHTML(bank);
 
     return `
       <div class="oak-tab-panel">
@@ -467,7 +476,7 @@
 
         <section class="oak-sub-card">
           <h3 class="oak-sub-title">Part 1：0–10 分嚴重程度觀察與每週記錄</h3>
-          <p class="oak-muted-p">參考以下 4 張繪本「路況比喻」，每日輕鬆留意小朋友整體傾計順暢度（忘記咗可留空，只睇走勢）。</p>
+          <p class="oak-muted-p">參考以下 4 張繪本「車轆比喻」，每日輕鬆留意小朋友整體傾計順暢度（忘記咗可留空，只睇走勢）。</p>
           <div class="oak-anchors-grid">${anchorCards}</div>
         </section>
 
@@ -488,7 +497,7 @@
     `;
   }
 
-  function renderLogTab(stu) {
+  function renderLogTab(stu, bank) {
     const rec = loadRecord(stu.code);
     const clinicScore = getClinicSeverity(stu);
     const weekDates = getWeekDates(state.weekOffset);
@@ -559,6 +568,10 @@
         </section>
 
         <section class="oak-sub-card">
+          <div class="oak-log-ref-row">
+            <h3 class="oak-sub-title" style="margin:0;">每週 0–10 分記錄表</h3>
+            <button type="button" class="btn btn-soft btn-sm" data-oak-open-ref="1">🚗 查看 0–10 分參考圖</button>
+          </div>
           <div class="oak-week-nav">
             <button type="button" class="btn btn-outline btn-sm" data-oak-week="-1">◀ 上一週</button>
             <div class="oak-week-label">
@@ -574,6 +587,21 @@
           <h3 class="oak-sub-title">最近家居練習紀錄</h3>
           <div class="oak-logs-list">${recentLogsHTML}</div>
         </section>
+
+        ${state.showRefModal ? `
+          <div class="oak-ref-modal-backdrop" data-oak-ref-backdrop="1" role="dialog" aria-modal="true" aria-labelledby="oak-ref-modal-title">
+            <div class="oak-ref-modal">
+              <div class="oak-ref-modal-head">
+                <h3 id="oak-ref-modal-title">🚗 0–10 分嚴重程度參考圖（車轆比喻）</h3>
+                <button type="button" class="oak-ref-modal-close" data-oak-close-ref="1" aria-label="關閉參考圖">✕</button>
+              </div>
+              <div class="oak-ref-modal-body">
+                <p class="oak-muted-p" style="margin-top:0;">填分時可隨時對照以下 4 個車轆狀況，唔使背數字亦唔使逼自己日日入。</p>
+                <div class="oak-anchors-grid">${renderSeverityAnchorCardsHTML(bank || { severityAnchors: [] })}</div>
+              </div>
+            </div>
+          </div>
+        ` : ''}
       </div>
     `;
   }
@@ -1006,7 +1034,7 @@
           <button type="button" class="oak-main-tab ${state.activeTab === 'practice' ? 'is-active' : ''}" data-oak-tab="practice" role="tab" aria-selected="${state.activeTab === 'practice'}">🎮 每日 5–10 分鐘練習</button>
         </div>
 
-        ${state.activeTab === 'intro' ? renderIntroTab(bank) : state.activeTab === 'log' ? renderLogTab(stu) : renderPracticeTab(bank)}
+        ${state.activeTab === 'intro' ? renderIntroTab(bank) : state.activeTab === 'log' ? renderLogTab(stu, bank) : renderPracticeTab(bank)}
       </section>
     `;
   }
@@ -1091,6 +1119,31 @@
         rerender();
       });
     });
+
+    // Tab 2: Severity quick-reference modal
+    const openRefBtn = root.querySelector('[data-oak-open-ref]');
+    if (openRefBtn) {
+      openRefBtn.addEventListener('click', () => {
+        state.showRefModal = true;
+        rerender();
+      });
+    }
+    const closeRefBtn = root.querySelector('[data-oak-close-ref]');
+    if (closeRefBtn) {
+      closeRefBtn.addEventListener('click', () => {
+        state.showRefModal = false;
+        rerender();
+      });
+    }
+    const refBackdrop = root.querySelector('[data-oak-ref-backdrop]');
+    if (refBackdrop) {
+      refBackdrop.addEventListener('click', (e) => {
+        if (e.target === refBackdrop) {
+          state.showRefModal = false;
+          rerender();
+        }
+      });
+    }
 
     // Tab 3: Demo controls
     const playDemoBtn = root.querySelector('[data-oak-play-demo]');

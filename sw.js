@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fung-sir-st-hub-v35';
+const CACHE_NAME = 'fung-sir-st-hub-v36';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,10 @@ const ASSETS = [
   './data/stuttering-oakville-bank.json',
   './data/stuttering-oakville-bank.js',
   './js/oakville-module.js',
+  './assets/stuttering/severity_0.webp',
+  './assets/stuttering/severity_3.webp',
+  './assets/stuttering/severity_6.webp',
+  './assets/stuttering/severity_10.webp',
   './js/illustrations.js',
   './js/default-data.js',
   './js/cloud-sync.js',

@@ -10607,6 +10607,98 @@ body.large-font .rd-radical-btn.is-multi .rd-option-char {
   }
 }
 
+.oak-anchor-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.oak-ref-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(31, 41, 55, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  backdrop-filter: blur(2px);
+}
+
+.oak-ref-modal {
+  width: min(100%, 720px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  background: #fffdf8;
+  border: 2.5px solid #e7d6ad;
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+}
+
+.oak-ref-modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fffdf8;
+  border-bottom: 1.5px solid #eadfcd;
+  border-radius: 20px 20px 0 0;
+}
+
+.oak-ref-modal-head h3 {
+  margin: 0;
+  font-size: 1.06rem;
+  color: var(--ink-900);
+}
+
+.oak-ref-modal-close {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid #dfd3bc;
+  background: #ffffff;
+  color: var(--ink-900);
+  font-size: 1.25rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.oak-ref-modal-close:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+.oak-ref-modal-body {
+  padding: 14px 16px 18px;
+}
+
+.oak-log-ref-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+
 
 
 
