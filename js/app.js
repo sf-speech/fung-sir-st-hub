@@ -1874,8 +1874,34 @@
     awarenessWrongIdx = null;
   }
 
+  let pendingOakvilleRef = null;
+
+  function applyOakvilleClinicRef(stu, scoreVal) {
+    if (!stu || scoreVal === null || scoreVal === undefined || scoreVal === '') return false;
+    const n = Number(scoreVal);
+    if (Number.isNaN(n)) return false;
+    const clamped = Math.max(0, Math.min(10, Math.round(n)));
+    if (!stu.artLevelProgress) stu.artLevelProgress = {};
+    stu.artLevelProgress._oakvilleClinicSeverity = clamped;
+    if (window.OakvilleModule && typeof window.OakvilleModule.setClinicSeverity === 'function') {
+      window.OakvilleModule.setClinicSeverity(stu.code, clamped);
+    } else {
+      try {
+        const key = `stHub_oakville_${stu.code}`;
+        const prev = JSON.parse(localStorage.getItem(key) || '{}') || {};
+        prev.clinicSeverity = clamped;
+        localStorage.setItem(key, JSON.stringify(prev));
+      } catch (_) {}
+    }
+    return true;
+  }
+
   function loginWithStudent(stu, opts = {}) {
     ensureStudentWeekFresh(stu);
+    if (pendingOakvilleRef !== null) {
+      applyOakvilleClinicRef(stu, pendingOakvilleRef);
+      pendingOakvilleRef = null;
+    }
     checkPetNapOnLogin(stu);
     petLastBubbleText = '';
     petStageAnimState = '';
@@ -7296,12 +7322,29 @@
   }
 
   // ---------- VIEW 8: ADMIN PANEL & CLINICAL WORKFLOW ----------
-  function buildParentHomeworkNotice(stu, overrideTargets = null, overrideWeeklyTarget = null) {
+  function buildParentHomeworkNotice(stu, overrideTargets = null, overrideWeeklyTarget = null, overrideOakvilleRef = undefined) {
     const cleanTargets = (overrideTargets !== null ? overrideTargets : stu.assignedTargets || []).filter(Boolean);
     const targetCount = Number(overrideWeeklyTarget || stu.weeklyTarget || 3);
     const baseSite =
       ((window.FUNG_CONFIG && window.FUNG_CONFIG.siteBaseUrl) || window.location.href.split('?')[0]).split('?')[0];
-    const loginUrl = `${baseSite}?code=${encodeURIComponent(stu.code)}`;
+    let rawOakRef = overrideOakvilleRef;
+    if (rawOakRef === undefined) {
+      rawOakRef =
+        window.OakvilleModule && typeof window.OakvilleModule.getClinicSeverity === 'function'
+          ? window.OakvilleModule.getClinicSeverity(stu)
+          : stu && stu.artLevelProgress
+          ? stu.artLevelProgress._oakvilleClinicSeverity
+          : null;
+    }
+    const parsedOakRef =
+      rawOakRef === null || rawOakRef === undefined || rawOakRef === '' ? null : Number(rawOakRef);
+    const validOakRef =
+      parsedOakRef !== null && !Number.isNaN(parsedOakRef)
+        ? Math.max(0, Math.min(10, Math.round(parsedOakRef)))
+        : null;
+    const loginUrl =
+      `${baseSite}?code=${encodeURIComponent(stu.code)}` +
+      (validOakRef !== null ? `&oakville_ref=${validOakRef}` : '');
     const hasStory = cleanTargets.some((t) => /^story-|^narrative$/.test(String(t)));
     const narLv = stu && stu.artLevelProgress && stu.artLevelProgress._narrativeLevel === 'full' ? '完整（9 元素）' : '基本（7 元素）';
     const targetLines =
@@ -7314,6 +7357,7 @@
       `本週指定練習目標（建議每週 ${targetCount} 次 · 每次約 5 分鐘）：`,
       targetLines,
       hasStory ? `故事元素級別：${narLv}` : '',
+      validOakRef !== null ? `Oakville 治療課參考分數：${validOakRef} / 10 分` : '',
       `專屬一按登入連結（或掃描手冊 QR 通行證）：`,
       loginUrl
     ]
@@ -12233,7 +12277,12 @@
           .catch(() => {});
       }
       if (sendNotice && targets.length > 0) {
-        const noticeText = buildParentHomeworkNotice(targetStu, targets, weeklyTargetVal || targetStu.weeklyTarget || 3);
+        const noticeText = buildParentHomeworkNotice(
+          targetStu,
+          targets,
+          weeklyTargetVal || targetStu.weeklyTarget || 3,
+          targetStu.artLevelProgress ? targetStu.artLevelProgress._oakvilleClinicSeverity : undefined
+        );
         sendTherapistMessageToStudent(targetStu, noticeText, '');
       }
       adminAssignTargetCode = null;
@@ -12278,7 +12327,9 @@
         if (!targetStu) return;
         const selected = readAssignFormSelections(assignForm);
         const wTarget = document.getElementById('assign-weekly-target') ? document.getElementById('assign-weekly-target').value : targetStu.weeklyTarget;
-        copyTextWithToast(buildParentHomeworkNotice(targetStu, selected, wTarget), '已複製課後練習通知（可直接貼上 WhatsApp / eClass）！');
+        const oakSevEl = document.getElementById('assign-oakville-severity');
+        const oakSevVal = oakSevEl ? oakSevEl.value : undefined;
+        copyTextWithToast(buildParentHomeworkNotice(targetStu, selected, wTarget, oakSevVal), '已複製課後練習通知（可直接貼上 WhatsApp / eClass）！');
       });
     }
     const btnToggleAssignQr = document.getElementById('btn-toggle-assign-qr');
@@ -13068,15 +13119,38 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const qrCode = urlParams.get('code');
+    const oakvilleRefRaw = urlParams.get('oakville_ref');
     const qrDigits = qrCode ? qrCode.replace(/\D/g, '').slice(0, 5) : '';
     const qrNorm = qrDigits ? normalizeCode(qrDigits) : '';
-    if (qrCode) {
+    let parsedOakRef = null;
+    if (oakvilleRefRaw !== null && oakvilleRefRaw.trim() !== '') {
+      const n = Number(oakvilleRefRaw);
+      if (!Number.isNaN(n)) {
+        parsedOakRef = Math.max(0, Math.min(10, Math.round(n)));
+      }
+    }
+    if (qrCode || oakvilleRefRaw !== null) {
       try {
         window.history.replaceState({}, '', window.location.pathname + window.location.hash);
       } catch (e) {}
     }
     if (qrNorm && !activeStudentCode) {
       loginInputVal = qrNorm;
+    }
+    if (parsedOakRef !== null) {
+      const targetCode = qrNorm || activeStudentCode;
+      if (targetCode) {
+        const targetStu = lookupStudentByCode(targetCode);
+        if (targetStu) {
+          applyOakvilleClinicRef(targetStu, parsedOakRef);
+          saveState();
+        } else if (window.OakvilleModule && typeof window.OakvilleModule.setClinicSeverity === 'function') {
+          window.OakvilleModule.setClinicSeverity(targetCode, parsedOakRef);
+        }
+      }
+      if (!activeStudentCode || (qrNorm && qrNorm !== activeStudentCode)) {
+        pendingOakvilleRef = parsedOakRef;
+      }
     }
 
     updateHeaderUI();

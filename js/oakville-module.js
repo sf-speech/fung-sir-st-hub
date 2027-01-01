@@ -16,6 +16,8 @@
     demoHighlightIdx: -1,
     rhythmMode: 'manual', // 'manual' | 'auto'
     autoSpeed: 1.5, // 1.5 or 2.0 chars/sec
+    metronomeOn: true,
+    autoSpeakTTS: false,
     selectedLevel: 1,
     selectedGame: 'battery_tap',
     // Per-game UI states
@@ -53,6 +55,11 @@
     chatTopicIdx: 0,
     chatSecondsLeft: 60,
     chatRunning: false,
+    // 100% local MediaRecorder state (L3/L4)
+    recStatus: 'idle', // 'idle' | 'recording' | 'ready' | 'error'
+    recSeconds: 0,
+    recUrl: '',
+    recError: '',
     // End evaluator
     showEvaluator: false,
     smoothPercent: 80,
@@ -64,6 +71,12 @@
   let autoHighlightIdx = -1;
   let autoTotalLen = 0;
   let chatInterval = null;
+  let audioCtx = null;
+  let localRecorder = null;
+  let localStream = null;
+  let localChunks = [];
+  let localRecTimer = null;
+  let localRecCancelled = false;
   let currentStudentRef = null;
   let currentBridgeRef = null;
 
@@ -204,6 +217,179 @@
     return Array.from(clean);
   }
 
+  function formatRecTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    return `${mm}:${ss}`;
+  }
+
+  function ensureAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) {
+      try { audioCtx = new Ctx(); } catch (_) { return null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playSoftMetronome(isBreath = false) {
+    if (!state.metronomeOn) return;
+    const ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      if (isBreath) {
+        osc.frequency.setValueAtTime(330, now);
+        osc.frequency.exponentialRampToValueAtTime(280, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.07, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else {
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(510, now + 0.065);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.095);
+      }
+    } catch (_) {}
+  }
+
+  function clearLocalRecTimer() {
+    if (localRecTimer) {
+      clearInterval(localRecTimer);
+      localRecTimer = null;
+    }
+  }
+
+  function stopLocalRecStream() {
+    if (localStream) {
+      try { localStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      localStream = null;
+    }
+  }
+
+  function revokeLocalRecUrl() {
+    if (state.recUrl) {
+      try { URL.revokeObjectURL(state.recUrl); } catch (_) {}
+      state.recUrl = '';
+    }
+  }
+
+  function stopLocalRec(cancel = false, rerenderFn = null) {
+    clearLocalRecTimer();
+    localRecCancelled = Boolean(cancel);
+    if (localRecorder && localRecorder.state !== 'inactive') {
+      try { localRecorder.stop(); } catch (_) {}
+    } else {
+      stopLocalRecStream();
+    }
+    if (cancel) {
+      revokeLocalRecUrl();
+      state.recStatus = 'idle';
+      state.recSeconds = 0;
+      state.recError = '';
+      if (typeof rerenderFn === 'function') rerenderFn();
+    }
+  }
+
+  async function startLocalRec(rerenderFn) {
+    stopDemo();
+    stopAutoLight();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      state.recStatus = 'error';
+      state.recError = '此裝置或瀏覽器暫不支援本機錄音，家長可以直接聽小朋友講，唔影響練習！';
+      if (typeof rerenderFn === 'function') rerenderFn();
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      revokeLocalRecUrl();
+      localStream = stream;
+      localChunks = [];
+      const candidateTypes = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
+      const supportedMime =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? candidateTypes.find((t) => MediaRecorder.isTypeSupported(t)) || ''
+          : '';
+      localRecorder = supportedMime
+        ? new MediaRecorder(stream, { mimeType: supportedMime })
+        : new MediaRecorder(stream);
+      localRecCancelled = false;
+      state.recStatus = 'recording';
+      state.recSeconds = 0;
+      state.recError = '';
+
+      localRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) localChunks.push(e.data);
+      };
+      localRecorder.onstop = () => {
+        clearLocalRecTimer();
+        stopLocalRecStream();
+        if (localRecCancelled) {
+          localRecCancelled = false;
+          localChunks = [];
+          return;
+        }
+        const mime = (localRecorder && localRecorder.mimeType) || supportedMime || 'audio/webm';
+        const blob = new Blob(localChunks, { type: mime });
+        localChunks = [];
+        if (blob.size > 0) {
+          revokeLocalRecUrl();
+          state.recUrl = URL.createObjectURL(blob);
+          state.recStatus = 'ready';
+        } else {
+          state.recStatus = 'idle';
+        }
+        if (typeof rerenderFn === 'function') rerenderFn();
+      };
+      localRecorder.start();
+      if (typeof rerenderFn === 'function') rerenderFn();
+      localRecTimer = setInterval(() => {
+        state.recSeconds++;
+        const el = document.getElementById('oak-rec-time');
+        if (el) el.textContent = formatRecTime(state.recSeconds);
+        if (state.recSeconds >= 120) {
+          stopLocalRec(false, rerenderFn);
+        }
+      }, 1000);
+    } catch (_) {
+      stopLocalRecStream();
+      state.recStatus = 'error';
+      state.recError = '未能開啟咪高峰權限，請放心直接陪小朋友練習，唔影響記錄進度！';
+      if (typeof rerenderFn === 'function') rerenderFn();
+    }
+  }
+
+  function slotEntryText(entry) {
+    return typeof entry === 'string' ? entry : (entry && entry.text) || '';
+  }
+
+  function slotEntryImage(entry) {
+    return entry && typeof entry === 'object' ? (entry.image || '') : '';
+  }
+
+  function findSlotEntry(list, targetText) {
+    if (!Array.isArray(list) || list.length === 0) return { text: targetText || '', image: '' };
+    const hit = list.find((e) => slotEntryText(e) === targetText);
+    const chosen = hit || list[0];
+    return { text: slotEntryText(chosen), image: slotEntryImage(chosen) };
+  }
+
   function stopDemo() {
     demoTimers.forEach((id) => clearTimeout(id));
     demoTimers = [];
@@ -234,6 +420,7 @@
     stopDemo();
     stopAutoLight();
     stopChatTimer();
+    stopLocalRec(true);
   }
 
   function pickHKVoice() {
@@ -266,6 +453,7 @@
   function playDemoSyllables(syllables, onDone) {
     stopDemo();
     stopAutoLight();
+    ensureAudioCtx();
     const intervalMs = 680;
     const blocks = document.querySelectorAll('[data-oak-demo-idx]');
     syllables.forEach((ch, idx) => {
@@ -274,6 +462,7 @@
         blocks.forEach((b) => {
           b.classList.toggle('is-lit', Number(b.dataset.oakDemoIdx) === idx);
         });
+        playSoftMetronome(false);
         speakCharSTS(ch, 0.8);
       }, idx * intervalMs);
       demoTimers.push(t);
@@ -289,6 +478,7 @@
   function startAutoLight() {
     stopAutoLight();
     stopDemo();
+    ensureAudioCtx();
     const targets = Array.from(document.querySelectorAll('.oak-active-stage .oak-syl-btn'));
     if (targets.length === 0) return;
     autoTotalLen = targets.length;
@@ -299,8 +489,11 @@
         el.classList.toggle('is-auto-active', i === autoHighlightIdx);
         if (i === autoHighlightIdx) {
           el.classList.add('is-lit');
-          const txt = el.dataset.oakSpeakChar || '';
-          if (txt) speakCharSTS(txt, state.autoSpeed >= 2 ? 0.92 : 0.78);
+          playSoftMetronome(false);
+          if (state.autoSpeakTTS) {
+            const txt = el.dataset.oakSpeakChar || '';
+            if (txt) speakCharSTS(txt, state.autoSpeed >= 2 ? 0.92 : 0.78);
+          }
         }
       });
       autoHighlightIdx++;
@@ -625,6 +818,37 @@
     `;
   }
 
+  function renderLocalRecorderBox(ui) {
+    const thumb = ui && ui.voiceRecorder
+      ? `<img class="oak-mini-thumb" src="${escapeHtml(ui.voiceRecorder)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">`
+      : '';
+    const isRec = state.recStatus === 'recording';
+    const isReady = state.recStatus === 'ready' && Boolean(state.recUrl);
+    const isErr = state.recStatus === 'error';
+    return `
+      <div class="oak-recorder-box">
+        <div class="oak-recorder-head">
+          ${thumb}
+          <strong>🎤 本機錄低聽返</strong>
+          ${isRec ? `<span class="portal-tag tag-sun"><span class="oak-rec-dot" aria-hidden="true"></span> 錄音中 <span id="oak-rec-time">${formatRecTime(state.recSeconds)}</span></span>` : ''}
+        </div>
+        <p class="oak-recorder-note">錄音 100% 留喺你部機，可以同小朋友一齊聽返啱啱順唔順，再填最後嘅順暢度 %！</p>
+        ${isErr ? `<p class="oak-rec-error">${escapeHtml(state.recError)}</p>` : ''}
+        <div class="oak-recorder-actions">
+          ${isRec ? `
+            <button type="button" class="btn btn-primary btn-sm" data-oak-rec-stop="1">⏹ 停止錄音</button>
+          ` : `
+            <button type="button" class="btn btn-sun btn-sm" data-oak-rec-start="1">🎤 ${isReady ? '重新錄音' : '錄低聽返'}</button>
+          `}
+          ${isReady ? `
+            <button type="button" class="btn btn-soft btn-sm" data-oak-rec-play="1">▶️ 聽返啱啱嗰段</button>
+            <button type="button" class="btn btn-outline btn-sm" data-oak-rec-reset="1">清除</button>
+          ` : ''}
+        </div>
+        ${isReady ? `<audio id="oak-rec-audio" class="oak-rec-audio" controls playsinline src="${escapeHtml(state.recUrl)}"></audio>` : ''}
+      </div>`;
+  }
+
   function renderGameArena(bank) {
     const ui = bank.uiAssets || {};
     const lvObj = bank.levels.find((l) => l.level === state.selectedLevel) || bank.levels[0];
@@ -729,17 +953,23 @@
 
     // Level 2: slot_machine
     if (g === 'slot_machine' && games.slotMachine) {
-      const fullSent = `${state.slotWho}${state.slotWhere}${state.slotWhat}`;
+      const sm = games.slotMachine;
+      const whoEntry = findSlotEntry(sm.who, state.slotWho);
+      const whereEntry = findSlotEntry(sm.where, state.slotWhere);
+      const whatEntry = findSlotEntry(sm.what, state.slotWhat);
+      state.slotWho = whoEntry.text;
+      state.slotWhere = whereEntry.text;
+      state.slotWhat = whatEntry.text;
+      const fullSent = `${whoEntry.text}${whereEntry.text}${whatEntry.text}`;
       const syls = splitSyllables(fullSent);
-      state.lastActiveGameName = games.slotMachine.name;
+      state.lastActiveGameName = sm.name;
       return `
         <div class="oak-game-card oak-active-stage">
-          <p class="oak-muted-p">${escapeHtml(games.slotMachine.instruction)}</p>
-          ${games.slotMachine.coverImage ? renderOakArtHTML(games.slotMachine.coverImage, '搞笑造句老虎機', '🎰', 'oak-game-art-sm') : ''}
+          <p class="oak-muted-p">${escapeHtml(sm.instruction)}</p>
           <div class="oak-slot-reels">
-            <div class="oak-slot-reel"><small>人物</small><strong>${escapeHtml(state.slotWho)}</strong></div>
-            <div class="oak-slot-reel"><small>地點</small><strong>${escapeHtml(state.slotWhere)}</strong></div>
-            <div class="oak-slot-reel"><small>動作</small><strong>${escapeHtml(state.slotWhat)}</strong></div>
+            <div class="oak-slot-reel"><small>人物</small>${renderOakArtHTML(whoEntry.image, whoEntry.text, '🐾', 'oak-dice-art')}<strong>${escapeHtml(whoEntry.text)}</strong></div>
+            <div class="oak-slot-reel"><small>地點</small>${renderOakArtHTML(whereEntry.image, whereEntry.text, '📍', 'oak-dice-art')}<strong>${escapeHtml(whereEntry.text)}</strong></div>
+            <div class="oak-slot-reel"><small>動作</small>${renderOakArtHTML(whatEntry.image, whatEntry.text, '✨', 'oak-dice-art')}<strong>${escapeHtml(whatEntry.text)}</strong></div>
           </div>
           <div style="text-align:center;margin:10px 0;">
             <button type="button" class="btn btn-sun" data-oak-slot-spin="1">🎰 拉桿抽搞笑短句</button>
@@ -785,6 +1015,7 @@
               <button type="button" class="btn btn-primary btn-sm" data-oak-bridge-next="1">下一題 ▶</button>
             </div>
           ` : `<p class="oak-muted-p" style="text-align:center;">請先揀一張結果卡駁通條魔法橋！</p>`}
+          ${renderLocalRecorderBox(ui)}
         </div>`;
     }
 
@@ -804,7 +1035,7 @@
             <span class="portal-tag tag-cream">${idx + 1} / ${items.length}</span>
           </div>
           <p class="oak-muted-p">${escapeHtml(games.ifCrystalBall.instruction)}</p>
-          ${games.ifCrystalBall.coverImage ? renderOakArtHTML(games.ifCrystalBall.coverImage, '如果水晶球', '🔮', 'oak-game-art-sm') : ''}
+          ${renderOakArtHTML(it.image || games.ifCrystalBall.coverImage, it.clauseA, '🔮', 'oak-game-art')}
           <div class="oak-clause-box">前半句：<strong>${escapeHtml(it.clauseA)}</strong></div>
           <div class="oak-opt-chips">
             ${it.optionsB.map((opt) => `<button type="button" class="btn btn-sm ${state.crystalPickB === opt ? 'btn-sun' : 'btn-outline'}" data-oak-crystal-pick="${escapeHtml(opt)}">${escapeHtml(opt)}</button>`).join('')}
@@ -834,6 +1065,7 @@
             </div>
             <div class="oak-game-actions"><button type="button" class="btn btn-primary btn-sm" data-oak-crystal-next="1">下一題 ▶</button></div>
           ` : ''}
+          ${renderLocalRecorderBox(ui)}
         </div>`;
     }
 
@@ -869,6 +1101,7 @@
             <button type="button" class="btn btn-outline btn-sm" data-oak-th-prev="1">◀ 上一句</button>
             <button type="button" class="btn btn-primary btn-sm" data-oak-th-next="1">下一句 ▶</button>
           </div>
+          ${renderLocalRecorderBox(ui)}
         </div>`;
     }
 
@@ -898,6 +1131,7 @@
               </button>
             `).join('')}
           </div>
+          ${renderLocalRecorderBox(ui)}
         </div>`;
     }
 
@@ -924,6 +1158,7 @@
             <button type="button" class="btn btn-outline btn-sm" data-oak-chat-reset="1">重設時間</button>
             <button type="button" class="btn btn-soft btn-sm" data-oak-chat-reroll="1">🔄 換話題卡</button>
           </div>
+          ${renderLocalRecorderBox(ui)}
         </div>`;
     }
 
@@ -936,6 +1171,15 @@
     const lvObj = bank.levels.find((l) => l.level === state.selectedLevel) || bank.levels[0];
     const gameEntries = Object.values(lvObj.games);
     const bumpy = 100 - state.smoothPercent;
+    const metroThumb = ui.metronome
+      ? `<img class="oak-mini-thumb" src="${escapeHtml(ui.metronome)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">`
+      : '🪵';
+    const praiseThumb = ui.parentPraise
+      ? `<img class="oak-mini-thumb" src="${escapeHtml(ui.parentPraise)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">`
+      : '';
+    const meterThumb = ui.smoothMeter
+      ? `<img class="oak-mini-thumb" src="${escapeHtml(ui.smoothMeter)}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none';">`
+      : '';
 
     return `
       <div class="oak-tab-panel">
@@ -954,16 +1198,23 @@
           <p class="oak-muted-p" style="margin:4px 0 0;">${escapeHtml(demo.tip)}</p>
         </div>
 
-        <!-- Rhythm Mode Switch -->
+        <!-- Rhythm Mode Switch & Soft Metronome -->
         <div class="oak-rhythm-bar">
-          <div class="oak-seg-group">
-            <button type="button" class="btn btn-sm ${state.rhythmMode === 'manual' ? 'btn-primary' : 'btn-outline'}" data-oak-rhythm="manual">👆 手動拍格（預設）</button>
-            <button type="button" class="btn btn-sm ${state.rhythmMode === 'auto' ? 'btn-primary' : 'btn-outline'}" data-oak-rhythm="auto">✨ 自動亮燈跟讀</button>
+          <div class="oak-rhythm-top-row">
+            <div class="oak-seg-group">
+              <button type="button" class="btn btn-sm ${state.rhythmMode === 'manual' ? 'btn-primary' : 'btn-outline'}" data-oak-rhythm="manual">👆 手動拍格（預設）</button>
+              <button type="button" class="btn btn-sm ${state.rhythmMode === 'auto' ? 'btn-primary' : 'btn-outline'}" data-oak-rhythm="auto">✨ 自動亮燈跟讀</button>
+            </div>
+            <button type="button" class="btn btn-sm oak-metro-btn ${state.metronomeOn ? 'btn-sun' : 'btn-outline'}" data-oak-toggle-metro="1" aria-pressed="${state.metronomeOn}">
+              ${metroThumb}
+              <span>柔和拍子聲：${state.metronomeOn ? '開' : '關'}</span>
+            </button>
           </div>
           ${state.rhythmMode === 'auto' ? `
             <div class="oak-auto-controls">
               <button type="button" class="btn btn-sm ${state.autoSpeed === 1.5 ? 'btn-sun' : 'btn-outline'}" data-oak-speed="1.5">慢速（1.5 字/秒）</button>
               <button type="button" class="btn btn-sm ${state.autoSpeed === 2 ? 'btn-sun' : 'btn-outline'}" data-oak-speed="2">輕鬆機械人速（2 字/秒）</button>
+              <button type="button" class="btn btn-sm ${state.autoSpeakTTS ? 'btn-soft' : 'btn-outline'}" data-oak-toggle-auto-tts="1" aria-pressed="${state.autoSpeakTTS}">🔊 同步逐字語音：${state.autoSpeakTTS ? '開' : '關'}</button>
               <button type="button" class="btn btn-sm btn-primary" data-oak-auto-start="1">▶ 開始亮燈</button>
               <button type="button" class="btn btn-sm btn-outline" data-oak-auto-stop="1">⏹ 停止</button>
             </div>` : ''}
@@ -1001,7 +1252,10 @@
                 <span>節奏星與齒輪</span>
               </div>
             </div>
-            <h3 class="oak-sub-title" style="margin:0 0 8px;">📊 今日順暢度自評</h3>
+            <div class="oak-eval-head">
+              ${meterThumb}
+              <h3 class="oak-sub-title" style="margin:0;">📊 今日順暢度自評</h3>
+            </div>
             <p style="margin:0 0 10px;font-weight:700;">你覺得小朋友喺啱啱個練習，有幾多 % 嘅語句係順暢？</p>
             <div class="oak-slider-row">
               <input type="range" id="oak-smooth-slider" min="0" max="100" step="5" value="${state.smoothPercent}" aria-label="順暢度百分比滑桿" />
@@ -1027,7 +1281,7 @@
 
         <!-- Collapsible Parent Verbal Feedback -->
         <details class="oak-feedback-drawer">
-          <summary>💬 家長口語回饋貼士（Verbal Feedback · 5:1 讚賞比例）</summary>
+          <summary>${praiseThumb}<span>💬 家長口語回饋貼士（Verbal Feedback · 5:1 讚賞比例）</span></summary>
           <p class="oak-ratio-note">${escapeHtml(bank.parentVerbalFeedback.ratioReminder)}</p>
           <div class="oak-fb-grid">
             <div class="oak-fb-col is-praise">
@@ -1224,6 +1478,45 @@
     const autoStopBtn = root.querySelector('[data-oak-auto-stop]');
     if (autoStopBtn) autoStopBtn.addEventListener('click', stopAutoLight);
 
+    const metroBtn = root.querySelector('[data-oak-toggle-metro]');
+    if (metroBtn) {
+      metroBtn.addEventListener('click', () => {
+        state.metronomeOn = !state.metronomeOn;
+        if (state.metronomeOn) {
+          ensureAudioCtx();
+          playSoftMetronome(false);
+        }
+        rerender();
+      });
+    }
+    const autoTtsBtn = root.querySelector('[data-oak-toggle-auto-tts]');
+    if (autoTtsBtn) {
+      autoTtsBtn.addEventListener('click', () => {
+        state.autoSpeakTTS = !state.autoSpeakTTS;
+        rerender();
+      });
+    }
+
+    // Tab 3: Local MediaRecorder controls (L3/L4)
+    const recStartBtn = root.querySelector('[data-oak-rec-start]');
+    if (recStartBtn) recStartBtn.addEventListener('click', () => startLocalRec(rerender));
+    const recStopBtn = root.querySelector('[data-oak-rec-stop]');
+    if (recStopBtn) recStopBtn.addEventListener('click', () => stopLocalRec(false, rerender));
+    const recPlayBtn = root.querySelector('[data-oak-rec-play]');
+    if (recPlayBtn) {
+      recPlayBtn.addEventListener('click', () => {
+        const audio = document.getElementById('oak-rec-audio');
+        if (audio) {
+          try {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+          } catch (_) {}
+        }
+      });
+    }
+    const recResetBtn = root.querySelector('[data-oak-rec-reset]');
+    if (recResetBtn) recResetBtn.addEventListener('click', () => stopLocalRec(true, rerender));
+
     // Tab 3: Level & game selectors
     root.querySelectorAll('[data-oak-level]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1276,7 +1569,10 @@
         btn.classList.toggle('is-lit', Boolean(m[idx]));
         btn.setAttribute('aria-pressed', m[idx] ? 'true' : 'false');
         const ch = btn.dataset.oakSpeakChar;
-        if (ch && m[idx]) speakCharSTS(ch, 0.85);
+        if (m[idx]) {
+          playSoftMetronome(false);
+          if (ch) speakCharSTS(ch, 0.85);
+        }
         // Re-render when completion toast/progress updates on battery/train
         if (prefix === 'bat' || prefix === 'train') rerender();
       });
@@ -1319,9 +1615,12 @@
     if (slotSpin) {
       slotSpin.addEventListener('click', () => {
         const sm = bank.levels[1].games.slotMachine;
-        state.slotWho = pickRand(sm.who, state.slotWho);
-        state.slotWhere = pickRand(sm.where, state.slotWhere);
-        state.slotWhat = pickRand(sm.what, state.slotWhat);
+        const whoTexts = (sm.who || []).map(slotEntryText);
+        const whereTexts = (sm.where || []).map(slotEntryText);
+        const whatTexts = (sm.what || []).map(slotEntryText);
+        state.slotWho = pickRand(whoTexts, state.slotWho);
+        state.slotWhere = pickRand(whereTexts, state.slotWhere);
+        state.slotWhat = pickRand(whatTexts, state.slotWhat);
         state.slotLit = {};
         rerender();
       });
@@ -1338,7 +1637,11 @@
       });
     });
     const brBreath = root.querySelector('[data-oak-bridge-breath]');
-    if (brBreath) brBreath.addEventListener('click', () => { state.bridgeBreathed = !state.bridgeBreathed; rerender(); });
+    if (brBreath) brBreath.addEventListener('click', () => {
+      state.bridgeBreathed = !state.bridgeBreathed;
+      if (state.bridgeBreathed) playSoftMetronome(true);
+      rerender();
+    });
     const brNext = root.querySelector('[data-oak-bridge-next]');
     if (brNext) brNext.addEventListener('click', () => {
       state.bridgeIdx++;
@@ -1365,7 +1668,11 @@
       cryInput.addEventListener('change', () => { state.crystalCustom = cryInput.value; rerender(); });
     }
     const cryBreath = root.querySelector('[data-oak-crystal-breath]');
-    if (cryBreath) cryBreath.addEventListener('click', () => { state.crystalBreathed = !state.crystalBreathed; rerender(); });
+    if (cryBreath) cryBreath.addEventListener('click', () => {
+      state.crystalBreathed = !state.crystalBreathed;
+      if (state.crystalBreathed) playSoftMetronome(true);
+      rerender();
+    });
     const cryNext = root.querySelector('[data-oak-crystal-next]');
     if (cryNext) cryNext.addEventListener('click', () => {
       state.crystalIdx++;

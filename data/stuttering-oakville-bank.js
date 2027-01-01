@@ -325,28 +325,82 @@ window.STUTTERING_OAKVILLE_BANK = {
           "name": "🎰 搞笑造句老虎機",
           "instruction": "拉一下轉出搞笑短句，家長同小朋友笑住用機械人聲讀出嚟！",
           "who": [
-            "大象",
-            "貓仔",
-            "恐龍",
-            "機械人",
-            "熊貓",
-            "超人"
+            {
+              "text": "大象",
+              "image": "./assets/stuttering/slot_who_elephant.webp"
+            },
+            {
+              "text": "貓仔",
+              "image": "./assets/stuttering/slot_who_cat.webp"
+            },
+            {
+              "text": "恐龍",
+              "image": "./assets/stuttering/slot_who_dino.webp"
+            },
+            {
+              "text": "機械人",
+              "image": "./assets/stuttering/slot_who_robot.webp"
+            },
+            {
+              "text": "熊貓",
+              "image": "./assets/stuttering/slot_who_panda.webp"
+            },
+            {
+              "text": "超人",
+              "image": "./assets/stuttering/slot_who_superhero.webp"
+            }
           ],
           "where": [
-            "喺泳池",
-            "喺課室",
-            "喺月球",
-            "喺沙灘",
-            "喺巴士",
-            "喺廚房"
+            {
+              "text": "喺泳池",
+              "image": "./assets/stuttering/slot_where_pool.webp"
+            },
+            {
+              "text": "喺課室",
+              "image": "./assets/stuttering/slot_where_classroom.webp"
+            },
+            {
+              "text": "喺月球",
+              "image": "./assets/stuttering/slot_where_moon.webp"
+            },
+            {
+              "text": "喺沙灘",
+              "image": "./assets/stuttering/slot_where_beach.webp"
+            },
+            {
+              "text": "喺巴士",
+              "image": "./assets/stuttering/slot_where_bus.webp"
+            },
+            {
+              "text": "喺廚房",
+              "image": "./assets/stuttering/slot_where_kitchen.webp"
+            }
           ],
           "what": [
-            "食蛋撻",
-            "刷牙",
-            "踢足球",
-            "瞓覺",
-            "吹泡泡",
-            "跳舞"
+            {
+              "text": "食蛋撻",
+              "image": "./assets/stuttering/slot_what_eggtart.webp"
+            },
+            {
+              "text": "刷牙",
+              "image": "./assets/stuttering/slot_what_brush_teeth.webp"
+            },
+            {
+              "text": "踢足球",
+              "image": "./assets/stuttering/slot_what_soccer.webp"
+            },
+            {
+              "text": "瞓覺",
+              "image": "./assets/stuttering/slot_what_sleep.webp"
+            },
+            {
+              "text": "吹泡泡",
+              "image": "./assets/stuttering/slot_what_bubbles.webp"
+            },
+            {
+              "text": "跳舞",
+              "image": "./assets/stuttering/slot_what_dance.webp"
+            }
           ],
           "coverImage": "./assets/stuttering/cover_slots.webp"
         }
@@ -448,56 +502,64 @@ window.STUTTERING_OAKVILLE_BANK = {
               "optionsB": [
                 "我就飛上白雲度玩",
                 "我就唔使搭車返學"
-              ]
+              ],
+              "image": "./assets/stuttering/if_fly.webp"
             },
             {
               "clauseA": "如果學校冇功課",
               "optionsB": [
                 "我就日日去公園玩",
                 "我就同朋友砌模型"
-              ]
+              ],
+              "image": "./assets/stuttering/if_no_homework.webp"
             },
             {
               "clauseA": "如果我有一隻恐龍",
               "optionsB": [
                 "我就騎佢去買雪糕",
                 "我就帶佢去行沙灘"
-              ]
+              ],
+              "image": "./assets/stuttering/if_pet_dino.webp"
             },
             {
               "clauseA": "如果聽日落大雪",
               "optionsB": [
                 "我就喺樓下砌雪人",
                 "我就飲一杯熱朱古力"
-              ]
+              ],
+              "image": "./assets/stuttering/if_snow.webp"
             },
             {
               "clauseA": "如果我變咗小巨人",
               "optionsB": [
                 "我就一步行到山頂",
                 "我就幫樹上面隻貓落嚟"
-              ]
+              ],
+              "image": "./assets/stuttering/if_giant.webp"
             },
             {
               "clauseA": "如果玩具識得講嘢",
               "optionsB": [
                 "我就同佢哋傾計",
                 "我就請佢哋食茶點"
-              ]
+              ],
+              "image": "./assets/stuttering/if_talking_toys.webp"
             },
             {
               "clauseA": "如果我中咗大獎",
               "optionsB": [
                 "我就請屋企人去旅行",
                 "我就買好多故事書"
-              ]
+              ],
+              "image": "./assets/stuttering/if_jackpot.webp"
             },
             {
               "clauseA": "如果我可以隱形",
               "optionsB": [
                 "我就玩捉迷藏實贏",
                 "我就靜靜雞睇動物"
-              ]
+              ],
+              "image": "./assets/stuttering/if_invisible.webp"
             }
           ],
           "coverImage": "./assets/stuttering/cover_crystal.webp"
@@ -739,6 +801,10 @@ window.STUTTERING_OAKVILLE_BANK = {
     "coverSlots": "./assets/stuttering/cover_slots.webp",
     "coverBridge": "./assets/stuttering/cover_bridge.webp",
     "coverCrystal": "./assets/stuttering/cover_crystal.webp",
-    "coverTimer": "./assets/stuttering/cover_timer.webp"
+    "coverTimer": "./assets/stuttering/cover_timer.webp",
+    "metronome": "./assets/stuttering/ui_metronome.webp",
+    "voiceRecorder": "./assets/stuttering/ui_voice_recorder.webp",
+    "parentPraise": "./assets/stuttering/ui_parent_praise.webp",
+    "smoothMeter": "./assets/stuttering/ui_smooth_meter.webp"
   }
 };
